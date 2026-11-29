@@ -1921,7 +1921,7 @@ const searchGeo = async (q) => {
     const reader = new FileReader();
     reader.onload = ev => {
       img.onload = () => {
-        const maxSize = 1600;
+        const maxSize = 1280; // COMPRESS_V1
         let { width, height } = img;
         if(width>maxSize||height>maxSize){
           if(width>height){ height=Math.round(height*maxSize/width); width=maxSize; }
@@ -1933,8 +1933,8 @@ const searchGeo = async (q) => {
         ctx.drawImage(img,0,0,width,height);
         canvas.toBlob(blob=>{
           const newFile = new File([blob], file.name.replace(/\.\w+$/,".jpg"), {type:"image/jpeg"});
-          resolve({url:canvas.toDataURL("image/jpeg",0.9), file:newFile});
-        }, "image/jpeg", 0.9);
+          resolve({url:canvas.toDataURL("image/jpeg",0.75), file:newFile});
+        }, "image/jpeg", 0.75);
       };
       img.src = ev.target.result;
     };
@@ -1950,7 +1950,7 @@ const searchGeo = async (q) => {
     for(const p of ciPhotos){
       const ext = p.file?.name?.split(".").pop() || "jpg";
       const path = `checkins/${user.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
-      const { error } = await supabase.storage.from("photos").upload(path, p.file);
+      const { error } = await supabase.storage.from("photos").upload(path, p.file, {cacheControl:"31536000"});
       if(!error){
         const { data } = supabase.storage.from("photos").getPublicUrl(path);
         photoUrls.push(data.publicUrl);
@@ -3745,16 +3745,16 @@ const searchGeo = async (q) => {
                         const img = new Image();
                         img.src = URL.createObjectURL(file);
                         await new Promise(r=>{img.onload=r;});
-                        const max=1920;
+                        const max=1280;
                         let w=img.width,h=img.height;
                         if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;} }
                         canvas.width=w; canvas.height=h;
                         canvas.getContext("2d").drawImage(img,0,0,w,h);
                         canvas.toBlob(async blob=>{
                           const path=`photos/${user.id}/${Date.now()}_${file.name}`;
-                          const {data}=await supabase.storage.from("photos").upload(path,blob,{upsert:true});
+                          const {data}=await supabase.storage.from("photos").upload(path,blob,{upsert:true,cacheControl:"31536000"});
                           if(data){ const {data:u}=supabase.storage.from("photos").getPublicUrl(path); setEditPhotos(p=>[...p,u.publicUrl]); }
-                        },"image/jpeg",0.85);
+                        },"image/jpeg",0.75);
                       }
                     }}/>
                   </label>
