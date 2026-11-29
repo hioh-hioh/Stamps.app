@@ -105,6 +105,7 @@ const T = {
   filterSaved:          { ja:"保存済み", en:"Saved", zh:"已保存" },
   filterCheckedIn:      { ja:"チェックイン済み", en:"Checked in", zh:"已打卡" },
   checkinTip:            { ja:"ここからスタンプを記録できます", en:"Tap here to record a stamp", zh:"点这里记录印章" },
+  loginFailed:           { ja:"ログインできませんでした。時間をおいてもう一度お試しください。", en:"Couldn't log in. Please try again later.", zh:"登录失败，请稍后再试。" },
   checkinBtn:            { ja:"チェックイン", en:"Check in", zh:"打卡" },
   detailBtn:            { ja:"詳細", en:"Details", zh:"详情" },
   saveAction:            { ja:"保存する", en:"Save", zh:"保存" },
@@ -1207,9 +1208,9 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .toast{
   position:absolute;bottom:calc(120px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(16px);
   background:#616168;color:#fff;
-  padding:10px 22px;border-radius:24px;font-size:13px;
+  padding:10px 18px;border-radius:16px;font-size:13px;line-height:1.5;text-align:center;width:max-content;max-width:calc(100% - 32px);
   opacity:0;transition:opacity .25s,transform .25s;pointer-events:none;
-  white-space:nowrap;z-index:6000
+  white-space:normal;z-index:6000 /* TOAST_V1 */
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 .toast.ok{background:var(--red)}
@@ -1851,7 +1852,7 @@ useEffect(()=>{
   };
   const showToast = (msg, type="") => {
     setToast({msg,type}); setToastOn(true);
-    setTimeout(()=>setToastOn(false), 2200);
+    setTimeout(()=>setToastOn(false), Math.min(2200+Math.max(0,String(msg).length-20)*60, 6000));
   };
 const searchGeo = async (q) => {
     setSpotSearch(q);
@@ -2658,12 +2659,12 @@ const searchGeo = async (q) => {
               <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"70vh",gap:16,padding:"0 32px",textAlign:"center"}}>
                 <img src="/stamp_logo.png" alt="Stamps." style={{height:80}}/>
                 <div style={{fontSize:14,color:"var(--text3)",lineHeight:1.6}}>{t('loginDescription')}</div>
-                <button onClick={async()=>{try{const platform=Capacitor.getPlatform();if(platform==='web'){await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});}else{const rawNonce=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');const encoder=new TextEncoder();const data=encoder.encode(rawNonce);const hashBuffer=await crypto.subtle.digest('SHA-256',data);const nonce=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');await SocialLogin.initialize({google:{webClientId:'368587032324-v1vbgkruufbgc13fedfr4pt0ef4em4qd.apps.googleusercontent.com',iOSClientId:'368587032324-pp8j5cuq1s5223kj6501btrh29k8qvg9.apps.googleusercontent.com',mode:'online'}});const r=await SocialLogin.login({provider:'google',options:{scopes:['email','profile'],nonce:nonce}});const idToken=r.result?.idToken;if(idToken){const{error}=await supabase.auth.signInWithIdToken({provider:'google',token:idToken,nonce:rawNonce});if(error)console.error(error);}}}catch(e){console.error(e);}}}
+                <button onClick={async()=>{try{const platform=Capacitor.getPlatform();if(platform==='web'){await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});}else{const rawNonce=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');const encoder=new TextEncoder();const data=encoder.encode(rawNonce);const hashBuffer=await crypto.subtle.digest('SHA-256',data);const nonce=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');await SocialLogin.initialize({google:{webClientId:'368587032324-v1vbgkruufbgc13fedfr4pt0ef4em4qd.apps.googleusercontent.com',iOSClientId:'368587032324-pp8j5cuq1s5223kj6501btrh29k8qvg9.apps.googleusercontent.com',mode:'online'}});const r=await SocialLogin.login({provider:'google',options:{scopes:['email','profile'],nonce:nonce}});const idToken=r.result?.idToken;if(idToken){const{error}=await supabase.auth.signInWithIdToken({provider:'google',token:idToken,nonce:rawNonce});if(error){console.error(error);showToast(t("loginFailed"));}}}}catch(e){console.error(e);if(!(e&&/cancel|dismiss|1001/i.test(String(e.message||e.code||e)))) showToast(t("loginFailed"));}}}
                   style={{width:"100%",padding:"14px 24px",background:"var(--red)",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
                   <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.8 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
                   {t('loginWithGoogle')}
                 </button>
-                <button onClick={async()=>{try{const platform=Capacitor.getPlatform();if(platform==='web'){await supabase.auth.signInWithOAuth({provider:'apple',options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});}else{const rawNonce=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');const encoder=new TextEncoder();const data=encoder.encode(rawNonce);const hashBuffer=await crypto.subtle.digest('SHA-256',data);const nonce=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');await SocialLogin.initialize({apple:{}});const r=await SocialLogin.login({provider:'apple',options:{scopes:['email','name'],nonce:nonce}});const idToken=r.result?.idToken;if(idToken){const{error}=await supabase.auth.signInWithIdToken({provider:'apple',token:idToken,nonce:rawNonce});if(error)console.error(error);}}}catch(e){console.error(e);}}}
+                <button onClick={async()=>{try{const platform=Capacitor.getPlatform();if(platform==='web'){await supabase.auth.signInWithOAuth({provider:'apple',options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});}else{const rawNonce=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');const encoder=new TextEncoder();const data=encoder.encode(rawNonce);const hashBuffer=await crypto.subtle.digest('SHA-256',data);const nonce=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');await SocialLogin.initialize({apple:{}});const r=await SocialLogin.login({provider:'apple',options:{scopes:['email','name'],nonce:nonce}});const idToken=r.result?.idToken;if(idToken){const{error}=await supabase.auth.signInWithIdToken({provider:'apple',token:idToken,nonce:rawNonce});if(error){console.error(error);showToast(t("loginFailed"));}}}}catch(e){console.error(e);if(!(e&&/cancel|dismiss|1001/i.test(String(e.message||e.code||e)))) showToast(t("loginFailed"));}}}
                   style={{width:"100%",padding:"14px 24px",background:"#000",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
                   <svg width="16" height="18" viewBox="0 0 814 1000"><path fill="#fff" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-157.5 123.1s-88.1-40.7-168.8-40.7c-78.6 0-106.5 42-170.3 42s-108.3-57-159.5-127C42.5 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 68.6 0 125.6 42.6 169.8 42.6 42.1 0 106.2-45.9 185.5-45.9 30.4 0 139.6 2.8 212 105.9zM554.1 159.4c32.6-38.6 55.8-92.2 55.8-145.8 0-7.4-.6-14.9-1.9-21C556.7 1.8 489 42.8 448.9 85.5c-29.8 31.3-57.9 84.9-57.9 139.3 0 8.1 1.2 16.2 1.9 18.9 3.2.6 8.4 1.3 13.7 1.3 46.2 0 104.4-30.9 139.9-85.6z"/></svg>
                   {t('loginWithApple')}
