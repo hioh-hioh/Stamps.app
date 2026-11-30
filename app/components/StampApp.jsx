@@ -1052,6 +1052,13 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
   display:none
 }
 .arc-overlay.open{display:block}
+/* ARCCARD_V1 */
+.arc-overlay{background:#EBEBEB}
+.arc-overlay .arc-hd{background:#EBEBEB;border-bottom:none}
+@keyframes arcInL{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
+@keyframes arcInR{from{transform:translateX(-48px);opacity:0}to{transform:none;opacity:1}}
+.arc-card.arc-in-l{animation:arcInL .22s ease-out}
+.arc-card.arc-in-r{animation:arcInR .22s ease-out}
 
 /* Group detail overlay */
 .group-overlay{
@@ -2061,12 +2068,13 @@ export default function App() {
   const mpTs = (e) => { if(e.touches.length!==1){ mpSw.current={x:null}; return; } const tt=e.touches[0]; mpSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-zoom="1"]'))}; };
   const mpTe = (e) => { const sw=mpSw.current; if(sw.x==null||sw.skip) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; mpSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return; const order=["all","folders","book"]; const i=order.indexOf(mpTab); const n=dx<0?i+1:i-1; if(n<0||n>=order.length) return; setMpTab(order[n]); };
   const arcSw = useRef({x:null});
+  const arcDir = useRef("n");
   const arcTs = (e) => { if(e.touches.length!==1){ arcSw.current={x:null}; return; } const tt=e.touches[0]; arcSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-noswipe="1"]'))}; };
   const arcTe = (e) => { const sw=arcSw.current; if(sw.x==null||sw.skip||!selArc) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; arcSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return;
     const base=(selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives;
     const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); if(i<0) return;
     const n=dx<0?i+1:i-1; if(n<0||n>=seq.length) return;
-    setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
+    arcDir.current=dx<0?"l":"r"; setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
   const [qcSpot, setQcSpot] = useState(null);
   const [qcAuto, setQcAuto] = useState(false);
   const [qcFull, setQcFull] = useState(false);
@@ -4141,9 +4149,11 @@ const searchGeo = async (q) => {
         <div className={`arc-overlay ${selArc?"open":""}`} onTouchStart={arcTs} onTouchEnd={arcTe}>
           {selArc && <>
             <div className={`arc-hd ${isNative?"native":""}`}>
-              <button className="arc-back" onClick={()=>setSelArc(null)}><Ic.Back/></button>
+              <button className="arc-back" onClick={()=>{ arcDir.current="n"; setSelArc(null); }}><Ic.Back/></button>
               <h2>{selArcFolderName || t('checkinRecordsTitle')}</h2>
+              {(()=>{ const base=(selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives; const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#6B6B67",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
             </div>
+            <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"4px 12px 120px",padding:"12px 0 4px",overflow:"hidden"}}>
             {selArc.photos && selArc.photos.length > 0 ? (
               <div data-noswipe={selArc.photos.length>1?"1":undefined} style={{marginTop:16,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
                 {selArc.photos.map((url,i)=>(
@@ -4173,6 +4183,7 @@ const searchGeo = async (q) => {
               <div className="tag-row">
                 {selArc.tags.map(t=><span key={t} className="tag">#{t}</span>)}
               </div>
+            </div>
             </div>
           </>}
         </div>
