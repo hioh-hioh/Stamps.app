@@ -4428,7 +4428,7 @@ const searchGeo = async (q) => {
               <div style={{display:"grid",gridTemplateColumns:isDesktop?"repeat(5,1fr)":"repeat(3,1fr)",gap:isDesktop?12:6,padding:"12px 16px 100px"}}> {/* GRID3_V1 */}
                 {imgItems.map(e=>(
                   <div key={e.id} style={{cursor:"pointer",minWidth:0}} onClick={()=>{setSelArc(e);setSelArcFolderName(selGroup.id==="all"?"All":selGroup.title);}}>
-                    <div style={{width:"100%",aspectRatio:"1 / 1",borderRadius:8,overflow:"hidden",background:(e.photos&&e.photos.length>0)?"#fff":(e.color||"var(--gray-100)"),border:(e.photos&&e.photos.length>0)?"1px solid #EBEBEB":"none",boxSizing:"border-box",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    <div style={{width:"100%",aspectRatio:"1 / 1",borderRadius:8,overflow:"hidden",background:(e.photos&&e.photos.length>0)?"#fff":(e.color||"var(--gray-100)"),border:"none",boxSizing:"border-box",/* NOBORDER_V1 */display:"flex",alignItems:"center",justifyContent:"center"}}>
                       {e.photos&&e.photos.length>0
                         ? <img src={thumb(e.photos[0])} onError={thumbErr(e.photos[0])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
                         : <span style={{fontSize:32,opacity:0.3}}>{e.emoji}</span>
