@@ -1997,7 +1997,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
   if(pts.length===0) return (<div style={{padding:"40px 24px 120px",textAlign:"center",color:"#9B9B97",fontSize:13,lineHeight:1.7}}>{t('bookEmpty')}</div>);
   return (
     <div style={{padding:"12px 16px 120px"}}>
-      <div ref={boxRef} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s!==1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
+      <div ref={boxRef} data-zoom={z.s!==1?"1":"0"} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s!==1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
         <div style={{position:"absolute",inset:0,transformOrigin:"0 0",transform:`translate(${z.x}px,${z.y}px) scale(${z.s})`}}>
           <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.8}}/>
           {cur.map(q=>(
@@ -2054,6 +2054,17 @@ export default function App() {
   const scanInputRef = useRef(null);
   const [qcOpen, setQcOpen] = useState(false); // QUICK_V1
   const [mpTab, setMpTab] = useState("all"); // BOOK_V1
+  // SWIPE_MP_V1: マイページのタブを横スワイプで切替 / 詳細を左右スワイプで前後の投稿へ
+  const mpSw = useRef({x:null});
+  const mpTs = (e) => { if(e.touches.length!==1){ mpSw.current={x:null}; return; } const tt=e.touches[0]; mpSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-zoom="1"]'))}; };
+  const mpTe = (e) => { const sw=mpSw.current; if(sw.x==null||sw.skip) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; mpSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return; const order=["all","folders","book"]; const i=order.indexOf(mpTab); const n=dx<0?i+1:i-1; if(n<0||n>=order.length) return; setMpTab(order[n]); };
+  const arcSw = useRef({x:null});
+  const arcTs = (e) => { if(e.touches.length!==1){ arcSw.current={x:null}; return; } const tt=e.touches[0]; arcSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-noswipe="1"]'))}; };
+  const arcTe = (e) => { const sw=arcSw.current; if(sw.x==null||sw.skip||!selArc) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; arcSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return;
+    const base=(selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives;
+    const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); if(i<0) return;
+    const n=dx<0?i+1:i-1; if(n<0||n>=seq.length) return;
+    setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
   const [qcSpot, setQcSpot] = useState(null);
   const [qcAuto, setQcAuto] = useState(false);
   const [qcFull, setQcFull] = useState(false);
@@ -3507,7 +3518,7 @@ const searchGeo = async (q) => {
 
         {/* ════ MYPAGE ════ */}
         {tab==="mypage" && (
-          <div className="mypage-screen">
+          <div className="mypage-screen" onTouchStart={mpTs} onTouchEnd={mpTe}>
             <AppDownloadPopup />
             <button onClick={()=>setMenuOpen(true)} style={{position:"absolute",top:isNative?56:16,right:16,zIndex:30,background:"none",border:"none",padding:0,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5D5D5D" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
@@ -4114,14 +4125,14 @@ const searchGeo = async (q) => {
         </div>
 
         {/* ════ ARCHIVE DETAIL ════ */}
-        <div className={`arc-overlay ${selArc?"open":""}`}>
+        <div className={`arc-overlay ${selArc?"open":""}`} onTouchStart={arcTs} onTouchEnd={arcTe}>
           {selArc && <>
             <div className={`arc-hd ${isNative?"native":""}`}>
               <button className="arc-back" onClick={()=>setSelArc(null)}><Ic.Back/></button>
               <h2>{selArcFolderName || t('checkinRecordsTitle')}</h2>
             </div>
             {selArc.photos && selArc.photos.length > 0 ? (
-              <div style={{marginTop:16,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
+              <div data-noswipe={selArc.photos.length>1?"1":undefined} style={{marginTop:16,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
                 {selArc.photos.map((url,i)=>(
                   <img key={i} src={url} style={{maxWidth:"calc(85vw - 32px)",flexShrink:0,height:340,objectFit:"contain",display:"block",borderRadius:12,overflow:"hidden"}}/>
                 ))}

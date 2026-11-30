@@ -63,7 +63,7 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
   if (!pts.length) return <div style={{ padding: "40px 24px 120px", textAlign: "center", color: "#9B9B97", fontSize: 13, lineHeight: 1.7 }}>場所つきの写真はまだありません</div>;
   return (
     <div style={{ padding: "12px 16px 120px" }}>
-      <div ref={boxRef} style={{ position: "relative", width: "100%", aspectRatio: "3 / 4", background: "#fff", border: "1px solid #E3E3E0", borderRadius: 14, overflow: "hidden", touchAction: z.s !== 1 ? "none" : "pan-y", userSelect: "none", WebkitUserSelect: "none" }}>
+      <div ref={boxRef} data-zoom={z.s !== 1 ? "1" : "0"} style={{ position: "relative", width: "100%", aspectRatio: "3 / 4", background: "#fff", border: "1px solid #E3E3E0", borderRadius: 14, overflow: "hidden", touchAction: z.s !== 1 ? "none" : "pan-y", userSelect: "none", WebkitUserSelect: "none" }}>
         <div style={{ position: "absolute", inset: 0, transformOrigin: "0 0", transform: `translate(${z.x}px,${z.y}px) scale(${z.s})` }}>
           <canvas ref={landRef} width={225} height={300} style={{ position: "absolute", left: "-200%", top: "-200%", width: "500%", height: "500%", pointerEvents: "none", opacity: 0.8 }} />
           {layout.map((q: any, i: number) => (
@@ -82,6 +82,10 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
   const [tab, setTab] = useState<"all" | "folders" | "atlas">("all");
   const [folder, setFolder] = useState<any>(null);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
+  // SWIPE_MP_V1: タブを横スワイプで切替
+  const sw = useRef<any>({ x: null });
+  const swTs = (e: React.TouchEvent) => { if (e.touches.length !== 1) { sw.current = { x: null }; return; } const tt = e.touches[0]; sw.current = { x: tt.clientX, y: tt.clientY, skip: !!(e.target as HTMLElement).closest('[data-zoom="1"]') }; };
+  const swTe = (e: React.TouchEvent) => { const s = sw.current; if (s.x == null || s.skip) return; const tt = e.changedTouches[0]; const dx = tt.clientX - s.x, dy = tt.clientY - s.y; sw.current = { x: null }; if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return; const order: ("all" | "folders" | "atlas")[] = ["all", "folders", "atlas"]; const i = order.indexOf(tab); const n = dx < 0 ? i + 1 : i - 1; if (n < 0 || n >= order.length) return; setTab(order[n]); setFolder(null); };
   const photoPosts = posts.filter((x) => x.photo_urls && x.photo_urls.length);
   const toP = (x: any) => ({ id: x.id, url: x.photo_urls[0], alt: x.spot_name || "" });
   const pts = photoPosts
@@ -92,7 +96,7 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
     <button key={k} onClick={() => { setTab(k); setFolder(null); }} style={{ padding: "8px 16px", borderRadius: 999, border: "none", background: tab === k ? "#616168" : "#EBEBEB", color: tab === k ? "#fff" : "#1A1A18", fontSize: 13, fontWeight: 700, cursor: "pointer", fontFamily: "inherit" }}>{l}</button>
   );
   return (
-    <div>
+    <div onTouchStart={swTs} onTouchEnd={swTe}>
       <div style={{ padding: embed ? "8px 16px 0" : "40px 16px 0" }}>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 15 }}>
           <div style={{ flex: 1, minWidth: 0, paddingBottom: 4 }}>
