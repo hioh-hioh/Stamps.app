@@ -140,6 +140,11 @@ const T = {
   tagShibuya:            { ja:"渋谷", en:"Shibuya", zh:"涩谷" },
   tagTaito:              { ja:"台東区", en:"Taito", zh:"台东区" },
   tagKanazawa:           { ja:"金沢", en:"Kanazawa", zh:"金泽" },
+  menuBlocked:           { ja:"ブロックしたユーザー", en:"Blocked users", zh:"已屏蔽的用户" },
+  blockedEmpty:          { ja:"ブロックしているユーザーはいません", en:"No blocked users", zh:"没有已屏蔽的用户" },
+  blockedHint:           { ja:"解除すると、そのユーザーの投稿がまた表示されます", en:"Unblock to see their posts again", zh:"解除后将再次显示其帖子" },
+  unblockBtn:            { ja:"解除", en:"Unblock", zh:"解除" },
+  unblocked:             { ja:"ブロックを解除しました", en:"Unblocked", zh:"已解除屏蔽" },
   menuAccount:           { ja:"アカウント", en:"Account", zh:"账户" },
   menuProfile:           { ja:"プロフィール編集", en:"Edit Profile", zh:"编辑资料" },
   menuLike:              { ja:"いいね", en:"Like", zh:"喜欢" },
@@ -1942,6 +1947,26 @@ const searchGeo = async (q) => {
       console.error(e);
       if(!(e && /cancel|dismiss|1001/i.test(String(e.message||e.code||e)))){ showToast(t("loginFailed")); }
     }
+  };
+  const [blockedOpen, setBlockedOpen] = useState(false); // UNBLOCK_V1
+  const [blockedList, setBlockedList] = useState([]);
+  const [blockedLoading, setBlockedLoading] = useState(false);
+  const openBlocked = async () => {
+    setBlockedOpen(true);
+    if(!blockedIds.length){ setBlockedList([]); return; }
+    setBlockedLoading(true);
+    const { data } = await supabase.from("profiles").select("id,name,handle,avatar_url").in("id", blockedIds);
+    const map = Object.fromEntries((data||[]).map(x=>[x.id,x]));
+    setBlockedList(blockedIds.map(id=>map[id]||{id,name:"",handle:"",avatar_url:""}));
+    setBlockedLoading(false);
+  };
+  const unblockUser = async (id) => {
+    if(!user) return;
+    const { error } = await supabase.from("blocked_users").delete().eq("blocker_id", user.id).eq("blocked_id", id);
+    if(error){ showToast(t('saveFailed')); return; }
+    setBlockedIds(b=>b.filter(x=>x!==id));
+    setBlockedList(l=>l.filter(x=>x.id!==id));
+    showToast(t('unblocked'),"ok");
   };
   const [qrOpen, setQrOpen] = useState(false); // QR_V1
   const [qrUrl, setQrUrl] = useState("");
@@ -4136,6 +4161,7 @@ const searchGeo = async (q) => {
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{width:6,height:6,borderRadius:"50%",background:"var(--red)"}}/><span style={{fontSize:14,fontWeight:700}}>{t('menuAccount')}</span></div>
                 <div style={{border:"1px solid var(--gray-200)",borderRadius:12,overflow:"hidden"}}>
                   <button onClick={()=>{setEditDraft({name:profile.name,location:profile.location,bio:profile.bio,avatar_url:profile.avatar_url||"",handle:profile.handle||""});setMenuOpen(false);setProfileEditOpen(true);}} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 16px",fontSize:14,color:"var(--text)",background:"none",border:"none",borderBottom:"1px solid var(--gray-100)",cursor:"pointer",fontFamily:"inherit"}}>{t('menuProfile')}</button>
+                  <button onClick={openBlocked} style={{display:"flex",justifyContent:"space-between",alignItems:"center",width:"100%",textAlign:"left",padding:"14px 16px",fontSize:14,color:"var(--text)",background:"none",border:"none",borderBottom:"1px solid var(--gray-100)",cursor:"pointer",fontFamily:"inherit"}}>{t('menuBlocked')}<span style={{color:"var(--text3)"}}>›</span></button>
                   <button onClick={()=>{supabase.auth.signOut();setMenuOpen(false);}} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 16px",fontSize:14,color:"var(--text)",background:"none",border:"none",borderBottom:"1px solid var(--gray-100)",cursor:"pointer",fontFamily:"inherit"}}>{t('menuLogout')}</button>
                   <button onClick={async()=>{
                     if(!confirm("アカウントを削除しますか？この操作は取り消せません。"))return;
@@ -4163,6 +4189,34 @@ const searchGeo = async (q) => {
                   <div style={{padding:"14px 16px",fontSize:14,color:"var(--text3)"}}>{t('menuVersion')} 1.0.0</div>
                 </div>
               </div>
+            </div>
+          </div>
+        )}
+        {blockedOpen && (
+          <div style={{position:"fixed",inset:0,background:"#fff",zIndex:10000,overflowY:"auto",animation:"slideInRight 0.25s ease-out"}}>
+            <div style={{display:"flex",alignItems:"center",padding:`${isNative?64:14}px 16px 12px`,position:"sticky",top:0,background:"#fff",zIndex:10}}>
+              <button onClick={()=>setBlockedOpen(false)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}}>
+                <Ic.Back/>
+              </button>
+            </div>
+            <div style={{padding:"8px 16px 40px"}}>
+              <div style={{fontSize:18,fontWeight:700,color:"var(--text)"}}>{t('menuBlocked')}</div>
+              <div style={{fontSize:12,color:"var(--text3)",margin:"6px 0 8px"}}>{t('blockedHint')}</div>
+              {!blockedLoading && blockedList.length===0 && (
+                <div style={{padding:"48px 0",textAlign:"center",color:"var(--text3)",fontSize:14}}>{t('blockedEmpty')}</div>
+              )}
+              {blockedList.map(u=>(
+                <div key={u.id} style={{display:"flex",alignItems:"center",gap:12,padding:"12px 4px",borderBottom:"1px solid var(--gray-100)"}}>
+                  <div style={{width:40,height:40,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    {u.avatar_url ? <img src={u.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={20}/>}
+                  </div>
+                  <div style={{flex:1,minWidth:0,display:"flex",flexDirection:"column"}}>
+                    <span style={{fontSize:14,fontWeight:700,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{u.name||t('guestUser')}</span>
+                    {u.handle && <span style={{fontSize:12,color:"var(--text3)"}}>@{u.handle}</span>}
+                  </div>
+                  <button onClick={()=>unblockUser(u.id)} style={{background:"none",border:"1px solid var(--gray-200)",borderRadius:999,padding:"6px 16px",fontSize:13,fontWeight:600,color:"var(--text)",cursor:"pointer",fontFamily:"inherit"}}>{t('unblockBtn')}</button>
+                </div>
+              ))}
             </div>
           </div>
         )}
