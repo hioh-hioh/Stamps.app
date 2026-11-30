@@ -1973,7 +1973,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
   const [z,setZ]=useState({s:1,x:0,y:0});
   const boxRef=useRef(null); const gRef=useRef({moved:false});
   const zRef=useRef(z); zRef.current=z;
-  useEffect(()=>{ try{ const j=JSON.parse(localStorage.getItem(KEY)||"null"); if(j&&Array.isArray(j.pages)&&j.pages.length){ setPages(j.pages); setIdx(Math.min(j.idx||0,j.pages.length-1)); } }catch(e){} },[]);
+  useEffect(()=>{ try{ localStorage.removeItem(KEY); }catch(e){} },[]); // ATLASSEED_V1 固定配置（共有ページと同じ）
   const save=(pg,i)=>{ try{ localStorage.setItem(KEY,JSON.stringify({pages:pg,idx:i})); }catch(e){} };
   const all=archives.filter(a=>a.photos&&a.photos.length>0);
   const pts=all.filter(a=>a.lat!=null&&a.lng!=null&&!isNaN(Number(a.lat))&&!isNaN(Number(a.lng))).map(a=>({...a,lat:Number(a.lat),lng:Number(a.lng)}));
