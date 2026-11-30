@@ -1999,9 +1999,9 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
     <div style={{padding:"12px 16px 120px"}}>
       <div ref={boxRef} data-zoom={z.s!==1?"1":"0"} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s!==1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
         <div style={{position:"absolute",inset:0,transformOrigin:"0 0",transform:`translate(${z.x}px,${z.y}px) scale(${z.s})`}}>
-          <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.8}}/>
+          <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.5}}/>
           {cur.map(q=>(
-            <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s,1),-0.75)})`,cursor:"pointer",background:"transparent"}}> {/* ATLASMAP_V4 */}
+            <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s,1),-0.75)})`,cursor:"pointer",background:"transparent",mixBlendMode:"multiply"}}> {/* ATLASMAP_V4 */} {/* ATLASMAP_V5 */}
               <img src={(z.s>6||/\.png(\?.*)?$/i.test(q.p.photos[0]))?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
             </div>
           ))}
