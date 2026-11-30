@@ -4153,21 +4153,16 @@ const searchGeo = async (q) => {
                   }} style={{background:"none",border:"none",color:"var(--text2)",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>{t('edit')}</button>
                 )}
               </div>
-              <div className="group-masonry">
-                {(isDesktop ? Array.from({length:5},(_,ci)=>imgItems.filter((_,i)=>i%5===ci)) : [left,right]).map((col,ci)=>(
-                  <div key={ci} className="group-col">
-                    {col.map((e,i)=>(
-                      <div key={e.id} className="group-cell" onClick={()=>{setSelArc(e);setSelArcFolderName(selGroup.id==="all"?"All":selGroup.title);}}>
-                        <div className="group-cell-img"
-                          style={{height:isDesktop?"auto":(ci===0?leftHeights[i%leftHeights.length]:rightHeights[i%rightHeights.length]),background:e.color||"var(--gray-100)"}}>
-                          {e.photos&&e.photos.length>0
-                            ? <img src={thumb(e.photos[0])} onError={thumbErr(e.photos[0])} loading="lazy" style={{width:"100%",height:"100%",objectFit:isDesktop?"contain":"cover",display:"block"}}/>
-                            : <span style={{fontSize:32,opacity:0.3}}>{e.emoji}</span>
-                          }
-                        </div>
-                        <div className="group-cell-label">{e.spot}</div>
-                      </div>
-                    ))}
+              <div style={{display:"grid",gridTemplateColumns:isDesktop?"repeat(5,1fr)":"repeat(3,1fr)",gap:isDesktop?12:6,padding:"12px 16px 100px"}}> {/* GRID3_V1 */}
+                {imgItems.map(e=>(
+                  <div key={e.id} style={{cursor:"pointer",minWidth:0}} onClick={()=>{setSelArc(e);setSelArcFolderName(selGroup.id==="all"?"All":selGroup.title);}}>
+                    <div style={{width:"100%",aspectRatio:"1 / 1",borderRadius:8,overflow:"hidden",background:e.color||"var(--gray-100)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                      {e.photos&&e.photos.length>0
+                        ? <img src={thumb(e.photos[0])} onError={thumbErr(e.photos[0])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
+                        : <span style={{fontSize:32,opacity:0.3}}>{e.emoji}</span>
+                      }
+                    </div>
+                    <div className="group-cell-label">{e.spot}</div>
                   </div>
                 ))}
               </div>
