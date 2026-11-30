@@ -14,6 +14,7 @@ export async function generateMetadata({ params }) {
   if (!checkin) return { title: "投稿が見つかりません | Stamps.app" };
   return {
     title: `${checkin.spot_name} | Stamps.app`,
+    alternates: { canonical: `/checkins/${id}` }, // CANONICAL_V1
     description: checkin.note || `${checkin.spot_name}でのチェックイン記録`,
   };
 }

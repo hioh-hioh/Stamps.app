@@ -46,6 +46,7 @@ export async function generateMetadata({ params }) {
   return {
     title,
     description,
+    alternates: { canonical: `/spots/${id}` }, // CANONICAL_V1
     keywords: `${spot.name}, stamp rally, Japan stamp, スタンプラリー, ${spot.area || ""}, ${catEnLabel}${eventText ? `, ${eventText}` : ""}`,
     openGraph: {
       title,
