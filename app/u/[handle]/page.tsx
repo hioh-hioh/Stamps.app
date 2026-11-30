@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
+import { cache } from "react";
 import ShareProfile from "./ShareProfile"; // SHARE_V1 SHAREMY_V1
 
 export const dynamic = "force-dynamic";
@@ -9,24 +10,24 @@ const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
 );
 
-async function load(handle: string) {
+const load = cache(async (handle: string) => { // USERSPEED_V1
   const h = decodeURIComponent(handle).replace(/^@/, "").toLowerCase();
   const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(h);
   const base = supabase.from("profiles").select("id,name,location,bio,avatar_url,handle");
-  const { data: p } = await (isId ? base.eq("id", h) : base.ilike("handle", h)).maybeSingle();
+  const q = (uid: string) => Promise.all([
+    supabase.from("checkins").select("id,spot_name,photo_urls,created_at,lat,lng").eq("user_id", uid).order("created_at", { ascending: false }).limit(500),
+    supabase.from("folders").select("id,title,cover_url,checkin_ids").eq("user_id", uid),
+  ]);
+  if (isId) {
+    const [pr, [po, fo]] = await Promise.all([(base.eq("id", h)).maybeSingle(), q(h)]);
+    if (!pr.data) return { p: null, posts: [] as any[], folders: [] as any[] };
+    return { p: pr.data, posts: po.data || [], folders: fo.data || [] };
+  }
+  const { data: p } = await base.ilike("handle", h).maybeSingle();
   if (!p) return { p: null, posts: [] as any[], folders: [] as any[] };
-  const { data: posts } = await supabase
-    .from("checkins")
-    .select("id,spot_name,photo_urls,created_at,lat,lng")
-    .eq("user_id", p.id)
-    .order("created_at", { ascending: false })
-    .limit(500);
-  const { data: folders } = await supabase
-    .from("folders")
-    .select("id,title,cover_url,checkin_ids")
-    .eq("user_id", p.id);
-  return { p, posts: posts || [], folders: folders || [] };
-}
+  const [po, fo] = await q(p.id);
+  return { p, posts: po.data || [], folders: fo.data || [] };
+});
 
 export async function generateMetadata({ params }: { params: Promise<{ handle: string }> }): Promise<Metadata> {
   const { handle } = await params;

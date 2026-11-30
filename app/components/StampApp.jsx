@@ -2055,6 +2055,7 @@ export default function App() {
   const [qcOpen, setQcOpen] = useState(false); // QUICK_V1
   const [mpTab, setMpTab] = useState("all"); // BOOK_V1
   // SWIPE_MP_V1: マイページのタブを横スワイプで切替 / 詳細を左右スワイプで前後の投稿へ
+  const [userFrameOk, setUserFrameOk] = useState(null);
   const mpSw = useRef({x:null});
   const mpTs = (e) => { if(e.touches.length!==1){ mpSw.current={x:null}; return; } const tt=e.touches[0]; mpSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-zoom="1"]'))}; };
   const mpTe = (e) => { const sw=mpSw.current; if(sw.x==null||sw.skip) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; mpSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return; const order=["all","folders","book"]; const i=order.indexOf(mpTab); const n=dx<0?i+1:i-1; if(n<0||n>=order.length) return; setMpTab(order[n]); };
@@ -2710,13 +2711,10 @@ const searchGeo = async (q) => {
   const openUserProfile = async (uid) => {
     if(!uid) return;
     setViewUser({id:uid, loading:true});
+    setUserFrameOk(null);
     setViewUserPosts([]);
     setOverlay("user");
-    const [{ data:p }, { data:cs }] = await Promise.all([
-      supabase.from("profiles").select("id,name,location,bio,avatar_url,handle").eq("id", uid).single(),
-      supabase.from("checkins").select("*").eq("user_id", uid).order("created_at",{ascending:false}),
-    ]);
-    setViewUserPosts((cs||[]).filter(c=>(c.photo_urls||[]).length>0));
+    const { data:p } = await supabase.from("profiles").select("id,name,location,bio,avatar_url,handle").eq("id", uid).single(); // USERSPEED_V1
     setViewUser({id:uid, loading:false, name:p?.name||"", location:p?.location||"", bio:p?.bio||"", avatar_url:p?.avatar_url||"", handle:p?.handle||""});
   };
 
@@ -3892,7 +3890,21 @@ const searchGeo = async (q) => {
                   <Ic.Back/>
                 </button>
               </div>
-              {viewUser.id && <iframe key={viewUser.id} src={`/u/${viewUser.id}?embed=1`} title="user" style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,width:"100%",height:`calc(100% - ${isNative?100:52}px)`,border:"none",background:"#fff"}}/>} {/* USERPAGE_V1 */}
+              {viewUser.id && userFrameOk!==viewUser.id && (
+                <div style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,background:"#fff",padding:"8px 16px",overflow:"hidden"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:15}}>
+                    <div style={{minWidth:0}}>
+                      <div style={{fontSize:16,fontWeight:700,color:"var(--text)",minHeight:20}}>{viewUser.name||""}</div>
+                      {viewUser.handle && <div style={{fontSize:13,color:"var(--text3)",marginTop:2}}>@{viewUser.handle}</div>}
+                      <div style={{height:12,width:140,background:"#F2F2F0",borderRadius:6,marginTop:14}}/>
+                    </div>
+                    <div style={{width:62,height:62,borderRadius:"50%",background:"#EBEBEB",overflow:"hidden",flexShrink:0}}>{viewUser.avatar_url && <img src={viewUser.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/>}</div>
+                  </div>
+                  <div style={{display:"flex",gap:6,marginTop:20}}>{["All","Folders","Atlas"].map((l,i)=>(<span key={l} style={{padding:"8px 16px",borderRadius:999,background:i===0?"#616168":"#EBEBEB",color:i===0?"#fff":"#1A1A18",fontSize:13,fontWeight:700}}>{l}</span>))}</div>
+                  <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,marginTop:12}}>{Array.from({length:25}).map((_,i)=>(<div key={i} style={{aspectRatio:"1",background:"#F4F4F2"}}/>))}</div>
+                </div>
+              )}
+              {viewUser.id && <iframe key={viewUser.id} src={`/u/${viewUser.id}?embed=1`} title="user" onLoad={()=>setUserFrameOk(viewUser.id)} style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,width:"100%",height:`calc(100% - ${isNative?100:52}px)`,border:"none",background:"#fff",opacity:userFrameOk===viewUser.id?1:0}}/>} {/* USERPAGE_V1 */}
               <div className="ov-body" style={{paddingTop:8,display:"none"}}>
                 <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8,marginBottom:20}}>
                   <div style={{width:80,height:80,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"}}>
