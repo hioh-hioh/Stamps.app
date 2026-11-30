@@ -106,6 +106,13 @@ const T = {
   filterCheckedIn:      { ja:"チェックイン済み", en:"Checked in", zh:"已打卡" },
   checkinTip:            { ja:"ここからスタンプを記録できます", en:"Tap here to record a stamp", zh:"点这里记录印章" },
   loginFailed:           { ja:"ログインできませんでした。時間をおいてもう一度お試しください。", en:"Couldn't log in. Please try again later.", zh:"登录失败，请稍后再试。" },
+  loginSheetCheckin:     { ja:"スタンプを記録するには\nログインが必要です", en:"Log in to record\nyour stamps", zh:"登录后即可\n记录印章" },
+  loginSheetSave:        { ja:"スポットを保存するには\nログインが必要です", en:"Log in to save\nthis spot", zh:"登录后即可\n保存地点" },
+  loginSheetSub:         { ja:"ログインすると、記録がずっと残ります", en:"Your records are kept for good", zh:"登录后，记录将一直保留" },
+  loginBenefit1:         { ja:"記録がずっと残る", en:"Records are kept for good", zh:"记录永久保存" },
+  loginBenefit2:         { ja:"機種変更しても引き継げる", en:"Carry over to a new phone", zh:"换手机也能继承" },
+  loginBenefit3:         { ja:"行きたい場所を保存できる", en:"Save places you want to visit", zh:"保存想去的地点" },
+  loginLater:            { ja:"あとで", en:"Not now", zh:"稍后" },
   checkinBtn:            { ja:"チェックイン", en:"Check in", zh:"打卡" },
   detailBtn:            { ja:"詳細", en:"Details", zh:"详情" },
   saveAction:            { ja:"保存する", en:"Save", zh:"保存" },
@@ -1686,7 +1693,8 @@ useEffect(()=>{
         ()=>{}
       );
     }
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_,session)=>{
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_ev,session)=>{
+      if(_ev==="SIGNED_IN"){ try{ const r=sessionStorage.getItem("loginFromSheet"); if(r){ sessionStorage.removeItem("loginFromSheet"); window.gtag && window.gtag("event","login_from_prompt",{reason:r}); } }catch(e){} }
       setUser(session?.user ?? null);
       if(session?.user && session.user.id !== user?.id){ loadCheckins(session.user.id); loadProfile(session.user.id); loadFolders(session.user.id); loadSavedSpots(session.user.id); }
       else { setArchives([]); setArchivesReady(true); }
@@ -1874,7 +1882,7 @@ const searchGeo = async (q) => {
       setGeoLoading(false);
     }
   };
-  const openForm = (spot) => { setSelSpot(spot); setCiText(""); setHasPrev(false); setCiCat(""); setCiLimited(false); setCiEventName(""); setCiPeriodOpen(false); setSpotInfoOpen(false); setHoursInput(false); setLocInput(false); setRallyInput(false); setInfoEdit(false); setCiDateFrom(""); setCiDateTo(""); setCiHours(""); setCiLocation(""); setShowSpotEdit(!isCheckedIn(spot)); setOverlay("form");
+  const openForm = (spot) => { if(!requireLogin("checkin")) return; setSelSpot(spot); setCiText(""); setHasPrev(false); setCiCat(""); setCiLimited(false); setCiEventName(""); setCiPeriodOpen(false); setSpotInfoOpen(false); setHoursInput(false); setLocInput(false); setRallyInput(false); setInfoEdit(false); setCiDateFrom(""); setCiDateTo(""); setCiHours(""); setCiLocation(""); setShowSpotEdit(!isCheckedIn(spot)); setOverlay("form");
     supabase.from("checkins").select("event_name,date_from,date_to").not("event_name","is",null).order("created_at",{ascending:false}).limit(100)
       .then(({data})=>{
         const seen = new Set();
@@ -1899,6 +1907,41 @@ const searchGeo = async (q) => {
     if(!el){ setOverlay(null); return; }
     el.classList.add("closing");
     setTimeout(()=>{ setOverlay(null); el.classList.remove("closing"); }, 220);
+  };
+  // LOGINSHEET_V1
+  const [loginSheet, setLoginSheet] = useState(null);
+  useEffect(()=>{ if(user) setLoginSheet(null); },[user]);
+  const trackEv = (name, params) => { try{ window.gtag && window.gtag("event", name, params||{}); }catch(e){} };
+  const requireLogin = (reason) => {
+    if(user) return true;
+    trackEv("login_prompt_shown", {reason});
+    setLoginSheet(reason);
+    return false;
+  };
+  const socialBtnStyle = {width:"100%",display:"flex",alignItems:"center",justifyContent:"center",gap:10,padding:"14px 24px",background:"#616168",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"};
+  const googleIcon = <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z"/><path fill="#FBBC05" d="M10.5 28.7c-.5-1.4-.8-2.9-.8-4.7s.3-3.2.8-4.7l-7.9-6.1C.9 16.4 0 20.1 0 24s.9 7.6 2.6 10.8l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>;
+  const appleIcon = <svg width="16" height="18" viewBox="0 0 814 1000"><path fill="#fff" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-157.5 123.1s-88.1-40.7-168.8-40.7c-78.6 0-106.5 42-170.3 42s-108.3-57-159.5-127C42.5 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 68.6 0 125.6 42.6 169.8 42.6 42.1 0 106.2-45.9 185.5-45.9 30.4 0 139.6 2.8 212 105.9zM554.1 159.4c32.6-38.6 55.8-92.2 55.8-145.8 0-7.4-.6-14.9-1.9-21C556.7 1.8 489 42.8 448.9 85.5c-29.8 31.3-57.9 84.9-57.9 139.3 0 8.1 1.2 16.2 1.9 18.9 3.2.6 8.4 1.3 13.7 1.3 46.2 0 104.4-30.9 139.9-85.6z"/></svg>;
+  const doSocialLogin = async (provider) => {
+    try{
+      if(Capacitor.getPlatform()==='web'){
+        await supabase.auth.signInWithOAuth({provider, options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});
+        return;
+      }
+      const rawNonce = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');
+      const hashBuffer = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(rawNonce));
+      const nonce = Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');
+      if(provider==='google') await SocialLogin.initialize({google:{webClientId:'368587032324-v1vbgkruufbgc13fedfr4pt0ef4em4qd.apps.googleusercontent.com',iOSClientId:'368587032324-pp8j5cuq1s5223kj6501btrh29k8qvg9.apps.googleusercontent.com',mode:'online'}});
+      else await SocialLogin.initialize({apple:{}});
+      const r = await SocialLogin.login({provider, options: provider==='google' ? {scopes:['email','profile'],nonce} : {scopes:['email','name'],nonce}});
+      const idToken = r.result?.idToken;
+      if(idToken){
+        const {error} = await supabase.auth.signInWithIdToken({provider, token:idToken, nonce:rawNonce});
+        if(error){ console.error(error); showToast(t("loginFailed")); }
+      }
+    }catch(e){
+      console.error(e);
+      if(!(e && /cancel|dismiss|1001/i.test(String(e.message||e.code||e)))){ showToast(t("loginFailed")); }
+    }
   };
   const [qrOpen, setQrOpen] = useState(false); // QR_V1
   const [qrUrl, setQrUrl] = useState("");
@@ -1992,7 +2035,7 @@ const searchGeo = async (q) => {
   const submit = async () => {
     if(submitting) return;
     setSubmitting(true);
-    if(!user){ showToast(t('loginRequired')); return; }
+    if(!requireLogin("checkin")) return;
 
     // 写真をSupabase Storageにアップロード
     const photoUrls = [];
@@ -2084,6 +2127,7 @@ const searchGeo = async (q) => {
     setShowFolderPicker(false);
   };
   const toggleSave = async (spot) => {
+    if(!requireLogin("save")) return;
     const already = savedSpots.some(x=>x.id===spot.id);
     setSavedSpots(s=>
       already ? s.filter(x=>x.id!==spot.id) : [...s, spot]
@@ -2198,7 +2242,7 @@ const searchGeo = async (q) => {
                               const sv = isSaved(matchSpot);
                               const col = sv ? "#185FA5" : "var(--text3)";
                               return (
-                                <button aria-label={t('saveAction')} onClick={()=>{ if(!user){ showToast(t('loginRequired')); return; } toggleSave(matchSpot); }}
+                                <button aria-label={t('saveAction')} onClick={()=>toggleSave(matchSpot)}
                                   style={{background:"none",border:"none",padding:4,margin:"-4px 0 -4px 0",cursor:"pointer",display:"flex",flexShrink:0}}>
                                   <svg width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
                                 </button>
@@ -2720,20 +2764,18 @@ const searchGeo = async (q) => {
               <div style={{display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",height:"70vh",gap:16,padding:"0 32px",textAlign:"center"}}>
                 <img src="/stamp_logo.png" alt="Stamps." style={{height:80}}/>
                 <div style={{fontSize:14,color:"var(--text3)",lineHeight:1.6}}>{t('loginDescription')}</div>
-                <button onClick={async()=>{try{const platform=Capacitor.getPlatform();if(platform==='web'){await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});}else{const rawNonce=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');const encoder=new TextEncoder();const data=encoder.encode(rawNonce);const hashBuffer=await crypto.subtle.digest('SHA-256',data);const nonce=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');await SocialLogin.initialize({google:{webClientId:'368587032324-v1vbgkruufbgc13fedfr4pt0ef4em4qd.apps.googleusercontent.com',iOSClientId:'368587032324-pp8j5cuq1s5223kj6501btrh29k8qvg9.apps.googleusercontent.com',mode:'online'}});const r=await SocialLogin.login({provider:'google',options:{scopes:['email','profile'],nonce:nonce}});const idToken=r.result?.idToken;if(idToken){const{error}=await supabase.auth.signInWithIdToken({provider:'google',token:idToken,nonce:rawNonce});if(error){console.error(error);showToast(t("loginFailed"));}}}}catch(e){console.error(e);if(!(e&&/cancel|dismiss|1001/i.test(String(e.message||e.code||e)))) showToast(t("loginFailed"));}}}
-                  style={{width:"100%",padding:"14px 24px",background:"var(--red)",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-                  <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#fff" d="M44.5 20H24v8.5h11.8C34.7 33.9 29.8 37 24 37c-7.2 0-13-5.8-13-13s5.8-13 13-13c3.1 0 5.9 1.1 8.1 2.9l6.4-6.4C34.6 4.1 29.6 2 24 2 11.8 2 2 11.8 2 24s9.8 22 22 22c11 0 21-8 21-22 0-1.3-.2-2.7-.5-4z"/></svg>
+                <button onClick={()=>doSocialLogin('google')} style={socialBtnStyle}>
+                  {googleIcon}
                   {t('loginWithGoogle')}
                 </button>
-                <button onClick={async()=>{try{const platform=Capacitor.getPlatform();if(platform==='web'){await supabase.auth.signInWithOAuth({provider:'apple',options:{redirectTo:'https://stampsapp.vercel.app/auth/callback'}});}else{const rawNonce=Array.from(crypto.getRandomValues(new Uint8Array(32))).map(b=>b.toString(16).padStart(2,'0')).join('');const encoder=new TextEncoder();const data=encoder.encode(rawNonce);const hashBuffer=await crypto.subtle.digest('SHA-256',data);const nonce=Array.from(new Uint8Array(hashBuffer)).map(b=>b.toString(16).padStart(2,'0')).join('');await SocialLogin.initialize({apple:{}});const r=await SocialLogin.login({provider:'apple',options:{scopes:['email','name'],nonce:nonce}});const idToken=r.result?.idToken;if(idToken){const{error}=await supabase.auth.signInWithIdToken({provider:'apple',token:idToken,nonce:rawNonce});if(error){console.error(error);showToast(t("loginFailed"));}}}}catch(e){console.error(e);if(!(e&&/cancel|dismiss|1001/i.test(String(e.message||e.code||e)))) showToast(t("loginFailed"));}}}
-                  style={{width:"100%",padding:"14px 24px",background:"#000",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",display:"flex",alignItems:"center",justifyContent:"center",gap:8}}>
-                  <svg width="16" height="18" viewBox="0 0 814 1000"><path fill="#fff" d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-157.5 123.1s-88.1-40.7-168.8-40.7c-78.6 0-106.5 42-170.3 42s-108.3-57-159.5-127C42.5 790.7 0 663 0 541.8c0-194.4 126.4-297.5 250.8-297.5 68.6 0 125.6 42.6 169.8 42.6 42.1 0 106.2-45.9 185.5-45.9 30.4 0 139.6 2.8 212 105.9zM554.1 159.4c32.6-38.6 55.8-92.2 55.8-145.8 0-7.4-.6-14.9-1.9-21C556.7 1.8 489 42.8 448.9 85.5c-29.8 31.3-57.9 84.9-57.9 139.3 0 8.1 1.2 16.2 1.9 18.9 3.2.6 8.4 1.3 13.7 1.3 46.2 0 104.4-30.9 139.9-85.6z"/></svg>
+                <button onClick={()=>doSocialLogin('apple')} style={socialBtnStyle}>
+                  {appleIcon}
                   {t('loginWithApple')}
                 </button>
                 <div style={{width:"100%",display:"flex",alignItems:"center",gap:8}}><div style={{flex:1,height:1,background:"var(--gray-200)"}}/><span style={{fontSize:12,color:"var(--text3)"}}>or</span><div style={{flex:1,height:1,background:"var(--gray-200)"}}/></div>
                 <input id="magic-email" type="email" placeholder={t('emailPlaceholder')} style={{width:"100%",padding:"12px 16px",borderRadius:12,border:"1.5px solid var(--gray-200)",fontSize:16,fontFamily:"inherit",boxSizing:"border-box"}}/>
                 <button onClick={async()=>{const email=document.getElementById('magic-email').value;if(!email)return;const{error}=await supabase.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(error)showToast(error.message);else{showToast(t('emailSent'));setOtpEmail(email);setOtpOpen(true);}}}
-                  style={{width:"100%",padding:"14px 24px",background:"#616168",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
+                  style={{width:"100%",padding:"14px 24px",background:"var(--gray-100)",color:"var(--text)",border:"none",borderRadius:14,fontSize:15,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>
                   {t('loginWithEmail')}
                 </button>
               </div>
@@ -3784,6 +3826,24 @@ const searchGeo = async (q) => {
             </div>
           </div>
         )}
+{/* ════ LOGIN SHEET ════ */}
+        {loginSheet && (
+          <div className="modal-backdrop" style={{zIndex:1200}} onClick={()=>setLoginSheet(null)}>
+            <div className="modal-sheet" style={{padding:"14px 20px 30px"}} onClick={e=>e.stopPropagation()}>
+              <div style={{width:36,height:4,borderRadius:2,background:"var(--gray-200)",margin:"0 auto 16px"}}/>
+              <div style={{fontSize:17,fontWeight:700,textAlign:"center",whiteSpace:"pre-line",color:"var(--text)",lineHeight:1.5}}>{t(loginSheet==="save"?'loginSheetSave':'loginSheetCheckin')}</div>
+              <div style={{fontSize:13,color:"var(--text2)",textAlign:"center",marginTop:6}}>{t('loginSheetSub')}</div>
+              <div style={{margin:"16px auto 20px",width:"fit-content",fontSize:13,lineHeight:2,color:"var(--text)"}}>
+                {['loginBenefit1','loginBenefit2','loginBenefit3'].map(k=>(
+                  <div key={k}><span style={{color:"var(--red)",marginRight:8,fontWeight:700}}>✓</span>{t(k)}</div>
+                ))}
+              </div>
+              <button onClick={()=>{ const r=loginSheet; trackEv("login_prompt_click",{reason:r,provider:"google"}); try{sessionStorage.setItem("loginFromSheet",r);}catch(e){} doSocialLogin('google'); }} style={socialBtnStyle}>{googleIcon}{t('loginWithGoogle')}</button>
+              <button onClick={()=>{ const r=loginSheet; trackEv("login_prompt_click",{reason:r,provider:"apple"}); try{sessionStorage.setItem("loginFromSheet",r);}catch(e){} doSocialLogin('apple'); }} style={{...socialBtnStyle,marginTop:10}}>{appleIcon}{t('loginWithApple')}</button>
+              <div onClick={()=>setLoginSheet(null)} style={{marginTop:14,textAlign:"center",fontSize:13,color:"var(--text3)",cursor:"pointer"}}>{t('loginLater')}</div>
+            </div>
+          </div>
+        )}
 {/* ════ FOLDER PICKER ════ */}
         {showFolderPicker && (
           <div className="modal-backdrop" onClick={()=>setShowFolderPicker(false)}>
@@ -4021,7 +4081,7 @@ const searchGeo = async (q) => {
         {!overlay && !photoViewer && !newCiOpen && (
           <button className="fab"
             style={{zIndex:(tab==="map"&&showSaved&&mapFilter==="saved")?5:50}}
-            onClick={()=>setNewCiOpen(true)}>+</button>
+            onClick={()=>{ if(!requireLogin("checkin")) return; setNewCiOpen(true); }}>+</button>
         )}
         {!overlay && !photoViewer && !newCiOpen && archivesReady && archives.length===0 && (
           <div className="fab-tip">{t('checkinTip')}</div>
