@@ -3,6 +3,7 @@
 import { Marker as MapMarker } from 'react-map-gl/mapbox'
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
+import { landPath } from "./japanLand"; // ATLASMAP_V1
 import { supabase } from '../../lib/supabase'
 import { SocialLogin } from '@capgo/capacitor-social-login'
 import { Capacitor } from '@capacitor/core'
@@ -1949,7 +1950,9 @@ function bookLayout(pts, seed){
     }
     P.forEach(q=>{ const ddx=q.x-q.tx, ddy=q.y-q.ty, dd=Math.hypot(ddx,ddy), mx=q.s*0.9; if(dd>mx){ q.x=q.tx+ddx/dd*mx; q.y=q.ty+ddy/dd*mx; } q.x=Math.min(W-q.s/2,Math.max(q.s/2,q.x)); q.y=Math.min(H-q.s/2,Math.max(q.s/2,q.y)); });
   }
-  return P.map(q=>({ p:q.p, l:(q.x-q.s/2)/W*100, t:(q.y-q.s/2)/H*100, w:q.s/W*100, h:q.s/H*100, rot:q.rot }));
+  const out=P.map(q=>({ p:q.p, l:(q.x-q.s/2)/W*100, t:(q.y-q.s/2)/H*100, w:q.s/W*100, h:q.s/H*100, rot:q.rot }));
+  out.proj={k,sc,cx,cy,W,H};
+  return out;
 }
 function BookView({ archives, thumb, thumbErr, onOpen, t }){
   const KEY="stamps_book_v1";
@@ -1966,6 +1969,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
   const ptsKey=pts.map(p=>p.id).join(",");
   const layouts=useMemo(()=>pages.map(pg=>bookLayout(pts,pg.seed)),[ptsKey,pages]); // eslint-disable-line
   const cur=layouts[idx]||[];
+  const landD=useMemo(()=>landPath(cur.proj),[layouts,idx]); // eslint-disable-line
   const go=(i)=>{ setIdx(i); setZ({s:1,x:0,y:0}); save(pages,i); };
   const shuffle=()=>{ const np=pages.map((pg,i)=>i===idx?{...pg,seed:Math.floor(Math.random()*1e6)+1}:pg); setPages(np); setZ({s:1,x:0,y:0}); save(np,idx); };
   const addPage=()=>{ const np=[...pages,{id:Date.now(),seed:Math.floor(Math.random()*1e6)+1}]; setPages(np); setIdx(np.length-1); setZ({s:1,x:0,y:0}); save(np,np.length-1); };
@@ -1993,6 +1997,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
     <div style={{padding:"12px 16px 120px"}}>
       <div ref={boxRef} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s>1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
         <div style={{position:"absolute",inset:0,transformOrigin:"0 0",transform:`translate(${z.x}px,${z.y}px) scale(${z.s})`}}>
+          <svg viewBox="0 0 360 480" preserveAspectRatio="none" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}><path d={landD} fill="#F0F0EE"/></svg>
           {cur.map(q=>(
             <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(z.s,-0.75)})`,cursor:"pointer",background:"#fff"}}>
               <img src={z.s>6?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>

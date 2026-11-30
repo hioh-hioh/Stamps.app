@@ -1,17 +1,18 @@
 "use client";
 // SWIPE_V2
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 
 type P = { id: string | number; url: string; alt: string };
 // THUMB_V1
 const thumb = (u: string) => (/\/object\/public\/photos\/(checkins|photos)\//.test(u) && !/_t\.jpg(\?.*)?$/.test(u)) ? u.replace(/\.[A-Za-z0-9]+(\?.*)?$/, "_t.jpg") : u;
 
-export default function PhotoGrid({ photos }: { photos: P[] }) {
+export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideGrid = false, openIndex = null, onClose }: { photos: P[]; cols?: number; gap?: number; radius?: number; hideGrid?: boolean; openIndex?: number | null; onClose?: () => void }) { // SHAREMY_V1
   const [idx, setIdx] = useState<number | null>(null);
   const [dx, setDx] = useState(0);
   const [drag, setDrag] = useState(false);
   const st = useRef({ x: 0, y: 0, t: 0, lx: 0, lt: 0, v: 0, lock: "" as "" | "h" | "v", moved: false });
   const n = photos.length;
+  useEffect(() => { if (openIndex !== null && openIndex !== undefined) { setDx(0); setIdx(openIndex); } }, [openIndex]);
 
   const onStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
@@ -53,16 +54,16 @@ export default function PhotoGrid({ photos }: { photos: P[] }) {
 
   return (
     <>
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 }}>
+      <div style={{ display: hideGrid ? "none" : "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap }}>
         {photos.map((x, i) => (
-          <div key={x.id} onClick={() => { setDx(0); setIdx(i); }} style={{ aspectRatio: "1 / 1", borderRadius: 8, overflow: "hidden", background: "#EDEDEA", cursor: "pointer" }}>
+          <div key={x.id} onClick={() => { setDx(0); setIdx(i); }} style={{ aspectRatio: "1 / 1", borderRadius: radius, overflow: "hidden", background: "#fff", cursor: "pointer" }}>
             <img src={thumb(x.url)} alt={x.alt} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = x.url; }} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         ))}
       </div>
       {idx !== null && (
         <div
-          onClick={() => { if (!st.current.moved) setIdx(null); }}
+          onClick={() => { if (!st.current.moved) { setIdx(null); onClose?.(); } }}
           onTouchStart={onStart}
           onTouchMove={onMove}
           onTouchEnd={onEnd}
@@ -85,7 +86,7 @@ export default function PhotoGrid({ photos }: { photos: P[] }) {
               </div>
             ))}
           </div>
-          <button onClick={(e) => { e.stopPropagation(); setIdx(null); }} aria-label="閉じる" style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16, background: "none", border: "none", color: "#fff", fontSize: 28, lineHeight: 1, cursor: "pointer" }}>✕</button>
+          <button onClick={(e) => { e.stopPropagation(); setIdx(null); onClose?.(); }} aria-label="閉じる" style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16, background: "none", border: "none", color: "#fff", fontSize: 28, lineHeight: 1, cursor: "pointer" }}>✕</button>
           {n > 1 && <div style={{ position: "absolute", bottom: "calc(24px + env(safe-area-inset-bottom))", width: "100%", textAlign: "center", color: "#fff", fontSize: 12 }}>{idx + 1} / {n}</div>}
         </div>
       )}
