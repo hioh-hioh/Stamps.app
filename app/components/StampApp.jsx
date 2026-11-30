@@ -966,6 +966,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 @keyframes pvZoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
 /* WHITEBG_V1: 透過PNG(スキャン)は白背景で見せる */
 img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
+.atlas-img,img.atlas-img[src]{background:transparent!important} /* ATLASMAP_V8 */
 .photo-viewer-img{
   animation:pvZoom .26s ease-out;
   width:calc(100vw - 32px);max-width:480px;
@@ -2013,7 +2014,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
           <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.5}}/>
           {cur.map(q=>(
             <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s,1),-0.75)})`,cursor:"pointer",background:"transparent"}}> {/* ATLASMAP_V4 */} {/* ATLASMAP_V6 */}
-              <KeyImg src={(z.s>6||/\.png(\?.*)?$/i.test(q.p.photos[0]))?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
+              <KeyImg className="atlas-img" src={(z.s>6||/\.png(\?.*)?$/i.test(q.p.photos[0]))?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
             </div>
           ))}
         </div>
