@@ -2169,8 +2169,20 @@ const searchGeo = async (q) => {
                         </div>
                         <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}</div>
                         {item.spot && (
-                          <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
-                            style={{fontSize:14,fontWeight:700,color:"var(--text)",marginTop:6,cursor:matchSpot?"pointer":"default"}}>{item.spot}</div>
+                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6}}> {/* FEEDSAVE_V1 */}
+                            <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
+                              style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div>
+                            {matchSpot && (()=>{
+                              const sv = isSaved(matchSpot);
+                              const col = sv ? "#185FA5" : "var(--text3)";
+                              return (
+                                <button aria-label={t('saveAction')} onClick={()=>{ if(!user){ showToast(t('loginRequired')); return; } toggleSave(matchSpot); }}
+                                  style={{background:"none",border:"none",padding:4,margin:"-4px -4px -4px 0",cursor:"pointer",display:"flex",flexShrink:0}}>
+                                  <svg width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                </button>
+                              );
+                            })()}
+                          </div>
                         )}
                         {item.note && <div style={{fontSize:14,color:"rgba(28,27,31,1)",lineHeight:1.6,marginTop:4,whiteSpace:"pre-wrap"}}>{item.note}</div>}
                         {item.hasImg && (
