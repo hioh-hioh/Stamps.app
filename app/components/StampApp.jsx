@@ -197,6 +197,9 @@ const T = {
   handleTaken:           { ja:"このIDはすでに使われています", en:"This ID is already taken", zh:"该ID已被使用" },
   handleHint:            { ja:"半角英小文字・数字・_（3〜20文字）", en:"a-z, 0-9, _ (3-20 characters)", zh:"小写字母、数字、下划线（3-20位）" },
   shareProfile:          { ja:"プロフィールを共有", en:"Share profile", zh:"分享主页" },
+  qrHint:                { ja:"カメラで読み取ると、プロフィールが開きます", en:"Scan with a camera to open this profile", zh:"用相机扫描即可打开主页" },
+  shareLink:             { ja:"リンクを共有", en:"Share link", zh:"分享链接" },
+  copyLink:              { ja:"リンクをコピー", en:"Copy link", zh:"复制链接" },
   linkCopied:            { ja:"リンクをコピーしました", en:"Link copied", zh:"链接已复制" },
   setHandleFirst:        { ja:"先にユーザーIDを設定してください", en:"Set your user ID first", zh:"请先设置用户ID" },
   edit:                  { ja:"編集", en:"Edit", zh:"编辑" },
@@ -1897,6 +1900,22 @@ const searchGeo = async (q) => {
     el.classList.add("closing");
     setTimeout(()=>{ setOverlay(null); el.classList.remove("closing"); }, 220);
   };
+  const [qrOpen, setQrOpen] = useState(false); // QR_V1
+  const [qrUrl, setQrUrl] = useState("");
+  const openQr = async () => {
+    if(!profile.handle){ showToast(t('setHandleFirst')); return; }
+    setQrUrl(""); setQrOpen(true);
+    try{
+      const QR = (await import("qrcode")).default;
+      const d = await QR.toDataURL("https://www.stampsjp.com/@"+profile.handle, {margin:1, width:480, color:{dark:"#1A1A18", light:"#ffffff"}});
+      setQrUrl(d);
+    }catch(e){ console.error(e); }
+  };
+  const copyProfileLink = async () => {
+    const url = "https://www.stampsjp.com/@" + profile.handle;
+    try { await navigator.clipboard.writeText(url); showToast(t('linkCopied'),"ok"); }
+    catch(e){ window.prompt("URL", url); }
+  };
   const shareProfile = async () => {
     if(!profile.handle){ showToast(t('setHandleFirst')); return; }
     const url = "https://www.stampsjp.com/@" + profile.handle;
@@ -2692,7 +2711,7 @@ const searchGeo = async (q) => {
               <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5D5D5D" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
             {user && (
-              <button onClick={shareProfile} aria-label={t('shareProfile')} style={{position:"absolute",top:isNative?56:16,right:56,zIndex:30,background:"none",border:"none",padding:0,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
+              <button onClick={openQr} aria-label={t('shareProfile')} style={{position:"absolute",top:isNative?56:16,right:56,zIndex:30,background:"none",border:"none",padding:0,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5D5D5D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
               </button>
             )}
@@ -3744,6 +3763,27 @@ const searchGeo = async (q) => {
             </div>
           );
         })()}
+{/* ════ QR SHEET ════ */}
+        {qrOpen && (
+          <div className="modal-backdrop" onClick={()=>setQrOpen(false)}>
+            <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
+              <div className="modal-sheet-hd">
+                <h3>{t('shareProfile')}</h3>
+                <button onClick={()=>setQrOpen(false)}>×</button>
+              </div>
+              <div style={{padding:"18px 20px 0",textAlign:"center"}}>
+                <div style={{fontSize:15,fontWeight:700,color:"var(--text)"}}>{profile.name}</div>
+                <div style={{fontSize:12,color:"var(--text3)",marginTop:2}}>@{profile.handle}</div>
+                <div style={{display:"inline-block",margin:"16px 0 8px",padding:12,border:"1px solid var(--border)",borderRadius:16,background:"#fff",width:200+24,height:200+24,boxSizing:"border-box"}}>
+                  {qrUrl ? <img src={qrUrl} alt="QR" style={{width:200,height:200,display:"block"}}/> : <div style={{width:200,height:200}}/>}
+                </div>
+                <div style={{fontSize:12,color:"var(--text3)",marginBottom:18}}>{t('qrHint')}</div>
+                <button onClick={shareProfile} style={{width:"100%",padding:"14px 24px",background:"#616168",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('shareLink')}</button>
+                <button onClick={copyProfileLink} style={{width:"100%",marginTop:10,padding:"14px 24px",background:"var(--gray-50)",color:"var(--text)",border:"none",borderRadius:14,fontSize:15,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('copyLink')}</button>
+              </div>
+            </div>
+          </div>
+        )}
 {/* ════ FOLDER PICKER ════ */}
         {showFolderPicker && (
           <div className="modal-backdrop" onClick={()=>setShowFolderPicker(false)}>
