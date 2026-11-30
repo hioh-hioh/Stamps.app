@@ -4,6 +4,7 @@ import { Marker as MapMarker } from 'react-map-gl/mapbox'
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { landPath } from "./japanLand"; // ATLASMAP_V1
+import { KeyImg } from "./keyWhite"; // ATLASMAP_V7
 import { supabase } from '../../lib/supabase'
 import { SocialLogin } from '@capgo/capacitor-social-login'
 import { Capacitor } from '@capacitor/core'
@@ -2002,7 +2003,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
           <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.5}}/>
           {cur.map(q=>(
             <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s,1),-0.75)})`,cursor:"pointer",background:"transparent"}}> {/* ATLASMAP_V4 */} {/* ATLASMAP_V6 */}
-              <img src={(z.s>6||/\.png(\?.*)?$/i.test(q.p.photos[0]))?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
+              <KeyImg src={(z.s>6||/\.png(\?.*)?$/i.test(q.p.photos[0]))?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
             </div>
           ))}
         </div>

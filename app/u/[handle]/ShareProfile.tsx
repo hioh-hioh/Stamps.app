@@ -3,6 +3,8 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import PhotoGrid from "./PhotoGrid";
 import { landPath } from "../../components/japanLand"; // ATLASMAP_V1
+// @ts-ignore
+import { KeyImg } from "../../components/keyWhite"; // ATLASMAP_V7
 
 const thumb = (u: string) =>
   typeof u === "string" && /\/object\/public\/photos\/(checkins|photos)\//.test(u) && !/_t\.jpg(\?.*)?$/.test(u)
@@ -68,7 +70,7 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
           <canvas ref={landRef} width={225} height={300} style={{ position: "absolute", left: "-200%", top: "-200%", width: "500%", height: "500%", pointerEvents: "none", opacity: 0.5 }} />
           {layout.map((q: any, i: number) => (
             <div key={q.p.id} onClick={() => { if (gRef.current.moved) return; onOpen(i); }} style={{ position: "absolute", left: q.l + "%", top: q.t + "%", width: q.w + "%", height: q.h + "%", transform: `rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s, 1), -0.75)})`, cursor: "pointer", background: "transparent" }}> {/* ATLASMAP_V4 */} {/* ATLASMAP_V6 */}
-              <img src={(z.s > 6 || /\.png(\?.*)?$/i.test(q.p.photos[0])) ? q.p.photos[0] : thumb(q.p.photos[0])} draggable={false} loading="lazy" alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", pointerEvents: "none" }} />
+              <KeyImg src={(z.s > 6 || /\.png(\?.*)?$/i.test(q.p.photos[0])) ? q.p.photos[0] : thumb(q.p.photos[0])} draggable={false} loading="lazy" alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", pointerEvents: "none" }} />
             </div>
           ))}
         </div>
