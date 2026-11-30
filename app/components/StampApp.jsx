@@ -952,6 +952,8 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .photo-viewer.closing{animation:pvFadeOut .2s ease-in forwards}
 .photo-viewer.closing .photo-viewer-img{animation:pvZoomOut .2s ease-in forwards}
 @keyframes pvZoom{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+/* WHITEBG_V1: 透過PNG(スキャン)は白背景で見せる */
+img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .photo-viewer-img{
   animation:pvZoom .26s ease-out;
   width:calc(100vw - 32px);max-width:480px;
@@ -3411,7 +3413,7 @@ const searchGeo = async (q) => {
                       const coverUrl = f.cover_url || f.items.find(e=>e.photos&&e.photos.length>0)?.photos[0];
                       return (
                         <div key={f.id} onClick={()=>setSelGroup({id:f.id,title:f.title,items:f.items})}
-                          style={{borderRadius:8,overflow:"hidden",cursor:"pointer",position:"relative",aspectRatio:"2/3",background:"#444"}}>
+                          style={{borderRadius:8,overflow:"hidden",cursor:"pointer",position:"relative",aspectRatio:"2/3",background:"#fff",border:"1px solid #EBEBEB",boxSizing:"border-box"}}>
                           {coverUrl ? (
                             <img src={coverUrl}
                               style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
@@ -4355,7 +4357,7 @@ const searchGeo = async (q) => {
                 <h2 style={{whiteSpace:"normal",overflow:"visible",textOverflow:"unset"}}>{selGroup.id==="all"?"All":selGroup.title}</h2>
               </div>
               <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"0 16px",margin:"14px 0 4px"}}>
-                <span className="group-count">{items.length} stamps</span>
+                <span className="group-count">{imgItems.length} stamps</span> {/* PHOTOONLY_V1 */}
                 {selGroup.id!=="all" && (
                   <button onClick={()=>{
                     const folder = folders.find(f=>f.id===selGroup.id);
@@ -4372,7 +4374,7 @@ const searchGeo = async (q) => {
               <div style={{display:"grid",gridTemplateColumns:isDesktop?"repeat(5,1fr)":"repeat(3,1fr)",gap:isDesktop?12:6,padding:"12px 16px 100px"}}> {/* GRID3_V1 */}
                 {imgItems.map(e=>(
                   <div key={e.id} style={{cursor:"pointer",minWidth:0}} onClick={()=>{setSelArc(e);setSelArcFolderName(selGroup.id==="all"?"All":selGroup.title);}}>
-                    <div style={{width:"100%",aspectRatio:"1 / 1",borderRadius:8,overflow:"hidden",background:e.color||"var(--gray-100)",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    <div style={{width:"100%",aspectRatio:"1 / 1",borderRadius:8,overflow:"hidden",background:(e.photos&&e.photos.length>0)?"#fff":(e.color||"var(--gray-100)"),border:(e.photos&&e.photos.length>0)?"1px solid #EBEBEB":"none",boxSizing:"border-box",display:"flex",alignItems:"center",justifyContent:"center"}}>
                       {e.photos&&e.photos.length>0
                         ? <img src={thumb(e.photos[0])} onError={thumbErr(e.photos[0])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",display:"block"}}/>
                         : <span style={{fontSize:32,opacity:0.3}}>{e.emoji}</span>
@@ -4704,7 +4706,7 @@ const searchGeo = async (q) => {
                 </div>
                 <label className="modal-field-label">{t('selectCheckinsForFolder')}</label>
                 <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6,marginBottom:24,maxHeight:200,overflowY:"auto"}}>
-                  {archives.map(e=>{
+                  {archives.filter(e=>e.photos&&e.photos.length>0).map(e=>{
                     const selected = folderPhotos.some(p=>p.id===e.id);
                     return (
                       <div key={e.id} onClick={()=>setFolderPhotos(fp=>
