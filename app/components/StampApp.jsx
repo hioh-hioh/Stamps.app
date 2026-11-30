@@ -857,7 +857,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .snum{font-size:18px;font-weight:700;color:var(--text);display:block}
 .slbl{font-size:11px;color:var(--text2)}
 .prof-info{margin-top:14px;display:flex;flex-direction:row;align-items:flex-end;width:100%;padding:0}
-.prof-name{font-size:16px;font-weight:700;color:var(--text)}
+.prof-name{font-size:20px;font-weight:700;color:var(--text)}
 .prof-bio{font-size:13px;color:var(--text2);margin-top:4px;line-height:1.6}
 .edit-btn{
   width:32px;height:32px;border-radius:50%;
@@ -4697,22 +4697,33 @@ const searchGeo = async (q) => {
         })()}
 {/* ════ QR SHEET ════ */}
         {qrOpen && (
-          <div className="modal-backdrop" onClick={()=>setQrOpen(false)}>
-            <div className="modal-sheet" onClick={e=>e.stopPropagation()}>
-              <div className="modal-sheet-hd">
-                <h3>{t('shareProfile')}</h3>
-                <button onClick={()=>setQrOpen(false)}>×</button>
-              </div>
-              <div style={{padding:"18px 20px 0",textAlign:"center"}}>
-                <div style={{fontSize:15,fontWeight:700,color:"var(--text)"}}>{profile.name}</div>
-                <div style={{fontSize:12,color:"var(--text3)",marginTop:2}}>@{profile.handle}</div>
-                <div style={{display:"inline-block",margin:"16px 0 8px",padding:12,border:"1px solid var(--border)",borderRadius:16,background:"#fff",width:200+24,height:200+24,boxSizing:"border-box"}}>
-                  {qrUrl ? <img src={qrUrl} alt="QR" style={{width:200,height:200,display:"block"}}/> : <div style={{width:200,height:200}}/>}
+          <div style={{position:"fixed",inset:0,zIndex:1300,background:"#F2F2F0",display:"flex",flexDirection:"column",alignItems:"center",padding:`${isNative?60:20}px 20px calc(24px + env(safe-area-inset-bottom))`,animation:"qcUp .32s cubic-bezier(.2,.8,.2,1)"}}> {/* QRCARD_V1 */}
+            <div style={{width:"100%",maxWidth:420,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
+              <button onClick={()=>setQrOpen(false)} aria-label="close" style={{width:34,height:34,borderRadius:"50%",border:"none",background:"#E6E6E3",color:"#616168",fontSize:18,cursor:"pointer",lineHeight:1,padding:0}}>×</button>
+              <div style={{fontSize:15,fontWeight:700,color:"var(--text)"}}>{t('shareProfile')}</div>
+              <div style={{width:34}}/>
+            </div>
+            <div style={{flex:1,width:"100%",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:0}}>
+              <div style={{position:"relative",width:270,height:356,borderRadius:28,background:"#F7F7F5",border:"1px solid #E0DFDB",boxSizing:"border-box",boxShadow:"0 12px 26px rgba(0,0,0,.10)",flexShrink:0}}>
+                <div style={{position:"absolute",left:20,top:18,fontSize:15,fontWeight:800,color:"#E8452A"}}>Stamps.</div>
+                <div style={{position:"absolute",left:"50%",top:58,transform:"translateX(-50%)",background:"#fff",borderRadius:18,padding:12,boxShadow:"0 5px 14px rgba(0,0,0,.08)",width:164,height:164,boxSizing:"border-box"}}>
+                  {qrUrl ? <img src={qrUrl} alt="QR" style={{width:140,height:140,display:"block"}}/> : <div style={{width:140,height:140}}/>}
                 </div>
-                <div style={{fontSize:12,color:"var(--text3)",marginBottom:18}}>{t('qrHint')}</div>
-                <button onClick={shareProfile} style={{width:"100%",padding:"14px 24px",background:"#616168",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('shareLink')}</button>
-                <button onClick={copyProfileLink} style={{width:"100%",marginTop:10,padding:"14px 24px",background:"var(--gray-50)",color:"var(--text)",border:"none",borderRadius:14,fontSize:15,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('copyLink')}</button>
+                <div style={{position:"absolute",left:20,right:20,bottom:20,display:"flex",alignItems:"center",gap:10}}>
+                  <div style={{width:44,height:44,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0,border:"2px solid #fff"}}>
+                    {profile.avatar_url ? <img src={profile.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={24}/>}
+                  </div>
+                  <div style={{minWidth:0}}>
+                    <div style={{fontSize:20,fontWeight:800,color:"var(--text)",lineHeight:1.15,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{profile.name}</div>
+                    <div style={{fontSize:12,color:"#9B9B97",marginTop:2}}>@{profile.handle}</div>
+                  </div>
+                </div>
               </div>
+              <div style={{fontSize:12,color:"#9B9B97",marginTop:18,textAlign:"center"}}>{t('qrHint')}</div>
+            </div>
+            <div style={{width:"100%",maxWidth:420}}>
+              <button onClick={shareProfile} style={{width:"100%",padding:"14px 24px",background:"#616168",color:"#fff",border:"none",borderRadius:999,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('shareLink')}</button>
+              <button onClick={copyProfileLink} style={{width:"100%",marginTop:10,padding:"14px 24px",background:"#E6E6E3",color:"var(--text)",border:"none",borderRadius:999,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('copyLink')}</button>
             </div>
           </div>
         )}
