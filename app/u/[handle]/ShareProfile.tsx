@@ -42,30 +42,34 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
   const key = pts.map((p) => p.id).join(",");
   const layout = useMemo(() => bookLayout(pts, 7), [key]); // eslint-disable-line
   const landD = useMemo(() => landPath((layout as any).proj), [layout]);
+  const landImg = useMemo(() => { try { const mk = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+    const A = mk(450, 600), ga = A.getContext("2d")!; ga.scale(0.25, 0.25); ga.translate(720, 960); ga.fillStyle = "#EEEEEC"; ga.fill(new Path2D(landD));
+    const B = mk(225, 300), gb = B.getContext("2d")!; gb.imageSmoothingQuality = "high"; gb.drawImage(A, 0, 0, 225, 300);
+    return B.toDataURL(); } catch (e) { return ""; } }, [landD]); // ATLASMAP_V2
   useEffect(() => {
     const el = boxRef.current; if (!el) return;
-    const clamp = (s: number, x: number, y: number) => { const r = el.getBoundingClientRect(); return { s, x: Math.min(0, Math.max(r.width * (1 - s), x)), y: Math.min(0, Math.max(r.height * (1 - s), y)) }; };
+    const clamp = (s: number, x: number, y: number) => { const r = el.getBoundingClientRect(); const lx = Math.min(0, r.width * (1 - s)), hx = Math.max(0, r.width * (1 - s)), ly = Math.min(0, r.height * (1 - s)), hy = Math.max(0, r.height * (1 - s)); return { s, x: Math.min(hx, Math.max(lx, x)), y: Math.min(hy, Math.max(ly, y)) }; };
     const g = gRef.current;
     const dist = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
     const ts = (e: TouchEvent) => { const r = el.getBoundingClientRect(); g.moved = false;
       if (e.touches.length === 2) { const a = e.touches[0], b = e.touches[1]; g.mode = "pinch"; g.d0 = dist(a, b); g.z0 = { ...zRef.current }; g.cx = (a.clientX + b.clientX) / 2 - r.left; g.cy = (a.clientY + b.clientY) / 2 - r.top; }
       else if (e.touches.length === 1) { g.mode = "pan"; g.sx = e.touches[0].clientX; g.sy = e.touches[0].clientY; g.z0 = { ...zRef.current }; } };
     const tm = (e: TouchEvent) => {
-      if (g.mode === "pinch" && e.touches.length === 2) { e.preventDefault(); g.moved = true; const a = e.touches[0], b = e.touches[1]; const s = Math.min(20, Math.max(1, g.z0.s * dist(a, b) / g.d0)); const wx = (g.cx - g.z0.x) / g.z0.s, wy = (g.cy - g.z0.y) / g.z0.s; setZ(clamp(s, g.cx - wx * s, g.cy - wy * s)); }
-      else if (g.mode === "pan" && e.touches.length === 1 && g.z0.s > 1) { const dx = e.touches[0].clientX - g.sx, dy = e.touches[0].clientY - g.sy; if (Math.abs(dx) + Math.abs(dy) > 4) { e.preventDefault(); g.moved = true; setZ(clamp(g.z0.s, g.z0.x + dx, g.z0.y + dy)); } } };
+      if (g.mode === "pinch" && e.touches.length === 2) { e.preventDefault(); g.moved = true; const a = e.touches[0], b = e.touches[1]; const s = Math.min(20, Math.max(0.35, g.z0.s * dist(a, b) / g.d0)); const wx = (g.cx - g.z0.x) / g.z0.s, wy = (g.cy - g.z0.y) / g.z0.s; setZ(clamp(s, g.cx - wx * s, g.cy - wy * s)); }
+      else if (g.mode === "pan" && e.touches.length === 1 && g.z0.s !== 1) { const dx = e.touches[0].clientX - g.sx, dy = e.touches[0].clientY - g.sy; if (Math.abs(dx) + Math.abs(dy) > 4) { e.preventDefault(); g.moved = true; setZ(clamp(g.z0.s, g.z0.x + dx, g.z0.y + dy)); } } };
     const te = () => { g.mode = null; setTimeout(() => { g.moved = false; }, 60); };
-    const wh = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); const z0 = zRef.current; const s = Math.min(20, Math.max(1, z0.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); const cx = e.clientX - r.left, cy = e.clientY - r.top; const wx = (cx - z0.x) / z0.s, wy = (cy - z0.y) / z0.s; setZ(clamp(s, cx - wx * s, cy - wy * s)); };
+    const wh = (e: WheelEvent) => { e.preventDefault(); const r = el.getBoundingClientRect(); const z0 = zRef.current; const s = Math.min(20, Math.max(0.35, z0.s * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); const cx = e.clientX - r.left, cy = e.clientY - r.top; const wx = (cx - z0.x) / z0.s, wy = (cy - z0.y) / z0.s; setZ(clamp(s, cx - wx * s, cy - wy * s)); };
     el.addEventListener("touchstart", ts, { passive: true }); el.addEventListener("touchmove", tm, { passive: false }); el.addEventListener("touchend", te); el.addEventListener("touchcancel", te); el.addEventListener("wheel", wh, { passive: false });
     return () => { el.removeEventListener("touchstart", ts); el.removeEventListener("touchmove", tm); el.removeEventListener("touchend", te); el.removeEventListener("touchcancel", te); el.removeEventListener("wheel", wh); };
   }, [pts.length]);
   if (!pts.length) return <div style={{ padding: "40px 24px 120px", textAlign: "center", color: "#9B9B97", fontSize: 13, lineHeight: 1.7 }}>場所つきの写真はまだありません</div>;
   return (
     <div style={{ padding: "12px 16px 120px" }}>
-      <div ref={boxRef} style={{ position: "relative", width: "100%", aspectRatio: "3 / 4", background: "#fff", border: "1px solid #E3E3E0", borderRadius: 14, overflow: "hidden", touchAction: z.s > 1 ? "none" : "pan-y", userSelect: "none", WebkitUserSelect: "none" }}>
+      <div ref={boxRef} style={{ position: "relative", width: "100%", aspectRatio: "3 / 4", background: "#fff", border: "1px solid #E3E3E0", borderRadius: 14, overflow: "hidden", touchAction: z.s !== 1 ? "none" : "pan-y", userSelect: "none", WebkitUserSelect: "none" }}>
         <div style={{ position: "absolute", inset: 0, transformOrigin: "0 0", transform: `translate(${z.x}px,${z.y}px) scale(${z.s})` }}>
-          <svg viewBox="0 0 360 480" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }}><path d={landD} fill="#F0F0EE" /></svg>
+          {landImg && <img src={landImg} alt="" draggable={false} style={{ position: "absolute", left: "-200%", top: "-200%", width: "500%", height: "500%", pointerEvents: "none", opacity: 0.7 }} />}
           {layout.map((q: any, i: number) => (
-            <div key={q.p.id} onClick={() => { if (gRef.current.moved) return; onOpen(i); }} style={{ position: "absolute", left: q.l + "%", top: q.t + "%", width: q.w + "%", height: q.h + "%", transform: `rotate(${q.rot}deg) scale(${Math.pow(z.s, -0.75)})`, cursor: "pointer", background: "#fff" }}>
+            <div key={q.p.id} onClick={() => { if (gRef.current.moved) return; onOpen(i); }} style={{ position: "absolute", left: q.l + "%", top: q.t + "%", width: q.w + "%", height: q.h + "%", transform: `rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s, 1), -0.75)})`, cursor: "pointer", background: "#fff" }}>
               <img src={z.s > 6 ? q.p.photos[0] : thumb(q.p.photos[0])} draggable={false} loading="lazy" alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", pointerEvents: "none" }} />
             </div>
           ))}
