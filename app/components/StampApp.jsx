@@ -2053,6 +2053,7 @@ export default function App() {
   const [timelineMenu, setTimelineMenu] = useState(null); // item.id
   const [editingCheckin, setEditingCheckin] = useState(null);
   const [editNote, setEditNote] = useState("");
+  const [editDt, setEditDt] = useState(""); // ARCEDIT_V1
   const [editPhotos, setEditPhotos] = useState([]);
   const [editLimited, setEditLimited] = useState(false);
   const [editEventName, setEditEventName] = useState("");
@@ -4814,6 +4815,10 @@ const searchGeo = async (q) => {
                 <button onClick={()=>{setEditingCheckin(null);setEditLimited(false);setEditEventName("");setEditDateFrom("");setEditDateTo("");setEditHours("");setEditLocation("");}}>×</button>
               </div>
               <div className="modal-body" style={{paddingBottom:40}}>
+                {editingCheckin.dtEdit && (<>
+                  <label className="modal-field-label">日時</label>
+                  <input type="datetime-local" className="modal-input" value={editDt} onChange={e=>setEditDt(e.target.value)} style={{background:"#fff",fontSize:16,appearance:"none",WebkitAppearance:"none"}}/>
+                </>)}
                 <label className="modal-field-label">コメント</label>
                 <textarea className="modal-input" value={editNote} onChange={e=>setEditNote(e.target.value)}
                   style={{minHeight:80,resize:"none",background:"#fff"}}/>
@@ -4883,7 +4888,15 @@ const searchGeo = async (q) => {
                       note:editNote, photo_urls:editPhotos,
                       limited:!!(editDateFrom||editDateTo), event_name:editEventName||null,
                       date_from:editDateFrom||null, date_to:editDateTo||null,
+                      ...((editingCheckin.dtEdit && editDt) ? {created_at:new Date(editDt).toISOString()} : {}),
                     }).eq("id",editingCheckin.id);
+                    if(editingCheckin.dtEdit && editDt){
+                      const dd=new Date(editDt); const pd=(n)=>String(n).padStart(2,"0");
+                      const ds=`${dd.getFullYear()}/${pd(dd.getMonth()+1)}/${pd(dd.getDate())} ${pd(dd.getHours())}:${pd(dd.getMinutes())}`;
+                      setArchives(a=>a.map(x=>x.id===editingCheckin.id?{...x,date:ds}:x));
+                      setSelArc(a=>a&&a.id===editingCheckin.id?{...a,date:ds}:a);
+                      setFeed(f=>f.map(x=>x.id===editingCheckin.id?{...x,date:ds}:x));
+                    }
                     if(editingCheckin.spot_id && (editHours||editLocation)){
                       await supabase.from("spots").update({
                         ...(editHours?{hours:editHours}:{}),
@@ -4892,6 +4905,7 @@ const searchGeo = async (q) => {
                       setSelSpot(s=>s?{...s,hours:editHours||s.hours,location:editLocation||s.location}:s);
                     }
                     setArchives(a=>a.map(x=>x.id===editingCheckin.id?{...x,note:editNote,photos:editPhotos,hasImg:editPhotos.length>0,limited:!!(editDateFrom||editDateTo),eventName:editEventName||"",dateFrom:editDateFrom,dateTo:editDateTo}:x));
+                    setSelArc(a=>a&&a.id===editingCheckin.id?{...a,note:editNote,photos:editPhotos,hasImg:editPhotos.length>0,limited:!!(editDateFrom||editDateTo),eventName:editEventName||"",dateFrom:editDateFrom,dateTo:editDateTo}:a);
                     setSpotCheckins(a=>a.map(x=>x.id===editingCheckin.id?{...x,note:editNote,photos:editPhotos,hasImg:editPhotos.length>0,limited:!!(editDateFrom||editDateTo),eventName:editEventName||"",dateFrom:editDateFrom,dateTo:editDateTo}:x));
                     setEditingCheckin(null);
                     showToast(t('profileSaved'),"ok");
@@ -5027,6 +5041,15 @@ const searchGeo = async (q) => {
         {arcMenuOpen && selArc && (
           <div onClick={()=>setArcMenuOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
             <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)"}}>
+              <button onClick={()=>{
+                  const m=String(selArc.date||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); const pd=(n)=>String(n).padStart(2,"0");
+                  setEditDt(m?`${m[1]}-${pd(m[2])}-${pd(m[3])}T${pd(m[4]%24)}:${m[5]}`:"");
+                  setEditingCheckin({id:selArc.id,spot_id:selArc.spot_id,note:selArc.note,photos:selArc.photos||[],dtEdit:true});
+                  setEditNote(selArc.note||""); setEditPhotos(selArc.photos||[]); setEditLimited(selArc.limited||false);
+                  setEditEventName(selArc.eventName||""); setEditDateFrom(selArc.dateFrom||""); setEditDateTo(selArc.dateTo||"");
+                  setEditHours(""); setEditLocation(""); setArcMenuOpen(false);
+                }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}>投稿を編集</button>
+              <button onClick={()=>{ setArcMenuOpen(false); openPlacePicker({later:selArc.id}); }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>場所を変更</button>
               <button onClick={async()=>{
                   if(!confirm(t('confirmDeleteCheckinRecord'))) return;
                   const {supabase} = await import("../../lib/supabase");
@@ -5035,7 +5058,7 @@ const searchGeo = async (q) => {
                   setArcMenuOpen(false);
                   setSelArc(null);
                   showToast(t('deletedToast'));
-                }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--red)",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}>{t('delete')}</button>
+                }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--red)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('delete')}</button>
               <button onClick={()=>setArcMenuOpen(false)} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('cancel')}</button>
             </div>
           </div>
