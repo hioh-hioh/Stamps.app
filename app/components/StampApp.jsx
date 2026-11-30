@@ -2180,7 +2180,7 @@ const searchGeo = async (q) => {
                               const col = sv ? "#185FA5" : "var(--text3)";
                               return (
                                 <button aria-label={t('saveAction')} onClick={()=>{ if(!user){ showToast(t('loginRequired')); return; } toggleSave(matchSpot); }}
-                                  style={{background:"none",border:"none",padding:4,margin:"-4px -4px -4px 0",cursor:"pointer",display:"flex",flexShrink:0}}>
+                                  style={{background:"none",border:"none",padding:4,margin:"-4px 0 -4px 0",cursor:"pointer",display:"flex",flexShrink:0}}>
                                   <svg width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
                                 </button>
                               );
