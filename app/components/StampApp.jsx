@@ -1054,7 +1054,7 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .arc-overlay.open{display:block}
 /* ARCCARD_V1 */
 .arc-overlay{background:#EBEBEB}
-/* ARCCARD_V2 */
+/* ARCCARD_V2 */ /* ARCCARD_V3 */
 .arc-overlay.open{display:flex;flex-direction:column;padding-bottom:110px;box-sizing:border-box}
 .arc-overlay .arc-hd{flex:none}
 .arc-overlay .arc-hd{background:#EBEBEB;border-bottom:none}
@@ -4169,7 +4169,7 @@ const searchGeo = async (q) => {
             <div className="arc-body">
               <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between"}}>
                 <div className="arc-spot" style={{flex:1}}>{selArc.spot||t('placeUnset')}{!selArc.spot && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:selArc.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",verticalAlign:"middle"}}>{t('placeSet')}</button>}</div>
-                <button onClick={()=>setArcMenuOpen(true)} style={{position:"absolute",top:6,right:10,zIndex:2,background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"6px 8px"}}>
+                <button onClick={()=>setArcMenuOpen(true)} style={{position:"absolute",top:14,right:12,zIndex:2,background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"6px 8px"}}>
                   <svg width="20" height="4" viewBox="0 0 20 4" fill="none"><circle cx="2" cy="2" r="2" fill="currentColor"/><circle cx="10" cy="2" r="2" fill="currentColor"/><circle cx="18" cy="2" r="2" fill="currentColor"/></svg>
                 </button>
               </div>
