@@ -2128,7 +2128,7 @@ const searchGeo = async (q) => {
                   <div style={{padding:"48px 24px",textAlign:"center",color:"var(--text3)",fontSize:14}}>{t('feedEmpty')}</div>
                 )}
                 {feed.map(item=>{
-                  const matchSpot = MAP_SPOTS.find(s=>String(s.id)===String(item.spot_id)) || MAP_SPOTS.find(s=>s.name===item.spot);
+                  const _all = [...MAP_SPOTS, ...dbSpots]; /* FEEDSAVE_V2 */ const matchSpot = _all.find(s=>String(s.id)===String(item.spot_id)) || _all.find(s=>s.name===item.spot);
                   const isMine = user && item.user_id===user.id;
                   const mk = "f"+item.id;
                   return (
@@ -2172,7 +2172,7 @@ const searchGeo = async (q) => {
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6}}> {/* FEEDSAVE_V1 */}
                             <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
                               style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div>
-                            {matchSpot && (()=>{
+                            {matchSpot && !String(matchSpot.id).startsWith("pub-") && (()=>{
                               const sv = isSaved(matchSpot);
                               const col = sv ? "#185FA5" : "var(--text3)";
                               return (
