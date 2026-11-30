@@ -148,6 +148,10 @@ const T = {
   routeBtn:              { ja:"ルート", en:"Route", zh:"路线" },
   routeWalk:             { ja:"徒歩", en:"Walk", zh:"步行" },
   routeMin:              { ja:"分", en:" min", zh:"分钟" },
+  routeChoose:           { ja:"経路を開くアプリ", en:"Open route in", zh:"选择地图应用" },
+  routeApple:            { ja:"Appleマップ", en:"Apple Maps", zh:"Apple 地图" },
+  routeGoogle:           { ja:"Googleマップ", en:"Google Maps", zh:"Google 地图" },
+  routeCancel:           { ja:"キャンセル", en:"Cancel", zh:"取消" },
   routeOpenMaps:         { ja:"マップアプリで開く", en:"Open in Maps", zh:"在地图应用中打开" },
   routeNoLoc:            { ja:"現在地を取得できません。位置情報を許可してください", en:"Can't get your location. Please allow location access", zh:"无法获取当前位置，请允许定位" },
   routeFar:              { ja:"遠い場所です。マップアプリで確認してください", en:"Far away. Check in the Maps app", zh:"距离较远，请在地图应用中查看" },
@@ -1976,6 +1980,7 @@ const searchGeo = async (q) => {
     showToast(t('unblocked'),"ok");
   };
   const [routeInfo, setRouteInfo] = useState(null); // ROUTE_V1
+  const [mapsChooser, setMapsChooser] = useState(false); // ROUTECHOOSE_V1
   useEffect(()=>{ if(selSpot) setRouteInfo(null); },[selSpot]);
   const startRoute = async (spot) => {
     if(!userLocation){ showToast(t('routeNoLoc')); return; }
@@ -1991,7 +1996,13 @@ const searchGeo = async (q) => {
       setRouteInfo({spot, coords:rt.geometry.coordinates, dist:rt.distance, dur:rt.duration, km});
     }catch(e){ console.error(e); setRouteInfo({spot, far:true, km}); showToast(t('routeFail')); }
   };
-  const openMapsApp = (spot) => { window.open(`https://maps.apple.com/?daddr=${spot.lat},${spot.lng}&dirflg=r`, "_blank"); };
+  const openMapsApp = (spot, app) => {
+    const url = app === "google"
+      ? `https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lng}&travelmode=transit`
+      : `https://maps.apple.com/?daddr=${spot.lat},${spot.lng}&dirflg=r`;
+    setMapsChooser(false);
+    window.open(url, "_blank");
+  };
   const [qrOpen, setQrOpen] = useState(false); // QR_V1
   const [qrUrl, setQrUrl] = useState("");
   const openQr = async () => {
@@ -2785,11 +2796,23 @@ const searchGeo = async (q) => {
                     )}
                     {routeInfo.far && <div style={{fontSize:13,color:"var(--text2)",marginTop:4}}>{t('routeFar')}（{fmtDist(routeInfo.km)}）</div>}
                   </div>
-                  <button onClick={()=>openMapsApp(routeInfo.spot)} style={{width:"100%",padding:"12px 0",background:"#616168",color:"#fff",border:"none",borderRadius:14,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('routeOpenMaps')}</button>
+                  <button onClick={()=>setMapsChooser(true)} style={{width:"100%",padding:"12px 0",background:"#616168",color:"#fff",border:"none",borderRadius:14,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('routeOpenMaps')}</button>
                 </div>
               </div>
             )}
-            {/* Saved spots panel */}
+                  {mapsChooser && routeInfo && (
+        <div onClick={()=>setMapsChooser(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.35)",zIndex:1200,display:"flex",flexDirection:"column",justifyContent:"flex-end",padding:"0 12px calc(20px + env(safe-area-inset-bottom))"}}>
+          <div onClick={(e)=>e.stopPropagation()}>
+            <div style={{background:"#fff",borderRadius:14,overflow:"hidden"}}>
+              <div style={{fontSize:12,color:"#9B9B97",textAlign:"center",padding:12,borderBottom:"1px solid #EBEBEB"}}>{t('routeChoose')}</div>
+              <button onClick={()=>openMapsApp(routeInfo.spot,"apple")} style={{display:"block",width:"100%",padding:16,background:"none",border:"none",borderBottom:"1px solid #EBEBEB",fontSize:16,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeApple')}</button>
+              <button onClick={()=>openMapsApp(routeInfo.spot,"google")} style={{display:"block",width:"100%",padding:16,background:"none",border:"none",fontSize:16,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeGoogle')}</button>
+            </div>
+            <button onClick={()=>setMapsChooser(false)} style={{display:"block",width:"100%",marginTop:8,padding:16,background:"#fff",border:"none",borderRadius:14,fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeCancel')}</button>
+          </div>
+        </div>
+      )}
+      {/* Saved spots panel */}
             <div className={`saved-panel ${showSaved&&mapFilter==="saved"?"":"hidden"}`}>
               <div className="saved-panel-hd">
                 <h3>{t('savedSpotsHeader')} ({savedSpots.length})</h3>
