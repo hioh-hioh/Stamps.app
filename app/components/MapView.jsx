@@ -14,31 +14,61 @@ function FlyToRegistrar() {
   return null;
 }
 
-function FlyToUserLocation({ userLocation }) {
+// MAPSTART_V1: 最初の表示を、現在地の近くにピンが無いときは引いた表示にする
+const km = (a, b) => {
+  const R = 6371, rad = (x) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+};
+const fit = (map, pts, maxZoom) => {
+  if (!pts.length) return;
+  const lngs = pts.map((p) => p.lng), lats = pts.map((p) => p.lat);
+  map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+    { padding: { top: 90, bottom: 170, left: 50, right: 50 }, maxZoom, duration: 1200 });
+};
+
+function FlyToUserLocation({ userLocation, spots }) {
   const { current: map } = useMap();
   const [done, setDone] = useState(false);
+  const [waited, setWaited] = useState(false);
+  useEffect(() => { const t = setTimeout(() => setWaited(true), 3000); return () => clearTimeout(t); }, []);
   useEffect(() => {
-    if (!map || !userLocation || done) return;
-    map.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 14 });
-    setDone(true);
-  }, [map, userLocation, done]);
+    if (!map || done) return;
+    const list = (spots || []).filter((s) => s.lat && s.lng);
+    if (userLocation) {
+      if (!list.length) return; // ピンの読み込みを待つ
+      const near = list
+        .map((s) => ({ s, k: km(userLocation, s) }))
+        .sort((a, b) => a.k - b.k);
+      if (near[0].k <= 3) {
+        map.flyTo({ center: [userLocation.lng, userLocation.lat], zoom: 14 });
+      } else {
+        fit(map, [userLocation, ...near.slice(0, 5).map((x) => x.s)], 14);
+      }
+      setDone(true);
+    } else if (waited && list.length) {
+      fit(map, list, 10); // 位置情報が使えない場合は、ピン全体が入る表示
+      setDone(true);
+    }
+  }, [map, userLocation, spots, waited, done]);
   return null;
 }
 
-export default function MapView({ children, userLocation }) {
+export default function MapView({ children, userLocation, spots }) {
   return (
     <Map
       mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
       initialViewState={{
         longitude: userLocation?.lng || 139.7016,
         latitude: userLocation?.lat || 35.6580,
-        zoom: 14,
+        zoom: 12,
       }}
       style={{ width: '100%', height: '100%' }}
       mapStyle="mapbox://styles/kthhtm/cmptvkv4f006501su5hqm3cp2"
     >
       <FlyToRegistrar />
-      <FlyToUserLocation userLocation={userLocation} />
+      <FlyToUserLocation userLocation={userLocation} spots={spots} />
       {userLocation && (
         <Marker longitude={userLocation.lng} latitude={userLocation.lat} anchor="center">
           <div style={{position:'relative',width:20,height:20}}>
