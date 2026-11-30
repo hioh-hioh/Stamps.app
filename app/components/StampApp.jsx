@@ -1054,6 +1054,9 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .arc-overlay.open{display:block}
 /* ARCCARD_V1 */
 .arc-overlay{background:#EBEBEB}
+/* ARCCARD_V2 */
+.arc-overlay.open{display:flex;flex-direction:column;padding-bottom:110px;box-sizing:border-box}
+.arc-overlay .arc-hd{flex:none}
 .arc-overlay .arc-hd{background:#EBEBEB;border-bottom:none}
 @keyframes arcInL{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
 @keyframes arcInR{from{transform:translateX(-48px);opacity:0}to{transform:none;opacity:1}}
@@ -4153,7 +4156,7 @@ const searchGeo = async (q) => {
               <h2>{selArcFolderName || t('checkinRecordsTitle')}</h2>
               {(()=>{ const base=(selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives; const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#6B6B67",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
             </div>
-            <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"4px 12px 120px",padding:"12px 0 4px",overflow:"hidden"}}>
+            <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflow:"hidden",position:"relative",flex:"none"}}>
             {selArc.photos && selArc.photos.length > 0 ? (
               <div data-noswipe={selArc.photos.length>1?"1":undefined} style={{marginTop:16,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
                 {selArc.photos.map((url,i)=>(
@@ -4166,7 +4169,7 @@ const searchGeo = async (q) => {
             <div className="arc-body">
               <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between"}}>
                 <div className="arc-spot" style={{flex:1}}>{selArc.spot||t('placeUnset')}{!selArc.spot && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:selArc.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",verticalAlign:"middle"}}>{t('placeSet')}</button>}</div>
-                <button onClick={()=>setArcMenuOpen(true)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"8px 8px 4px 0",alignSelf:"flex-start",flexShrink:0}}>
+                <button onClick={()=>setArcMenuOpen(true)} style={{position:"absolute",top:6,right:10,zIndex:2,background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"6px 8px"}}>
                   <svg width="20" height="4" viewBox="0 0 20 4" fill="none"><circle cx="2" cy="2" r="2" fill="currentColor"/><circle cx="10" cy="2" r="2" fill="currentColor"/><circle cx="18" cy="2" r="2" fill="currentColor"/></svg>
                 </button>
               </div>
