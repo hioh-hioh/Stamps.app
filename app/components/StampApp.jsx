@@ -1917,6 +1917,32 @@ const searchGeo = async (q) => {
     setViewUser({id:uid, loading:false, name:p?.name||"", location:p?.location||"", bio:p?.bio||"", avatar_url:p?.avatar_url||"", handle:p?.handle||""});
   };
 
+  // THUMB_V1: 一覧用の縮小版（xxx_t.jpg）
+  const thumb = (u) => (typeof u==="string" && /\/object\/public\/photos\/(checkins|photos)\//.test(u) && !/_t\.jpg(\?.*)?$/.test(u)) ? u.replace(/\.[A-Za-z0-9]+(\?.*)?$/,"_t.jpg") : u;
+  const thumbErr = (u) => (e) => { e.currentTarget.onerror=null; if(u) e.currentTarget.src=u; };
+  const makeThumb = (src) => new Promise((resolve)=>{
+    try{
+      const url = URL.createObjectURL(src);
+      const img = new Image();
+      img.onload = () => {
+        const M = 480; let w=img.width, h=img.height;
+        if(w>M||h>M){ if(w>h){ h=Math.round(h*M/w); w=M; } else { w=Math.round(w*M/h); h=M; } }
+        const c = document.createElement("canvas"); c.width=w; c.height=h;
+        c.getContext("2d").drawImage(img,0,0,w,h);
+        URL.revokeObjectURL(url);
+        c.toBlob(b=>resolve(b),"image/jpeg",0.7);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); resolve(null); };
+      img.src = url;
+    }catch(e){ resolve(null); }
+  });
+  const uploadThumb = async (path, src) => {
+    try{
+      const tb = await makeThumb(src);
+      if(tb) await supabase.storage.from("photos").upload(path.replace(/\.[A-Za-z0-9]+$/,"")+"_t.jpg", tb, {contentType:"image/jpeg", cacheControl:"31536000", upsert:true});
+    }catch(e){}
+  };
+
   const resizeImage = (file) => new Promise((resolve)=>{
     const img = new Image();
     const reader = new FileReader();
@@ -1954,6 +1980,7 @@ const searchGeo = async (q) => {
       const { error } = await supabase.storage.from("photos").upload(path, p.file, {cacheControl:"31536000"});
       if(!error){
         const { data } = supabase.storage.from("photos").getPublicUrl(path);
+        await uploadThumb(path, p.file);
         photoUrls.push(data.publicUrl);
       }
     }
@@ -2149,7 +2176,7 @@ const searchGeo = async (q) => {
                         {item.hasImg && (
                           <div style={{display:"flex",gap:6,marginTop:8,overflowX:"auto"}}>
                             {item.photos.map((url,i)=>(
-                              <img key={i} src={url} style={{width:item.photos.length>1?"72%":"100%",maxWidth:280,height:180,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
+                              <img key={i} src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:item.photos.length>1?"72%":"100%",maxWidth:280,height:180,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
                                 onClick={()=>setPhotoViewer({posts:[item],postIdx:0,imgIdx:i})}/>
                             ))}
                           </div>
@@ -2299,7 +2326,7 @@ const searchGeo = async (q) => {
                               {item.hasImg && (
                                 <div style={{display:"flex",gap:6,marginTop:4,overflowX:"auto"}}>
                                   {(item.photos&&item.photos.length>0) ? item.photos.map((url,i)=>(
-                                    <img key={i} src={url} style={{width:"100%",maxWidth:280,height:180,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
+                                    <img key={i} src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:"100%",maxWidth:280,height:180,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
                                       onClick={e=>{e.stopPropagation();setPhotoViewer({posts:[item],postIdx:0,imgIdx:i});}}/>
                                   )) : (
                                     <div style={{width:"100%",height:180,borderRadius:8,background:item.color,display:"flex",alignItems:"center",justifyContent:"center",fontSize:48}}>
@@ -2406,7 +2433,7 @@ const searchGeo = async (q) => {
                       style={{display:"flex",alignItems:"flex-start",gap:12,padding:"12px 0",borderBottom:"1px solid var(--gray-50)",cursor:"pointer"}}>
                       <div style={{width:64,height:64,borderRadius:8,background:"var(--gray-100)",flexShrink:0,overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"}}>
                         {latestPhoto
-                          ? <img src={latestPhoto} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                          ? <img src={thumb(latestPhoto)} onError={thumbErr(latestPhoto)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
                           : <span style={{fontSize:28}}></span>}
                       </div>
                       <div style={{flex:1,minWidth:0}}>
@@ -2578,7 +2605,7 @@ const searchGeo = async (q) => {
                     <div className="bsheet-top">
                       <div className="bsheet-thumb">
                         {(spotPosts.length>0 && spotPosts[0].photos?.length>0) || window.__publicPhotos?.[selSpot.name]
-                          ? <img src={(spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[selSpot.name]} style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/>
+                          ? <img src={thumb((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[selSpot.name])} onError={thumbErr((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[selSpot.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/>
                           : <div style={{width:"100%",height:"100%",background:"var(--red-bg)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28}}></div>
                         }
                       </div>
@@ -2627,7 +2654,7 @@ const searchGeo = async (q) => {
                 ? <div className="saved-empty">{t('savedEmptyLine1')}<br/><span style={{fontSize:11,marginTop:4,display:"block"}}>{t('savedEmptyLine2')}</span></div>
                 : savedSpots.map(s=>(
                   <div key={s.id} className="saved-item" onClick={()=>{setSelSpot(s);setShowSaved(false);}}>
-                    <div className="saved-item-icon">{window.__publicPhotos?.[s.name] ? <img src={window.__publicPhotos[s.name]} style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/> : null}</div>
+                    <div className="saved-item-icon">{window.__publicPhotos?.[s.name] ? <img src={thumb(window.__publicPhotos[s.name])} onError={thumbErr(window.__publicPhotos[s.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/> : null}</div>
                     <div className="saved-item-info">
                       <h4>{s.name}</h4>
                       <p>{catLabel(s.category)}　{s.area}</p>
@@ -3006,7 +3033,7 @@ const searchGeo = async (q) => {
                     const url = (c.photo_urls||[])[0];
                     return (
                       <div key={c.id} style={{aspectRatio:"1",borderRadius:8,overflow:"hidden",background:c.color||"var(--red-bg)",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                        {url ? <img src={url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{fontSize:28}}>{c.emoji}</span>}
+                        {url ? <img src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{fontSize:28}}>{c.emoji}</span>}
                       </div>
                     );
                   })}
@@ -3121,7 +3148,7 @@ const searchGeo = async (q) => {
                                   style={{background:post.color||"var(--red-bg)"}}
                                   onClick={()=>setPhotoViewer({posts:allPosts,postIdx:pi,imgIdx:ii})}>
                                   {url
-                                    ? <img src={url} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                                    ? <img src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
                                     : <span style={{fontSize:36}}>{post.emoji}</span>
                                   }
                                 </div>
@@ -3346,7 +3373,7 @@ const searchGeo = async (q) => {
                         if(window.__mapboxFlyTo) window.__mapboxFlyTo(s.lng, s.lat);
                         setSelSpot(s); setTab("map");
                       }}>
-                        {(()=>{const ph=archives.find(a=>a.spot===s.name&&a.photos?.length>0)?.photos?.[0]||window.__publicPhotos?.[s.name]||s.cover_url; return <div className="nearby-icon">{ph?<img src={ph} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span style={{fontSize:22}}>🗺️</span>}</div>})()}
+                        {(()=>{const ph=archives.find(a=>a.spot===s.name&&a.photos?.length>0)?.photos?.[0]||window.__publicPhotos?.[s.name]||s.cover_url; return <div className="nearby-icon">{ph?<img src={thumb(ph)} onError={thumbErr(ph)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span style={{fontSize:22}}>🗺️</span>}</div>})()}
                         <div className="nearby-info"><h4>{s.name}</h4><p>{catLabel(s.category)}　{s.area}</p></div>
                         <div className="nearby-dist">{s.dist!=null && fmtDist(s.dist)}</div>
                       </div>
@@ -3359,7 +3386,7 @@ const searchGeo = async (q) => {
                         if(window.__mapboxFlyTo) window.__mapboxFlyTo(s.lng, s.lat);
                         setSelSpot(s); setTab("map");
                       }}>
-                        {(()=>{const ph=archives.find(a=>a.spot===s.name&&a.photos?.length>0)?.photos?.[0]||window.__publicPhotos?.[s.name]||s.cover_url; return <div className="nearby-icon">{ph?<img src={ph} style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span style={{fontSize:22}}>🗺️</span>}</div>})()}
+                        {(()=>{const ph=archives.find(a=>a.spot===s.name&&a.photos?.length>0)?.photos?.[0]||window.__publicPhotos?.[s.name]||s.cover_url; return <div className="nearby-icon">{ph?<img src={thumb(ph)} onError={thumbErr(ph)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>:<span style={{fontSize:22}}>🗺️</span>}</div>})()}
                         <div className="nearby-info"><h4>{s.name}</h4><p>{catLabel(s.category)}　{s.area}</p></div>
                         <div className="nearby-dist">{s.dist!=null && fmtDist(s.dist)}</div>
                       </div>
@@ -3586,7 +3613,7 @@ const searchGeo = async (q) => {
                         <div className="group-cell-img"
                           style={{height:isDesktop?"auto":(ci===0?leftHeights[i%leftHeights.length]:rightHeights[i%rightHeights.length]),background:e.color||"var(--gray-100)"}}>
                           {e.photos&&e.photos.length>0
-                            ? <img src={e.photos[0]} style={{width:"100%",height:"100%",objectFit:isDesktop?"contain":"cover",display:"block"}}/>
+                            ? <img src={thumb(e.photos[0])} onError={thumbErr(e.photos[0])} loading="lazy" style={{width:"100%",height:"100%",objectFit:isDesktop?"contain":"cover",display:"block"}}/>
                             : <span style={{fontSize:32,opacity:0.3}}>{e.emoji}</span>
                           }
                         </div>
@@ -3754,7 +3781,7 @@ const searchGeo = async (q) => {
                         canvas.toBlob(async blob=>{
                           const path=`photos/${user.id}/${Date.now()}_${file.name}`;
                           const {data}=await supabase.storage.from("photos").upload(path,blob,{upsert:true,cacheControl:"31536000"});
-                          if(data){ const {data:u}=supabase.storage.from("photos").getPublicUrl(path); setEditPhotos(p=>[...p,u.publicUrl]); }
+                          if(data){ await uploadThumb(path, blob); const {data:u}=supabase.storage.from("photos").getPublicUrl(path); setEditPhotos(p=>[...p,u.publicUrl]); }
                         },"image/jpeg",0.75);
                       }
                     }}/>
@@ -3830,7 +3857,7 @@ const searchGeo = async (q) => {
                         height:76,background:e.color||"var(--gray-100)",
                         outline:selected?"2.5px solid var(--red)":"none"}}>
                         {e.photos&&e.photos.length>0
-                          ? <img src={e.photos[0]} style={{width:"100%",height:"100%",objectFit:"cover"}}/>
+                          ? <img src={thumb(e.photos[0])} onError={thumbErr(e.photos[0])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>
                           : <div style={{width:"100%",height:"100%",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>{e.emoji}</div>
                         }
                         {selected && <div style={{position:"absolute",top:4,right:4,width:16,height:16,borderRadius:"50%",background:"var(--red)",display:"flex",alignItems:"center",justifyContent:"center"}}>

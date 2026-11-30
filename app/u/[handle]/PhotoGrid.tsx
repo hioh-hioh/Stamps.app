@@ -3,6 +3,8 @@
 import { useState, useRef } from "react";
 
 type P = { id: string | number; url: string; alt: string };
+// THUMB_V1
+const thumb = (u: string) => (/\/object\/public\/photos\/(checkins|photos)\//.test(u) && !/_t\.jpg(\?.*)?$/.test(u)) ? u.replace(/\.[A-Za-z0-9]+(\?.*)?$/, "_t.jpg") : u;
 
 export default function PhotoGrid({ photos }: { photos: P[] }) {
   const [idx, setIdx] = useState<number | null>(null);
@@ -54,7 +56,7 @@ export default function PhotoGrid({ photos }: { photos: P[] }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 4 }}>
         {photos.map((x, i) => (
           <div key={x.id} onClick={() => { setDx(0); setIdx(i); }} style={{ aspectRatio: "1 / 1", borderRadius: 8, overflow: "hidden", background: "#EDEDEA", cursor: "pointer" }}>
-            <img src={x.url} alt={x.alt} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={thumb(x.url)} alt={x.alt} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = x.url; }} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         ))}
       </div>
