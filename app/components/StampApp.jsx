@@ -1938,16 +1938,16 @@ function bookLayout(pts, seed){
   const xs=pts.map(p=>p.lng*k), ys=pts.map(p=>-p.lat);
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   const w=Math.max(x1-x0,0.3), h=Math.max(y1-y0,0.3);
-  const sc=Math.min(W*0.78/w, H*0.78/h);
+  const sc=Math.min(W*0.86/w, H*0.86/h); // ATLAS_V2: 実際の地図スケール
   const cx=(x0+x1)/2, cy=(y0+y1)/2;
-  const s0=Math.max(30,Math.min(86,Math.sqrt(W*H*0.34/n)));
-  const P=pts.map((p,i)=>{ const sz=s0*(0.8+R()*0.45); return { p, s:sz, rot:(R()-.5)*16, x:W/2+(xs[i]-cx)*sc+(R()-.5)*s0*0.6, y:H/2+(ys[i]-cy)*sc+(R()-.5)*s0*0.6 }; });
-  for(let it=0;it<70;it++){
+  const s0=W*0.075;
+  const P=pts.map((p,i)=>{ const sz=s0*(0.85+R()*0.35); const tx=W/2+(xs[i]-cx)*sc, ty=H/2+(ys[i]-cy)*sc; return { p, s:sz, rot:(R()-.5)*14, tx, ty, x:tx+(R()-.5)*s0*0.5, y:ty+(R()-.5)*s0*0.5 }; });
+  for(let it=0;it<30;it++){
     for(let a=0;a<n;a++) for(let b=a+1;b<n;b++){
-      const dx=P[b].x-P[a].x, dy=P[b].y-P[a].y, dist=Math.hypot(dx,dy)||0.1, m=(P[a].s+P[b].s)*0.5*0.92;
+      const dx=P[b].x-P[a].x, dy=P[b].y-P[a].y, dist=Math.hypot(dx,dy)||0.1, m=(P[a].s+P[b].s)*0.5*0.6;
       if(dist<m){ const f=(m-dist)/2/dist; P[a].x-=dx*f; P[a].y-=dy*f; P[b].x+=dx*f; P[b].y+=dy*f; }
     }
-    P.forEach(q=>{ q.x=Math.min(W-q.s/2,Math.max(q.s/2,q.x)); q.y=Math.min(H-q.s/2,Math.max(q.s/2,q.y)); });
+    P.forEach(q=>{ const ddx=q.x-q.tx, ddy=q.y-q.ty, dd=Math.hypot(ddx,ddy), mx=q.s*0.9; if(dd>mx){ q.x=q.tx+ddx/dd*mx; q.y=q.ty+ddy/dd*mx; } q.x=Math.min(W-q.s/2,Math.max(q.s/2,q.x)); q.y=Math.min(H-q.s/2,Math.max(q.s/2,q.y)); });
   }
   return P.map(q=>({ p:q.p, l:(q.x-q.s/2)/W*100, t:(q.y-q.s/2)/H*100, w:q.s/W*100, h:q.s/H*100, rot:q.rot }));
 }
@@ -1980,10 +1980,10 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
       if(e.touches.length===2){ const [a,b]=e.touches; g.mode="pinch"; g.d0=dist(a,b); g.z0={...zRef.current}; g.cx=(a.clientX+b.clientX)/2-r.left; g.cy=(a.clientY+b.clientY)/2-r.top; }
       else if(e.touches.length===1){ g.mode="pan"; g.sx=e.touches[0].clientX; g.sy=e.touches[0].clientY; g.z0={...zRef.current}; } };
     const tm=(e)=>{
-      if(g.mode==="pinch"&&e.touches.length===2){ e.preventDefault(); g.moved=true; const [a,b]=e.touches; const s=Math.min(8,Math.max(1,g.z0.s*dist(a,b)/g.d0)); const wx=(g.cx-g.z0.x)/g.z0.s, wy=(g.cy-g.z0.y)/g.z0.s; setZ(clamp(s,g.cx-wx*s,g.cy-wy*s)); }
+      if(g.mode==="pinch"&&e.touches.length===2){ e.preventDefault(); g.moved=true; const [a,b]=e.touches; const s=Math.min(20,Math.max(1,g.z0.s*dist(a,b)/g.d0)); const wx=(g.cx-g.z0.x)/g.z0.s, wy=(g.cy-g.z0.y)/g.z0.s; setZ(clamp(s,g.cx-wx*s,g.cy-wy*s)); }
       else if(g.mode==="pan"&&e.touches.length===1&&g.z0.s>1){ const dx=e.touches[0].clientX-g.sx, dy=e.touches[0].clientY-g.sy; if(Math.abs(dx)+Math.abs(dy)>4){ e.preventDefault(); g.moved=true; setZ(clamp(g.z0.s,g.z0.x+dx,g.z0.y+dy)); } } };
     const te=()=>{ g.mode=null; setTimeout(()=>{g.moved=false;},60); };
-    const wh=(e)=>{ e.preventDefault(); const r=el.getBoundingClientRect(); const z0=zRef.current; const s=Math.min(8,Math.max(1,z0.s*(e.deltaY<0?1.15:1/1.15))); const cx=e.clientX-r.left, cy=e.clientY-r.top; const wx=(cx-z0.x)/z0.s, wy=(cy-z0.y)/z0.s; setZ(clamp(s,cx-wx*s,cy-wy*s)); };
+    const wh=(e)=>{ e.preventDefault(); const r=el.getBoundingClientRect(); const z0=zRef.current; const s=Math.min(20,Math.max(1,z0.s*(e.deltaY<0?1.15:1/1.15))); const cx=e.clientX-r.left, cy=e.clientY-r.top; const wx=(cx-z0.x)/z0.s, wy=(cy-z0.y)/z0.s; setZ(clamp(s,cx-wx*s,cy-wy*s)); };
     el.addEventListener("touchstart",ts,{passive:true}); el.addEventListener("touchmove",tm,{passive:false}); el.addEventListener("touchend",te); el.addEventListener("touchcancel",te); el.addEventListener("wheel",wh,{passive:false});
     return ()=>{ el.removeEventListener("touchstart",ts); el.removeEventListener("touchmove",tm); el.removeEventListener("touchend",te); el.removeEventListener("touchcancel",te); el.removeEventListener("wheel",wh); };
   },[pts.length]);
@@ -1991,29 +1991,18 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
   if(pts.length===0) return (<div style={{padding:"40px 24px 120px",textAlign:"center",color:"#9B9B97",fontSize:13,lineHeight:1.7}}>{t('bookEmpty')}</div>);
   return (
     <div style={{padding:"12px 16px 120px"}}>
-      <div style={{display:"flex",gap:8,overflowX:"auto",alignItems:"center",paddingBottom:4,scrollbarWidth:"none"}}>
-        {layouts.map((ly,i)=>(
-          <div key={pages[i].id} onClick={()=>go(i)} style={{flexShrink:0,width:48,height:64,borderRadius:6,background:"#fff",position:"relative",overflow:"hidden",cursor:"pointer",boxShadow:i===idx?"0 0 0 2px #616168":"inset 0 0 0 1px #E3E3E0"}}>
-            {ly.map((q,j)=>(<div key={j} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",background:"#C9C9C5",borderRadius:1}}/>))}
-          </div>
-        ))}
-        <div onClick={addPage} style={{flexShrink:0,width:48,height:64,borderRadius:6,border:"1.5px dashed #9B9B97",display:"flex",alignItems:"center",justifyContent:"center",fontSize:22,color:"#9B9B97",cursor:"pointer"}}>＋</div>
-      </div>
-      <div ref={boxRef} style={{position:"relative",marginTop:10,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s>1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
+      <div ref={boxRef} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s>1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
         <div style={{position:"absolute",inset:0,transformOrigin:"0 0",transform:`translate(${z.x}px,${z.y}px) scale(${z.s})`}}>
           {cur.map(q=>(
-            <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg)`,cursor:"pointer",background:"#fff"}}>
-              <img src={z.s>2.5?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
+            <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(z.s,-0.75)})`,cursor:"pointer",background:"#fff"}}>
+              <img src={z.s>6?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>
             </div>
           ))}
         </div>
-        <div style={{position:"absolute",left:0,right:0,bottom:6,textAlign:"center",fontSize:10,color:"#B5B5B0",pointerEvents:"none"}}>{idx+1} / {pages.length}</div>
-      </div>
-      <div style={{display:"flex",gap:8,justifyContent:"center",marginTop:12}}>
-        <button onClick={shuffle} style={gb}>⟳ {t('bookShuffle')}</button>
+        <div style={{position:"absolute",left:0,right:0,bottom:6,textAlign:"center",fontSize:10,color:"#B5B5B0",pointerEvents:"none"}}></div>
       </div>
       <div style={{fontSize:11,color:"#9B9B97",marginTop:10,textAlign:"center"}}>{t('bookHint')}{hidden>0 && <><br/>{t('bookHidden')}（{hidden}）</>}</div>
-      {pages.length>1 && <div style={{textAlign:"center",marginTop:14}}><button onClick={delPage} style={{background:"none",border:"none",color:"#9B9B97",fontSize:12,cursor:"pointer",fontFamily:"inherit",textDecoration:"underline"}}>{t('bookDelete')}</button></div>} {/* BOOKFIX_V1 */}
+      {/* ATLAS_V3 */}
     </div>
   );
 }
