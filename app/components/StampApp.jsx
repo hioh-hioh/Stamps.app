@@ -238,6 +238,14 @@ const T = {
   scanBrush:            { ja:"太さ", en:"Size", zh:"粗细" },
   scanHintGeo:          { ja:"※消しゴムは最後に。角度・奥行きを変えると消した跡はリセットされます", en:"Use the eraser last; changing angle/depth resets erasing", zh:"请最后使用橡皮；调整角度/透视会重置擦除" },
   scanBgX:              { ja:"自由", en:"Custom", zh:"自选" },
+  qcPlacePh:            { ja:"場所を選ぶ（あとでもOK）", en:"Choose a place (or later)", zh:"选择地点（可稍后）" },
+  qcChange:             { ja:"変更", en:"Change", zh:"更改" },
+  qcAuto:               { ja:"現在地から自動で入れました", en:"Filled in from your location", zh:"已根据当前位置自动填入" },
+  qcLoc:                { ja:"設置場所（任意）", en:"Where in the station (optional)", zh:"放置位置（可选）" },
+  qcEmpty:              { ja:"写真かメモを入れてください", en:"Add a photo or a note", zh:"请添加照片或备注" },
+  placeUnset:           { ja:"場所未設定", en:"No place set", zh:"未设置地点" },
+  placeSet:             { ja:"設定する", en:"Set place", zh:"设置" },
+  placeSetDone:         { ja:"場所を設定しました", en:"Place set", zh:"已设置地点" },
   feedEmpty:            { ja:"まだ投稿がありません", en:"No posts yet", zh:"暂无帖子" },
   cropTitle:            { ja:"アイコンの位置を調整", en:"Adjust photo", zh:"调整头像" },
   cropApply:            { ja:"完了", en:"Done", zh:"完成" },
@@ -1886,6 +1894,15 @@ export default function App() {
   const [dbSpots, setDbSpots] = useState([]);
   const [scanSrc, setScanSrc] = useState(null); // SCAN_V1
   const scanInputRef = useRef(null);
+  const [qcOpen, setQcOpen] = useState(false); // QUICK_V1
+  const [qcSpot, setQcSpot] = useState(null);
+  const [qcAuto, setQcAuto] = useState(false);
+  const [qcFull, setQcFull] = useState(false);
+  const [qcDy, setQcDy] = useState(0);
+  const [qcDragging, setQcDragging] = useState(false);
+  const [pickFor, setPickFor] = useState(null);
+  const qcDrag = useRef(null);
+  const scanInputRef2 = useRef(null);
   const [savedSpots, setSavedSpots] = useState([]);
   const [mapFilter, setMapFilter]   = useState("all"); // "all"|"saved"|"checkedin"
   const [showSaved, setShowSaved]   = useState(false);
@@ -2287,6 +2304,121 @@ const searchGeo = async (q) => {
     setSelSpot(cached ? {...spot, hours:cached.hours||spot.hours, location:cached.location||spot.location, creator_name:cached.creator_name||"", spot_created_at:cached.created_at||"", created_by:cached.created_by||""} : spot);
     setOverlay("detail");
   };
+  // ===== QUICK_V1: クイックチェックイン(下からシート)・場所はあとから =====
+  const openQuick = () => {
+    if(!requireLogin("checkin")) return;
+    setCiText(""); setCiPhotos([]); setCiHours(""); setCiLocation(""); setCiEventName(""); setCiDateFrom(""); setCiDateTo("");
+    let auto = null;
+    if(userLocation){
+      let best=null, bd=1e9;
+      for(const sp of dbSpots){ if(!sp.lat||!sp.lng) continue; const dk=calcDist(userLocation.lat,userLocation.lng,sp.lat,sp.lng); if(dk<bd){ bd=dk; best=sp; } }
+      if(best && bd<=0.05) auto=best;
+    }
+    setQcSpot(auto); setQcAuto(!!auto); setQcFull(false); setQcDy(0); setQcOpen(true);
+  };
+  const closeQuick = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setQcDy(0); setQcFull(false); };
+  const openPlacePicker = (target) => { setPickFor(target); setSpotSearch(""); setGeoResults([]); setNewCiOpen(true); };
+  const assignPlace = async (id, spot) => {
+    const patch = { spot_name: spot.name, spot_id: String(spot.id||""), category: spot.category||"", area: spot.area||"", lat: spot.lat ?? null, lng: spot.lng ?? null };
+    const { error } = await supabase.from("checkins").update(patch).eq("id", id).eq("user_id", user.id);
+    if(error){ showToast(t('saveFailed')); return; }
+    setArchives(a=>a.map(x=>x.id===id ? {...x, spot: spot.name, sub: `${catLabel(spot.category)}　${spot.area||""}`, category: spot.category||"", lat: spot.lat, lng: spot.lng, spot_id: String(spot.id||"")} : x));
+    setFeed(f=>f.map(x=>x.id===id ? {...x, spot: spot.name, spot_id: String(spot.id||"")} : x));
+    setSelArc(a=>a && a.id===id ? {...a, spot: spot.name} : a);
+    showToast(t('placeSetDone'),"ok");
+  };
+  const handlePickSpot = (spot) => {
+    if(pickFor==="quick"){ setQcSpot(spot); setQcAuto(false); setQcFull(true); setPickFor(null); return; }
+    if(pickFor && pickFor.later){ const id=pickFor.later; setPickFor(null); assignPlace(id, spot); return; }
+    openForm(spot);
+  };
+  const submitQuick = async () => {
+    if(submitting) return;
+    if(ciPhotos.length===0 && !ciText.trim() && !qcSpot){ showToast(t('qcEmpty')); return; }
+    setSubmitting(true);
+    if(!requireLogin("checkin")){ setSubmitting(false); return; }
+    const photoUrls = [];
+    for(const p of ciPhotos){
+      const ext = p.file?.name?.split(".").pop() || "jpg";
+      const path = `checkins/${user.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.${ext}`;
+      const { error } = await supabase.storage.from("photos").upload(path, p.file, {cacheControl:"31536000"});
+      if(!error){
+        const { data } = supabase.storage.from("photos").getPublicUrl(path);
+        await uploadThumb(path, p.file);
+        photoUrls.push(data.publicUrl);
+      }
+    }
+    const sp = qcSpot;
+    const { data, error } = await supabase.from("checkins").insert({
+      user_id: user.id,
+      spot_name: sp ? sp.name : "",
+      spot_id: sp ? String(sp.id||"") : "",
+      category: sp ? (sp.category||"") : "",
+      area: sp ? (sp.area||"") : "",
+      lat: sp ? (sp.lat ?? null) : null,
+      lng: sp ? (sp.lng ?? null) : null,
+      note: ciText||"",
+      photo_urls: photoUrls,
+      emoji: "",
+      color: "#E1F5EE",
+      limited: false,
+      event_name: null,
+      date_from: null,
+      date_to: null,
+    }).select().single();
+    if(sp){
+      await supabase.from("spots").upsert({
+        id: String(sp.id||sp.name),
+        name: sp.name,
+        category: sp.category||"",
+        area: sp.area||"",
+        ...(ciLocation ? {location: ciLocation, creator_name: profile.name || user?.email || "", created_by: user?.id || "", updated_at: new Date().toISOString()} : (!sp.creator_name ? {creator_name: profile.name || user?.email || "", created_by: user?.id || ""} : {})),
+        lat: sp.lat||null,
+        lng: sp.lng||null,
+      }, { onConflict:"id" });
+      await loadSpots();
+    }
+    if(!error && data){
+      setArchives(a=>[{
+        id: data.id,
+        spot: data.spot_name,
+        sub: sp ? `${catLabel(data.category)}　${data.area}` : "",
+        date: data.created_at ? new Date(data.created_at).toLocaleString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}) : "",
+        note: data.note,
+        emoji: data.emoji,
+        hasImg: photoUrls.length>0,
+        photos: photoUrls,
+        color: data.color,
+        category: data.category,
+        tags: [],
+        limited: false,
+        dateFrom: "",
+        dateTo: "",
+        lat: data.lat,
+        lng: data.lng,
+        spot_id: data.spot_id,
+      },...a]);
+      setCheckins(c=>c+1);
+    }
+    closeQuick();
+    showToast(error?t('saveFailed'):t('checkinComplete'), error?"":"ok");
+    if(!error && sp?.lat && sp?.lng){
+      setTab("map");
+      setTimeout(()=>{ if(window.__mapboxFlyTo) window.__mapboxFlyTo(sp.lng, sp.lat); }, 100);
+    }
+    setSubmitting(false);
+  };
+  useEffect(()=>{ if(qcOpen && ciPhotos.length>0) setQcFull(true); },[ciPhotos.length]);
+  const qcDown = (e)=>{ e.currentTarget.setPointerCapture?.(e.pointerId); qcDrag.current={y:e.clientY}; setQcDragging(true); };
+  const qcMove = (e)=>{ if(qcDrag.current) setQcDy(e.clientY-qcDrag.current.y); };
+  const qcUp = ()=>{
+    const dy=qcDy; qcDrag.current=null; setQcDragging(false);
+    if(dy>140){ if(qcFull){ setQcFull(false); setQcDy(0); } else closeQuick(); }
+    else if(dy>60 && qcFull){ setQcFull(false); setQcDy(0); }
+    else if(dy<-50){ setQcFull(true); setQcDy(0); }
+    else setQcDy(0);
+  };
+
   const closeOv = () => setOverlay(null);
   const closeDetail = () => {
     const el = document.querySelector(".overlay.open");
@@ -2680,11 +2812,12 @@ const searchGeo = async (q) => {
                             })()}
                           </div>
                         )}
+                        {!item.spot && (<div style={{marginTop:6,fontSize:13,color:"#9B9B97",display:"flex",alignItems:"center"}}>{t('placeUnset')}{isMine && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:item.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('placeSet')}</button>}</div>)}
                         {item.note && <div style={{fontSize:14,color:"rgba(28,27,31,1)",lineHeight:1.6,marginTop:4,whiteSpace:"pre-wrap"}}>{item.note}</div>}
                         {item.hasImg && (
                           <div style={{display:"flex",gap:6,marginTop:8,overflowX:"auto"}}>
                             {item.photos.map((url,i)=>(
-                              <img key={i} src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:item.photos.length>1?"72%":"100%",maxWidth:240,height:156,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
+                              <img key={i} src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:150,height:150,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
                                 onClick={()=>setPhotoViewer({posts:[item],postIdx:0,imgIdx:i})}/>
                             ))}
                           </div>
@@ -2786,7 +2919,7 @@ const searchGeo = async (q) => {
                             {/* 内容 */}
                             <div style={{flex:1,minWidth:0,paddingTop:6,paddingBottom:16}}>
                               <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between",marginBottom:2}}>
-                                <div style={{fontWeight:700,fontSize:14,color:"rgba(28,27,31,1)"}}>{item.spot}</div>
+                                <div style={{fontWeight:700,fontSize:14,color:item.spot?"rgba(28,27,31,1)":"#9B9B97",display:"flex",alignItems:"center"}}>{item.spot||t('placeUnset')}{!item.spot && item.id && !String(item.id).startsWith("mock") && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:item.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('placeSet')}</button>}</div>
                                 {item.id && !String(item.id).startsWith("mock") && (
                                   <div style={{position:"relative",flexShrink:0}} onClick={e=>e.stopPropagation()}>
                                     <button onClick={()=>setTimelineMenu(m=>m===item.id?null:item.id)}
@@ -2834,7 +2967,7 @@ const searchGeo = async (q) => {
                               {item.hasImg && (
                                 <div style={{display:"flex",gap:6,marginTop:4,overflowX:"auto"}}>
                                   {(item.photos&&item.photos.length>0) ? item.photos.map((url,i)=>(
-                                    <img key={i} src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:"100%",maxWidth:240,height:156,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
+                                    <img key={i} src={thumb(url)} onError={thumbErr(url)} loading="lazy" style={{width:150,height:150,borderRadius:8,objectFit:"cover",flexShrink:0,display:"block",cursor:"pointer"}}
                                       onClick={e=>{e.stopPropagation();setPhotoViewer({posts:[item],postIdx:0,imgIdx:i});}}/>
                                   )) : (
                                     <div style={{width:"100%",height:180,borderRadius:8,background:item.color,display:"flex",alignItems:"center",justifyContent:"center",fontSize:48}}>
@@ -3814,7 +3947,7 @@ const searchGeo = async (q) => {
             )}
             <div className="arc-body">
               <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between"}}>
-                <div className="arc-spot" style={{flex:1}}>{selArc.spot}</div>
+                <div className="arc-spot" style={{flex:1}}>{selArc.spot||t('placeUnset')}{!selArc.spot && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:selArc.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",verticalAlign:"middle"}}>{t('placeSet')}</button>}</div>
                 <button onClick={()=>setArcMenuOpen(true)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"8px 8px 4px 0",alignSelf:"flex-start",flexShrink:0}}>
                   <svg width="20" height="4" viewBox="0 0 20 4" fill="none"><circle cx="2" cy="2" r="2" fill="currentColor"/><circle cx="10" cy="2" r="2" fill="currentColor"/><circle cx="18" cy="2" r="2" fill="currentColor"/></svg>
                 </button>
@@ -3948,9 +4081,92 @@ const searchGeo = async (q) => {
 
 
         {/* ════ NEW CHECKIN OVERLAY ════ */}
+        {qcOpen && !newCiOpen && (
+          <div style={{position:"absolute",inset:0,zIndex:300}}> {/* QUICK_V1 */}
+            <div onClick={closeQuick} style={{position:"absolute",inset:0,background:"rgba(0,0,0,.25)"}}/>
+            <div style={{position:"absolute",left:0,right:0,bottom:0,maxHeight:qcFull?"92%":"66%",display:"flex",flexDirection:"column",background:"#fff",borderRadius:"22px 22px 0 0",boxShadow:"0 -6px 24px rgba(0,0,0,.18)",transform:`translateY(${Math.max(0,qcDy)}px)`,transition:qcDragging?"none":"transform .25s ease, max-height .25s ease"}}>
+              <div onPointerDown={qcDown} onPointerMove={qcMove} onPointerUp={qcUp} onPointerCancel={qcUp} style={{padding:"10px 0 12px",touchAction:"none",cursor:"grab",flexShrink:0}}>
+                <div style={{width:40,height:5,borderRadius:3,background:"#D8D8D5",margin:"0 auto"}}/>
+              </div>
+              <div style={{flex:1,overflowY:"auto",padding:"0 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
+                {/* 場所 */}
+                {qcSpot ? (
+                  <>
+                  <div onClick={()=>openPlacePicker("quick")} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",border:"1px solid #616168",borderRadius:14,cursor:"pointer"}}>
+                    <span style={{fontSize:15,fontWeight:700,color:"#1A1A18",minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{qcSpot.name}</span>
+                    <span style={{fontSize:13,color:"#616168",flexShrink:0,marginLeft:8}}>{t('qcChange')}</span>
+                  </div>
+                  {qcAuto && <div style={{fontSize:11,color:"#9B9B97",margin:"6px 4px 0"}}>{t('qcAuto')}</div>}
+                  </>
+                ) : (
+                  <>
+                  <div onClick={()=>openPlacePicker("quick")} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",border:"1px solid #EBEBEB",borderRadius:14,cursor:"pointer"}}>
+                    <span style={{fontSize:15,color:"#9B9B97"}}>{t('qcPlacePh')}</span><span style={{color:"#9B9B97"}}>›</span>
+                  </div>
+                  {(()=>{
+                    if(!userLocation) return null;
+                    const near=[...dbSpots].filter(x=>x.lat&&x.lng).map(x=>({...x,dist:calcDist(userLocation.lat,userLocation.lng,x.lat,x.lng)})).filter(x=>x.dist<=2).sort((a,b)=>a.dist-b.dist).slice(0,4);
+                    if(near.length===0) return null;
+                    return (
+                      <div style={{display:"flex",gap:8,overflowX:"auto",margin:"10px 0 0",scrollbarWidth:"none"}}>
+                        {near.map(x=>(<button key={x.id} onClick={()=>{ setQcSpot(x); setQcAuto(false); }} style={{flexShrink:0,padding:"8px 14px",borderRadius:999,border:"none",background:"#EBEBEB",color:"#1A1A18",fontSize:13,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{x.name}</button>))}
+                      </div>
+                    );
+                  })()}
+                  </>
+                )}
+                {/* メモ・写真 */}
+                <div style={{border:"1px solid #EBEBEB",borderRadius:14,padding:"12px 14px",marginTop:12}}>
+                  <textarea placeholder={t('latestInfoPlaceholder')} value={ciText} onChange={e=>setCiText(e.target.value)} style={{width:"100%",minHeight:54,border:"none",outline:"none",resize:"none",fontSize:15,fontFamily:"inherit",boxSizing:"border-box"}}/>
+                  {ciPhotos.length>0 && (
+                    <div style={{display:"flex",gap:8,flexWrap:"wrap",margin:"6px 0"}}>
+                      {ciPhotos.map((p,i)=>(
+                        <div key={i} style={{position:"relative"}}>
+                          <img src={p.url} style={{width:72,height:72,borderRadius:8,objectFit:"cover",display:"block"}}/>
+                          <button className="prev-rm" onClick={()=>setCiPhotos(ps=>ps.filter((_,pi)=>pi!==i))}>×</button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="media-row">
+                    <label className="mbtn" style={{cursor:"pointer"}}>
+                      <Ic.Photo/>
+                      <input type="file" accept="image/*" multiple style={{display:"none"}} onChange={async e=>{ const files=Array.from(e.target.files); e.target.value=""; for(const f of files){ const r=await resizeImage(f); setCiPhotos(ps=>[...ps,r]); } }}/>
+                    </label>
+                    <label className="mbtn" style={{cursor:"pointer"}}>
+                      <Ic.Camera/>
+                      <input type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={async e=>{ const f=e.target.files[0]; if(!f) return; e.target.value=""; const r=await resizeImage(f); setCiPhotos(ps=>[...ps,r]); }}/>
+                    </label>
+                    <label className="mbtn" style={{cursor:"pointer",width:"auto",padding:"0 14px",gap:6,display:"flex",alignItems:"center",color:"#616168",border:"1.5px solid #616168",background:"#fff",fontSize:13,fontWeight:700}}>
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>{t('scanBtn')}
+                      <input ref={scanInputRef2} type="file" accept="image/*" style={{display:"none"}} onChange={e=>{ const f=e.target.files[0]; e.target.value=""; if(f) setScanSrc(URL.createObjectURL(f)); }}/>
+                    </label>
+                  </div>
+                </div>
+                {/* 設置場所(場所が決まったら) */}
+                <div style={{marginTop:12,background:"#F7F7F5",borderRadius:12,padding:"12px 14px"}}>
+                  {qcSpot ? (<>
+                    <div style={{fontSize:12,color:"#6B6B67",marginBottom:8}}>{t('qcLoc')}</div>
+                    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                      {["改札内","改札外","駅員に依頼"].map(o=>(<button key={o} onClick={()=>setCiLocation(ciLocation===o?"":o)} style={{padding:"8px 14px",borderRadius:999,border:"none",background:ciLocation===o?"#616168":"#EBEBEB",color:ciLocation===o?"#fff":"#1A1A18",fontSize:13,fontWeight:ciLocation===o?700:400,cursor:"pointer",fontFamily:"inherit"}}>{o}</button>))}
+                    </div>
+                  </>) : (<div style={{fontSize:12,color:"#9B9B97"}}>場所を選ぶと、設置場所なども登録できます</div>)}
+                </div>
+                <button className="submit-btn" onClick={submitQuick} disabled={submitting} style={{marginTop:16,width:"100%",opacity:submitting?0.5:1}}>{submitting?t('submitting'):t('checkinBtn')}</button>
+              </div>
+            </div>
+            {scanSrc && createPortal(
+              <ScanModal src={scanSrc}
+                L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),reset:t('scanReset'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow')}}
+                onCancel={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); }}
+                onRetake={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); scanInputRef2.current?.click(); }}
+                onDone={(p)=>{ setCiPhotos(ps=>[...ps,p]); URL.revokeObjectURL(scanSrc); setScanSrc(null); }}/>,
+              document.body)}
+          </div>
+        )}
         <div className={`new-ci-overlay ${newCiOpen?"open":""}`}>
           <div className={`new-ci-hd ${isNative?"native":""}`}>
-            <button className="arc-back" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");})}><Ic.Back/></button>
+            <button className="arc-back" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})}><Ic.Back/></button>
             <h2>{t('selectSpotTitle')}</h2>
           </div>
           <div className="spot-search-box">
@@ -3993,7 +4209,7 @@ const searchGeo = async (q) => {
                 setNewCiOpen(false);
                 setSpotSearch("");
                 setGeoResults([]);
-                openForm(spot);
+                handlePickSpot(spot);
               }}>
                 <div className="spot-list-info">
                   <h4>{f.structured_formatting?.main_text || f.description}</h4>
@@ -4018,7 +4234,7 @@ const searchGeo = async (q) => {
                         setNewCiOpen(false);
                         setSpotSearch("");
                         setGeoResults([]);
-                        openForm(s);
+                        handlePickSpot(s);
                       }}>
                         <div className="spot-list-info">
                           <h4>{s.name}</h4>
@@ -4545,12 +4761,12 @@ const searchGeo = async (q) => {
         )}
 
         {/* FAB（全タブ共通） */}
-        {!overlay && !photoViewer && !newCiOpen && !routeInfo && (
+        {!overlay && !photoViewer && !newCiOpen && !qcOpen && !routeInfo && (
           <button className="fab"
             style={{zIndex:(tab==="map"&&showSaved&&mapFilter==="saved")?5:50}}
-            onClick={()=>{ if(!requireLogin("checkin")) return; setNewCiOpen(true); }}>+</button>
+            onClick={()=>openQuick()}>+</button>
         )}
-        {!overlay && !photoViewer && !newCiOpen && archivesReady && archives.length===0 && (
+        {!overlay && !photoViewer && !newCiOpen && !qcOpen && archivesReady && archives.length===0 && (
           <div className="fab-tip">{t('checkinTip')}</div>
         )}
 
