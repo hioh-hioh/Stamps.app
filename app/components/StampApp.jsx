@@ -246,6 +246,7 @@ const T = {
   placeUnset:           { ja:"場所未設定", en:"No place set", zh:"未设置地点" },
   placeSet:             { ja:"設定する", en:"Set place", zh:"设置" },
   placeSetDone:         { ja:"場所を設定しました", en:"Place set", zh:"已设置地点" },
+  scanHintAuto:         { ja:"スタンプを自動で囲みました。ずれていれば調整してください", en:"Stamp framed automatically. Adjust if needed", zh:"已自动框选印章，如有偏差请调整" },
   feedEmpty:            { ja:"まだ投稿がありません", en:"No posts yet", zh:"暂无帖子" },
   cropTitle:            { ja:"アイコンの位置を調整", en:"Adjust photo", zh:"调整头像" },
   cropApply:            { ja:"完了", en:"Done", zh:"完成" },
@@ -1590,6 +1591,56 @@ function scanProcess(crop, strength) {
   out.getContext("2d",{willReadFrequently:true}).putImageData(id,0,0);
   return scanTrim(out);
 }
+// SCAN_V5: スタンプを自動で検出して枠を合わせる
+function scanMorph(src, w, h, rad, isMax) {
+  const tmp = new Uint8Array(w*h), out = new Uint8Array(w*h);
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let m = isMax?0:255;
+    for(let k=-rad;k<=rad;k++){ const xx=x+k; if(xx<0||xx>=w) continue; const v=src[y*w+xx]; if(isMax? v>m : v<m) m=v; }
+    tmp[y*w+x]=m;
+  }
+  for(let y=0;y<h;y++) for(let x=0;x<w;x++){
+    let m = isMax?0:255;
+    for(let k=-rad;k<=rad;k++){ const yy=y+k; if(yy<0||yy>=h) continue; const v=tmp[yy*w+x]; if(isMax? v>m : v<m) m=v; }
+    out[y*w+x]=m;
+  }
+  return out;
+}
+function scanDetect(im) {
+  try{
+    const k = 240/Math.max(im.naturalWidth, im.naturalHeight);
+    const w = Math.max(8,Math.round(im.naturalWidth*k)), h = Math.max(8,Math.round(im.naturalHeight*k));
+    const c = document.createElement("canvas"); c.width=w; c.height=h;
+    const cx = c.getContext("2d",{willReadFrequently:true}); cx.drawImage(im,0,0,w,h);
+    const d = cx.getImageData(0,0,w,h).data;
+    const n = w*h, g = new Uint8Array(n), sat = new Float32Array(n);
+    for(let i=0;i<n;i++){ const r=d[i*4], gg=d[i*4+1], b=d[i*4+2]; const mn=Math.min(r,gg,b), mx=Math.max(r,gg,b); g[i]=mn; sat[i]=mx>0?(mx-mn)/mx:0; }
+    const clo = scanMorph(scanMorph(g,w,h,3,true),w,h,3,false);
+    const mask = new Uint8Array(n);
+    for(let i=0;i<n;i++){ const th=clo[i]-g[i]; if(th>55 && (sat[i]>0.45 || g[i]<70)) mask[i]=1; }
+    const dil = scanMorph(mask,w,h,4,true);
+    const seen = new Uint8Array(n); let best=null;
+    for(let i=0;i<n;i++){
+      if(!dil[i] || seen[i]) continue;
+      const st=[i]; seen[i]=1; let cnt=0, x0=w, y0=h, x1=-1, y1=-1;
+      while(st.length){
+        const p=st.pop(), px=p%w, py=(p/w)|0;
+        if(mask[p]){ cnt++; if(px<x0)x0=px; if(px>x1)x1=px; if(py<y0)y0=py; if(py>y1)y1=py; }
+        if(px>0 && dil[p-1] && !seen[p-1]){ seen[p-1]=1; st.push(p-1); }
+        if(px<w-1 && dil[p+1] && !seen[p+1]){ seen[p+1]=1; st.push(p+1); }
+        if(py>0 && dil[p-w] && !seen[p-w]){ seen[p-w]=1; st.push(p-w); }
+        if(py<h-1 && dil[p+w] && !seen[p+w]){ seen[p+w]=1; st.push(p+w); }
+      }
+      if(cnt>=15 && (!best || cnt>best.cnt)) best={cnt,x0,y0,x1,y1};
+    }
+    if(!best) return null;
+    const bw=best.x1-best.x0, bh=best.y1-best.y0, e=0.3;
+    const cl=(v)=>Math.max(0,Math.min(1,v));
+    const r = { x0:cl((best.x0-bw*e)/w), y0:cl((best.y0-bh*e)/h), x1:cl((best.x1+bw*e)/w), y1:cl((best.y1+bh*e)/h) };
+    if(r.x1-r.x0<0.1 || r.y1-r.y0<0.1) return null;
+    return r;
+  }catch(e){ return null; }
+}
 function scanTrim(c) {
   const W=c.width, H=c.height;
   const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data;
@@ -1606,6 +1657,7 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
   const GREY = "#616168";
   const [img, setImg] = useState(null);
   const [rect, setRect] = useState(null);
+  const [autoFrame, setAutoFrame] = useState(false);
   const [step, setStep] = useState("crop");
   const [tab, setTab] = useState("angle");
   const [bg, setBg] = useState("t");
@@ -1629,7 +1681,9 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
       const sc = Math.min(boxW/im.naturalWidth, boxH/im.naturalHeight);
       const dw = im.naturalWidth*sc, dh = im.naturalHeight*sc;
       setImg({ el: im, sc, dw, dh });
-      setRect({ x: dw*0.15, y: dh*0.15, w: dw*0.7, h: dh*0.7 });
+      const det = scanDetect(im);
+      if(det){ setRect({ x: det.x0*dw, y: det.y0*dh, w: (det.x1-det.x0)*dw, h: (det.y1-det.y0)*dh }); setAutoFrame(true); }
+      else setRect({ x: dw*0.15, y: dh*0.15, w: dw*0.7, h: dh*0.7 });
     };
     im.src = src;
   },[src]);
@@ -1797,7 +1851,7 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
       </div>
       {step==="crop" && img && rect && (
         <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center"}}>
-          <div style={{fontSize:12,opacity:.8,marginBottom:8}}>{L.hint}</div>
+          <div style={{fontSize:12,opacity:.8,marginBottom:8}}>{autoFrame ? L.hintAuto : L.hint}</div>
           <div onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{position:"relative",width:img.dw,height:img.dh,touchAction:"none",userSelect:"none"}}>
             <img src={src} draggable={false} style={{width:img.dw,height:img.dh,display:"block",pointerEvents:"none"}}/>
             <div onPointerDown={down("move")} style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,border:"2px solid #fff",borderRadius:4,boxShadow:"0 0 0 999px rgba(0,0,0,.45)",touchAction:"none"}}/>
@@ -3537,7 +3591,7 @@ const searchGeo = async (q) => {
                   </label>
                   {scanSrc && createPortal(
                     <ScanModal src={scanSrc}
-                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),reset:t('scanReset'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow')}}
+                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),reset:t('scanReset'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow'),hintAuto:t('scanHintAuto')}}
                       onCancel={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); }}
                       onRetake={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); scanInputRef.current?.click(); }}
                       onDone={(p)=>{ setCiPhotos(ps=>[...ps,p]); URL.revokeObjectURL(scanSrc); setScanSrc(null); }}/>,
@@ -4159,7 +4213,7 @@ const searchGeo = async (q) => {
             </div>
             {scanSrc && createPortal(
               <ScanModal src={scanSrc}
-                L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),reset:t('scanReset'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow')}}
+                L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),reset:t('scanReset'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow'),hintAuto:t('scanHintAuto')}}
                 onCancel={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); }}
                 onRetake={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); scanInputRef2.current?.click(); }}
                 onDone={(p)=>{ setCiPhotos(ps=>[...ps,p]); URL.revokeObjectURL(scanSrc); setScanSrc(null); }}/>,
