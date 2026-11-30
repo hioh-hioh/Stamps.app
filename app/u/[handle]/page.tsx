@@ -11,11 +11,9 @@ const supabase = createClient(
 
 async function load(handle: string) {
   const h = decodeURIComponent(handle).replace(/^@/, "").toLowerCase();
-  const { data: p } = await supabase
-    .from("profiles")
-    .select("id,name,location,bio,avatar_url,handle")
-    .ilike("handle", h)
-    .maybeSingle();
+  const isId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(h);
+  const base = supabase.from("profiles").select("id,name,location,bio,avatar_url,handle");
+  const { data: p } = await (isId ? base.eq("id", h) : base.ilike("handle", h)).maybeSingle();
   if (!p) return { p: null, posts: [] as any[], folders: [] as any[] };
   const { data: posts } = await supabase
     .from("checkins")
@@ -46,8 +44,9 @@ export async function generateMetadata({ params }: { params: Promise<{ handle: s
   };
 }
 
-export default async function Page({ params }: { params: Promise<{ handle: string }> }) {
+export default async function Page({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ embed?: string }> }) {
   const { handle } = await params;
+  const embed = (await searchParams)?.embed === "1";
   const { p, posts, folders } = await load(handle);
 
   const wrap: React.CSSProperties = { maxWidth: 520, margin: "0 auto", padding: "56px 16px 120px", fontFamily: "-apple-system, 'Hiragino Sans', sans-serif", color: "#1A1A18" };
@@ -62,14 +61,16 @@ export default async function Page({ params }: { params: Promise<{ handle: strin
   }
 
   return (
-    <main style={{ ...wrap, padding: "0 0 120px" }}>
-      <ShareProfile p={p} posts={posts} folders={folders} />
+    <main style={{ ...wrap, width: "100%", boxSizing: "border-box", padding: "0 0 120px" }}>
+      <ShareProfile p={p} posts={posts} folders={folders} embed={embed} />
 
+      {!embed && (
       <div style={{ position: "fixed", left: 0, right: 0, bottom: 0, padding: "12px 16px calc(16px + env(safe-area-inset-bottom))", background: "linear-gradient(rgba(255,255,255,0), #fff 30%)", zIndex: 50 }}>
         <a href="https://apps.apple.com/jp/app/id6811545575" style={{ display: "block", maxWidth: 488, margin: "0 auto", textAlign: "center", padding: 15, borderRadius: 14, background: "#E8452A", color: "#fff", textDecoration: "none", fontWeight: 700, fontSize: 15 }}>
           アプリをダウンロード
         </a>
       </div>
+      )}
     </main>
   );
 }

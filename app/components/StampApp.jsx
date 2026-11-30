@@ -3883,7 +3883,8 @@ const searchGeo = async (q) => {
                   <Ic.Back/>
                 </button>
               </div>
-              <div className="ov-body" style={{paddingTop:8,visibility:viewUser.loading?"hidden":"visible"}}>
+              {viewUser.id && <iframe key={viewUser.id} src={`/u/${viewUser.id}?embed=1`} title="user" style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,width:"100%",height:`calc(100% - ${isNative?100:52}px)`,border:"none",background:"#fff"}}/>} {/* USERPAGE_V1 */}
+              <div className="ov-body" style={{paddingTop:8,display:"none"}}>
                 <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8,marginBottom:20}}>
                   <div style={{width:80,height:80,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"}}>
                     {viewUser.avatar_url ? <img src={viewUser.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={32}/>}

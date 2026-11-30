@@ -80,7 +80,7 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
   );
 }
 
-export default function ShareProfile({ p, posts, folders }: { p: any; posts: any[]; folders: any[] }) {
+export default function ShareProfile({ p, posts, folders, embed = false }: { p: any; posts: any[]; folders: any[]; embed?: boolean }) {
   const [tab, setTab] = useState<"all" | "folders" | "atlas">("all");
   const [folder, setFolder] = useState<any>(null);
   const [openIdx, setOpenIdx] = useState<number | null>(null);
@@ -95,7 +95,7 @@ export default function ShareProfile({ p, posts, folders }: { p: any; posts: any
   );
   return (
     <div>
-      <div style={{ padding: "40px 16px 0" }}>
+      <div style={{ padding: embed ? "8px 16px 0" : "40px 16px 0" }}>
         <div style={{ display: "flex", alignItems: "flex-end", justifyContent: "space-between", gap: 15 }}>
           <div style={{ flex: 1, minWidth: 0, paddingBottom: 4 }}>
             <div style={{ fontSize: 16, fontWeight: 700, color: "#1A1A18" }}>{p.name}</div>
