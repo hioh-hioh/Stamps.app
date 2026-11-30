@@ -64,7 +64,7 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
   }, [pts.length]);
   if (!pts.length) return <div style={{ padding: "40px 24px 120px", textAlign: "center", color: "#9B9B97", fontSize: 13, lineHeight: 1.7 }}>場所つきの写真はまだありません</div>;
   return (
-    <div style={{ padding: "12px 16px 120px" }}>
+    <div style={{ padding: "20px 16px 120px" }}>
       <div ref={boxRef} data-zoom={z.s !== 1 ? "1" : "0"} style={{ position: "relative", width: "100%", aspectRatio: "3 / 4", background: "#fff", border: "1px solid #E3E3E0", borderRadius: 14, overflow: "hidden", touchAction: z.s !== 1 ? "none" : "pan-y", userSelect: "none", WebkitUserSelect: "none" }}>
         <div style={{ position: "absolute", inset: 0, transformOrigin: "0 0", transform: `translate(${z.x}px,${z.y}px) scale(${z.s})` }}>
           <canvas ref={landRef} width={225} height={300} style={{ position: "absolute", left: "-200%", top: "-200%", width: "500%", height: "500%", pointerEvents: "none", opacity: 0.5 }} />
@@ -118,12 +118,12 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
         {tabBtn("all", "All")}{tabBtn("folders", "Folders")}{tabBtn("atlas", "Atlas")}
       </div>
       {tab === "all" && (
-        <div style={{ padding: "12px 16px 120px" }}>
+        <div style={{ padding: "20px 16px 120px" }}>
           <PhotoGrid photos={photoPosts.map(toP)} cols={5} gap={2} radius={0} />
         </div>
       )}
       {tab === "folders" && !folder && (
-        <div style={{ padding: "12px 16px 120px" }}>
+        <div style={{ padding: "20px 16px 120px" }}>
           {folders.length === 0 ? (
             <div style={{ padding: "40px 0", textAlign: "center", color: "#9B9B97", fontSize: 13 }}>フォルダはまだありません</div>
           ) : (
@@ -146,7 +146,7 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
         </div>
       )}
       {tab === "folders" && folder && (
-        <div style={{ padding: "12px 16px 120px" }}>
+        <div style={{ padding: "20px 16px 120px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, marginBottom: 12 }}>
             <button onClick={() => setFolder(null)} aria-label="戻る" style={{ background: "none", border: "none", fontSize: 22, color: "#1A1A18", cursor: "pointer", padding: 0, lineHeight: 1 }}>‹</button>
             <div style={{ fontSize: 16, fontWeight: 700 }}>{folder.title}</div>

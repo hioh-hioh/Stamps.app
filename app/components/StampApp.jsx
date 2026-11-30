@@ -1997,7 +1997,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
   const gb={border:"1.5px solid #9B9B97",borderRadius:999,padding:"7px 14px",fontSize:12,fontWeight:700,color:"#616168",background:"#fff",cursor:"pointer",fontFamily:"inherit"};
   if(pts.length===0) return (<div style={{padding:"40px 24px 120px",textAlign:"center",color:"#9B9B97",fontSize:13,lineHeight:1.7}}>{t('bookEmpty')}</div>);
   return (
-    <div style={{padding:"12px 16px 120px"}}>
+    <div style={{padding:"20px 16px 120px"}}>
       <div ref={boxRef} data-zoom={z.s!==1?"1":"0"} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s!==1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
         <div style={{position:"absolute",inset:0,transformOrigin:"0 0",transform:`translate(${z.x}px,${z.y}px) scale(${z.s})`}}>
           <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.5}}/>
@@ -3575,7 +3575,7 @@ const searchGeo = async (q) => {
               ))}
             </div>
             {mpTab==="all" && (
-              <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,padding:"12px 16px 120px"}}>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,padding:"20px 16px 120px"}}> {/* MARGIN_V1 */}
                 {archives.filter(e=>e.photos&&e.photos.length>0).map(e=>(
                   <div key={e.id} style={{cursor:"pointer",minWidth:0}} onClick={()=>{setSelArc(e);setSelArcFolderName("All");}}>
                     <div style={{width:"100%",aspectRatio:"1 / 1",overflow:"hidden",background:"#fff"}}>
