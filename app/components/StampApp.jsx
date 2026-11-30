@@ -1590,6 +1590,9 @@ const [user, setUser] = useState(null);
   };
   const [pvDrag, setPvDrag] = useState(0);
   const [pvDragging, setPvDragging] = useState(false);
+  const [pvZoom, setPvZoom] = useState({s:1,x:0,y:0}); // PINCH_V1
+  const pvG = useRef({mode:"",lastTap:0,cw:300,ch:300,cx:0,cy:0,d0:1,s0:1,x0:0,y0:0,r0x:0,r0y:0,sx:0,sy:0,ox:0,oy:0,moved:false});
+  useEffect(()=>{ setPvZoom({s:1,x:0,y:0}); },[photoViewer?.imgIdx, photoViewer?.postIdx, !!photoViewer]);
   const closePhotoViewer = () => {
     const el = document.querySelector(".photo-viewer");
     if(el) el.classList.add("closing");
@@ -3644,27 +3647,85 @@ const searchGeo = async (q) => {
           const post = photoViewer.posts[photoViewer.postIdx];
           const imgIdx = photoViewer.imgIdx||0;
           const photoCount = post.photos?.length||0;
+          const tapCheck = (e) => {
+            const g=pvG.current, now=Date.now(), t=e.changedTouches[0];
+            if(now-g.lastTap<280){
+              g.lastTap=0;
+              if(pvZoom.s>1) setPvZoom({s:1,x:0,y:0});
+              else { const rx=t.clientX-g.cx, ry=t.clientY-g.cy; setPvZoom({s:2.5,x:-1.5*rx,y:-1.5*ry}); }
+            } else g.lastTap=now;
+          };
+          const zoomed = pvZoom.s>1;
           return (
             <div className="photo-viewer" onClick={closePhotoViewer}>
               <button className="photo-viewer-close" onClick={closePhotoViewer}>×</button>
               <div className="photo-viewer-img" onClick={e=>e.stopPropagation()}
-                onTouchStart={e=>{e.currentTarget._startX=e.touches[0].clientX;setPvDragging(true);setPvDrag(0);}}
+                onTouchStart={e=>{
+                  const g=pvG.current, el=e.currentTarget, r=el.getBoundingClientRect();
+                  g.cw=r.width; g.ch=r.height; g.cx=r.left+r.width/2; g.cy=r.top+r.height/2;
+                  if(e.touches.length===2){
+                    const a=e.touches[0], b=e.touches[1];
+                    g.mode="pinch"; g.d0=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;
+                    g.s0=pvZoom.s; g.x0=pvZoom.x; g.y0=pvZoom.y;
+                    g.r0x=(a.clientX+b.clientX)/2-g.cx; g.r0y=(a.clientY+b.clientY)/2-g.cy;
+                    setPvDragging(true); setPvDrag(0);
+                    return;
+                  }
+                  const t=e.touches[0];
+                  g.sx=t.clientX; g.sy=t.clientY; g.moved=false;
+                  if(pvZoom.s>1){ g.mode="pan"; g.ox=pvZoom.x; g.oy=pvZoom.y; setPvDragging(true); }
+                  else { g.mode="swipe"; el._startX=t.clientX; setPvDragging(true); setPvDrag(0); }
+                }}
                 onTouchMove={e=>{
-                  let d = e.touches[0].clientX - e.currentTarget._startX;
-                  if((imgIdx===0&&d>0)||(imgIdx===photoCount-1&&d<0)) d = d/3;
-                  setPvDrag(d);
+                  const g=pvG.current;
+                  if(g.mode==="pinch" && e.touches.length>=2){
+                    const a=e.touches[0], b=e.touches[1];
+                    const d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)||1;
+                    const ns=Math.max(1,Math.min(5,g.s0*d/g.d0));
+                    const rx=(a.clientX+b.clientX)/2-g.cx, ry=(a.clientY+b.clientY)/2-g.cy;
+                    let nx=rx-(g.r0x-g.x0)*(ns/g.s0), ny=ry-(g.r0y-g.y0)*(ns/g.s0);
+                    const bx=g.cw*(ns-1)/2, by=g.ch*(ns-1)/2;
+                    nx=Math.max(-bx,Math.min(bx,nx)); ny=Math.max(-by,Math.min(by,ny));
+                    setPvZoom({s:ns,x:nx,y:ny});
+                    return;
+                  }
+                  const t=e.touches[0];
+                  if(Math.abs(t.clientX-g.sx)>6||Math.abs(t.clientY-g.sy)>6) g.moved=true;
+                  if(g.mode==="pan"){
+                    const bx=g.cw*(pvZoom.s-1)/2, by=g.ch*(pvZoom.s-1)/2;
+                    const nx=Math.max(-bx,Math.min(bx,g.ox+t.clientX-g.sx)), ny=Math.max(-by,Math.min(by,g.oy+t.clientY-g.sy));
+                    setPvZoom(z=>({...z,x:nx,y:ny}));
+                    return;
+                  }
+                  if(g.mode==="swipe"){
+                    let d = t.clientX - e.currentTarget._startX;
+                    if((imgIdx===0&&d>0)||(imgIdx===photoCount-1&&d<0)) d = d/3;
+                    setPvDrag(d);
+                  }
                 }}
                 onTouchEnd={e=>{
-                  const diff = e.changedTouches[0].clientX - e.currentTarget._startX;
-                  setPvDragging(false); setPvDrag(0);
-                  if(diff > 50 && imgIdx>0) setPhotoViewer({...photoViewer,imgIdx:imgIdx-1});
-                  if(diff < -50 && imgIdx<photoCount-1) setPhotoViewer({...photoViewer,imgIdx:imgIdx+1});
+                  const g=pvG.current;
+                  if(g.mode==="pinch"){
+                    if(e.touches.length<2){
+                      setPvZoom(z=>z.s<1.05?{s:1,x:0,y:0}:z);
+                      setPvDragging(false); g.mode="";
+                    }
+                    return;
+                  }
+                  if(g.mode==="pan"){ g.mode=""; setPvDragging(false); if(!g.moved) tapCheck(e); return; }
+                  if(g.mode==="swipe"){
+                    const diff = e.changedTouches[0].clientX - e.currentTarget._startX;
+                    g.mode=""; setPvDragging(false); setPvDrag(0);
+                    if(diff > 50 && imgIdx>0){ setPhotoViewer({...photoViewer,imgIdx:imgIdx-1}); return; }
+                    if(diff < -50 && imgIdx<photoCount-1){ setPhotoViewer({...photoViewer,imgIdx:imgIdx+1}); return; }
+                    if(!g.moved) tapCheck(e);
+                  }
                 }}
-                style={{background:photoCount>0?"#000":(post.color||"var(--red-bg)"),display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+                style={{background:photoCount>0?"#000":(post.color||"var(--red-bg)"),display:"flex",alignItems:"center",justifyContent:"center",overflow:zoomed?"visible":"hidden",touchAction:"none",position:"relative",zIndex:zoomed?5:"auto"}}>
                 {photoCount>0
                   ? <div style={{display:"flex",alignItems:"center",width:"100%",transform:`translateX(calc(${-imgIdx*100}% + ${pvDrag}px))`,transition:pvDragging?"none":"transform .3s cubic-bezier(.4,0,.2,1)"}}>
                       {post.photos.map((src,i)=>(
-                        <img key={i} src={src} style={{width:"100%",flexShrink:0,height:"auto",maxHeight:"58vh",objectFit:"contain"}}/>
+                        <img key={i} src={src} draggable={false} style={{width:"100%",flexShrink:0,height:"auto",maxHeight:"58vh",objectFit:"contain",visibility:(zoomed&&i!==imgIdx)?"hidden":"visible",transform:i===imgIdx?`translate(${pvZoom.x}px,${pvZoom.y}px) scale(${pvZoom.s})`:"none",transition:pvDragging?"none":"transform .25s ease",userSelect:"none",WebkitUserSelect:"none"}}/>
                       ))}
                     </div>
                   : <span style={{fontSize:80}}>{post.emoji}</span>}
