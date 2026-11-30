@@ -1226,6 +1226,14 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
   padding:12px 0 4px;letter-spacing:.05em;text-transform:uppercase
 }
 
+.qc-sheet{animation:qcUp .34s cubic-bezier(.2,.8,.2,1)}
+.qc-sheet.closing{animation:qcDown .23s ease-in forwards}
+.qc-back{animation:qcFade .3s ease}
+.qc-back.closing{animation:qcFadeOut .23s ease forwards}
+@keyframes qcUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+@keyframes qcDown{from{transform:translateY(0)}to{transform:translateY(100%)}}
+@keyframes qcFade{from{opacity:0}to{opacity:1}}
+@keyframes qcFadeOut{from{opacity:1}to{opacity:0}}
 /* New checkin search overlay */
 .new-ci-overlay{
   position:absolute;top:0;left:0;right:0;bottom:0;background:var(--white);
@@ -2372,7 +2380,13 @@ const searchGeo = async (q) => {
     }
     setQcSpot(auto); setQcAuto(!!auto); setQcFull(false); setQcDy(0); setQcOpen(true);
   };
-  const closeQuick = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setQcDy(0); setQcFull(false); };
+  const closeQuick = () => {
+    const el=document.querySelector(".qc-sheet"), bk=document.querySelector(".qc-back");
+    if(!el){ closeQuickNow(); return; }
+    el.classList.add("closing"); if(bk) bk.classList.add("closing");
+    setTimeout(closeQuickNow,230);
+  };
+  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setQcDy(0); setQcFull(false); };
   const openPlacePicker = (target) => { setPickFor(target); setSpotSearch(""); setGeoResults([]); setNewCiOpen(true); };
   const assignPlace = async (id, spot) => {
     const patch = { spot_name: spot.name, spot_id: String(spot.id||""), category: spot.category||"", area: spot.area||"", lat: spot.lat ?? null, lng: spot.lng ?? null };
@@ -4138,13 +4152,13 @@ const searchGeo = async (q) => {
 
         {/* ════ NEW CHECKIN OVERLAY ════ */}
         {qcOpen && !newCiOpen && (
-          <div style={{position:"absolute",inset:0,zIndex:300}}> {/* QUICK_V1 */}
-            <div onClick={closeQuick} style={{position:"absolute",inset:0,background:"rgba(0,0,0,.25)"}}/>
-            <div style={{position:"absolute",left:0,right:0,bottom:0,maxHeight:qcFull?"92%":"66%",display:"flex",flexDirection:"column",background:"#fff",borderRadius:"22px 22px 0 0",boxShadow:"0 -6px 24px rgba(0,0,0,.18)",transform:`translateY(${Math.max(0,qcDy)}px)`,transition:qcDragging?"none":"transform .25s ease, max-height .25s ease"}}>
+          <div style={{position:"fixed",inset:0,zIndex:1200}}> {/* QUICK_V1 QUICKFIX_V1 */}
+            <div className="qc-back" onClick={closeQuick} style={{position:"absolute",inset:0,background:"rgba(0,0,0,.25)"}}/>
+            <div className="qc-sheet" style={{position:"absolute",left:0,right:0,bottom:0,maxHeight:qcFull?"92%":"66%",display:"flex",flexDirection:"column",background:"#fff",borderRadius:"22px 22px 0 0",boxShadow:"0 -6px 24px rgba(0,0,0,.18)",transform:`translateY(${Math.max(0,qcDy)}px)`,transition:qcDragging?"none":"transform .25s ease, max-height .25s ease"}}>
               <div onPointerDown={qcDown} onPointerMove={qcMove} onPointerUp={qcUp} onPointerCancel={qcUp} style={{padding:"10px 0 12px",touchAction:"none",cursor:"grab",flexShrink:0}}>
                 <div style={{width:40,height:5,borderRadius:3,background:"#D8D8D5",margin:"0 auto"}}/>
               </div>
-              <div style={{flex:1,overflowY:"auto",padding:"0 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
+              <div style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"0 16px calc(env(safe-area-inset-bottom) + 24px)"}}>
                 {/* 場所 */}
                 {qcSpot ? (
                   <>
