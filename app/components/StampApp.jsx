@@ -223,6 +223,17 @@ const T = {
   scanBgC:              { ja:"クリーム", en:"Cream", zh:"米色" },
   scanBgG:              { ja:"グレー", en:"Gray", zh:"灰" },
   scanBgB:              { ja:"黒", en:"Black", zh:"黑" },
+  scanTabAngle:         { ja:"角度", en:"Angle", zh:"角度" },
+  scanTabPersp:         { ja:"奥行き", en:"Depth", zh:"透视" },
+  scanTabErase:         { ja:"消しゴム", en:"Eraser", zh:"橡皮" },
+  scanTabBg:            { ja:"背景", en:"Background", zh:"背景" },
+  scanVert:             { ja:"上下", en:"Vertical", zh:"上下" },
+  scanHorz:             { ja:"左右", en:"Horizontal", zh:"左右" },
+  scanToolErase:        { ja:"消す", en:"Erase", zh:"擦除" },
+  scanToolRestore:      { ja:"戻す", en:"Restore", zh:"恢复" },
+  scanUndo:             { ja:"元に戻す", en:"Undo", zh:"撤销" },
+  scanBrush:            { ja:"太さ", en:"Size", zh:"粗细" },
+  scanHintGeo:          { ja:"※消しゴムは最後に。角度・奥行きを変えると消した跡はリセットされます", en:"Use the eraser last; changing angle/depth resets erasing", zh:"请最后使用橡皮；调整角度/透视会重置擦除" },
   scanBgX:              { ja:"自由", en:"Custom", zh:"自选" },
   feedEmpty:            { ja:"まだ投稿がありません", en:"No posts yet", zh:"暂无帖子" },
   cropTitle:            { ja:"アイコンの位置を調整", en:"Adjust photo", zh:"调整头像" },
@@ -1494,15 +1505,67 @@ function AvatarCropper({ src, onCancel, onDone, labels }) {
   return createPortal(node, document.body);
 }
 
-// SCAN_V1: スタンプのスキャン(紙の色を透明にしてインクだけ残す)
+// SCAN_V2: スキャン(切り抜き + 角度/奥行き/消しゴム/背景)
+function scanWarp(bw, bh, src, ang, px, py, maxDim) {
+  const th = ang*Math.PI/180, c = Math.cos(th), s = Math.sin(th);
+  const Wo = (Math.abs(bw*c)+Math.abs(bh*s))*1.15, Ho = (Math.abs(bw*s)+Math.abs(bh*c))*1.15;
+  const k = Math.min(1, maxDim/Math.max(Wo,Ho));
+  const W = Math.max(1,Math.round(Wo*k)), H = Math.max(1,Math.round(Ho*k));
+  const out = document.createElement("canvas"); out.width=W; out.height=H;
+  const octx = out.getContext("2d"); const od = octx.createImageData(W,H); const o = od.data;
+  const ax = px/100*0.6, ay = py/100*0.6, half = Math.max(W,H)/2;
+  for(let j=0;j<H;j++){
+    const dy = j+0.5-H/2;
+    for(let i=0;i<W;i++){
+      const dx = i+0.5-W/2;
+      let w = 1+ax*dx/half+ay*dy/half; if(w<0.3) w=0.3;
+      const qx = dx/w/k, qy = dy/w/k;
+      const bx = qx*c+qy*s+bw/2-0.5, by = -qx*s+qy*c+bh/2-0.5;
+      if(bx<0||by<0||bx>=bw-1||by>=bh-1) continue;
+      const x0=bx|0, y0=by|0, fx=bx-x0, fy=by-y0;
+      const i00=(y0*bw+x0)*4, i10=i00+4, i01=i00+bw*4, i11=i01+4;
+      const w00=(1-fx)*(1-fy), w10=fx*(1-fy), w01=(1-fx)*fy, w11=fx*fy;
+      const a00=src[i00+3]*w00, a10=src[i10+3]*w10, a01=src[i01+3]*w01, a11=src[i11+3]*w11;
+      const A=a00+a10+a01+a11; if(A<=0.5) continue;
+      const oi=(j*W+i)*4;
+      o[oi]=(src[i00]*a00+src[i10]*a10+src[i01]*a01+src[i11]*a11)/A;
+      o[oi+1]=(src[i00+1]*a00+src[i10+1]*a10+src[i01+1]*a01+src[i11+1]*a11)/A;
+      o[oi+2]=(src[i00+2]*a00+src[i10+2]*a10+src[i01+2]*a01+src[i11+2]*a11)/A;
+      o[oi+3]=A;
+    }
+  }
+  octx.putImageData(od,0,0);
+  return out;
+}
+function scanTrim(c) {
+  const W=c.width, H=c.height;
+  const d=c.getContext("2d",{willReadFrequently:true}).getImageData(0,0,W,H).data;
+  let minX=W,minY=H,maxX=-1,maxY=-1;
+  for(let y=0;y<H;y++) for(let x=0;x<W;x++){ if(d[(y*W+x)*4+3]>40){ if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; } }
+  if(maxX<0) return c;
+  const pad=Math.round(Math.max(maxX-minX,maxY-minY)*0.06);
+  const x0=Math.max(0,minX-pad), y0=Math.max(0,minY-pad), x1=Math.min(W,maxX+pad+1), y1=Math.min(H,maxY+pad+1);
+  const o=document.createElement("canvas"); o.width=x1-x0; o.height=y1-y0;
+  o.getContext("2d").drawImage(c,x0,y0,x1-x0,y1-y0,0,0,x1-x0,y1-y0);
+  return o;
+}
 function ScanModal({ src, onCancel, onRetake, onDone, L }) {
+  const GREY = "#616168";
   const [img, setImg] = useState(null);
   const [rect, setRect] = useState(null);
   const [step, setStep] = useState("crop");
+  const [tab, setTab] = useState("angle");
   const [bg, setBg] = useState("t");
-  const [custom, setCustom] = useState("#F4C7C3");
-  const cutRef = useRef(null);
+  const [saved, setSaved] = useState(()=>{ try{ return (JSON.parse(localStorage.getItem("stamps_scan_colors")||"[]")||[]).slice(0,2); }catch(e){ return []; } });
+  const [ang, setAng] = useState(0);
+  const [px, setPx] = useState(0);
+  const [py, setPy] = useState(0);
+  const [brush, setBrush] = useState(36);
+  const [tool, setTool] = useState("erase");
+  const [ver, setVer] = useState(0);
   const [cutVer, setCutVer] = useState(0);
+  const [undoN, setUndoN] = useState(0);
+  const baseRef = useRef(null), geoRef = useRef(null), editRef = useRef(null), undoRef = useRef([]), dispRef = useRef(null), lastPt = useRef(null);
   const drag = useRef(null);
   const boxW = Math.min(typeof window!=="undefined"?window.innerWidth:400, 520) - 32;
   const boxH = Math.round((typeof window!=="undefined"?window.innerHeight:700) * 0.55);
@@ -1548,50 +1611,98 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
     const c = document.createElement("canvas"); c.width=W; c.height=H;
     const cx = c.getContext("2d", { willReadFrequently:true });
     cx.drawImage(img.el, sx, sy, sw, sh, 0, 0, W, H);
-    const id = cx.getImageData(0,0,W,H); const px = id.data;
-    // 紙の色 = 明るい上位15%の平均
+    const id = cx.getImageData(0,0,W,H); const px_ = id.data;
     const hist = new Array(256).fill(0); const n = W*H;
-    for(let i=0;i<n;i++){ const l=(px[i*4]*299+px[i*4+1]*587+px[i*4+2]*114)/1000|0; hist[l]++; }
+    for(let i=0;i<n;i++){ const l=(px_[i*4]*299+px_[i*4+1]*587+px_[i*4+2]*114)/1000|0; hist[l]++; }
     let acc=0, th=255; for(let v=255;v>=0;v--){ acc+=hist[v]; if(acc>=n*0.15){ th=v; break; } }
     let pr=0,pg=0,pb=0,pc=0;
-    for(let i=0;i<n;i++){ const l=(px[i*4]*299+px[i*4+1]*587+px[i*4+2]*114)/1000|0; if(l>=th){ pr+=px[i*4]; pg+=px[i*4+1]; pb+=px[i*4+2]; pc++; } }
+    for(let i=0;i<n;i++){ const l=(px_[i*4]*299+px_[i*4+1]*587+px_[i*4+2]*114)/1000|0; if(l>=th){ pr+=px_[i*4]; pg+=px_[i*4+1]; pb+=px_[i*4+2]; pc++; } }
     pr=Math.max(1,pr/pc); pg=Math.max(1,pg/pc); pb=Math.max(1,pb/pc);
-    let minX=W,minY=H,maxX=-1,maxY=-1;
     for(let i=0;i<n;i++){
-      const rr=Math.min(1,px[i*4]/pr), gg=Math.min(1,px[i*4+1]/pg), bb=Math.min(1,px[i*4+2]/pb);
+      const rr=Math.min(1,px_[i*4]/pr), gg=Math.min(1,px_[i*4+1]/pg), bb=Math.min(1,px_[i*4+2]/pb);
       const mn=Math.min(rr,gg,bb); const a0=1-mn;
       let a=(a0-0.08)/0.5; a=a<0?0:a>1?1:a;
       if(a>0 && a0>0.001){
         const den=1-mn;
-        px[i*4]=Math.max(0,Math.min(255,(rr-mn)/den*255));
-        px[i*4+1]=Math.max(0,Math.min(255,(gg-mn)/den*255));
-        px[i*4+2]=Math.max(0,Math.min(255,(bb-mn)/den*255));
-      } else { px[i*4]=px[i*4+1]=px[i*4+2]=0; }
-      px[i*4+3]=Math.round(a*255);
-      if(a>0.15){ const X=i%W, Y=(i/W)|0; if(X<minX)minX=X; if(X>maxX)maxX=X; if(Y<minY)minY=Y; if(Y>maxY)maxY=Y; }
+        px_[i*4]=Math.max(0,Math.min(255,(rr-mn)/den*255));
+        px_[i*4+1]=Math.max(0,Math.min(255,(gg-mn)/den*255));
+        px_[i*4+2]=Math.max(0,Math.min(255,(bb-mn)/den*255));
+      } else { px_[i*4]=px_[i*4+1]=px_[i*4+2]=0; }
+      px_[i*4+3]=Math.round(a*255);
     }
     cx.putImageData(id,0,0);
-    let out=c;
-    if(maxX>=0){
-      const pad=Math.round(Math.max(maxX-minX,maxY-minY)*0.06);
-      const x0=Math.max(0,minX-pad), y0=Math.max(0,minY-pad), x1=Math.min(W,maxX+pad+1), y1=Math.min(H,maxY+pad+1);
-      out=document.createElement("canvas"); out.width=x1-x0; out.height=y1-y0;
-      out.getContext("2d").drawImage(c,x0,y0,x1-x0,y1-y0,0,0,x1-x0,y1-y0);
-    }
-    cutRef.current=out; setCutVer(v=>v+1); setStep("result");
+    const t = scanTrim(c);
+    baseRef.current = { canvas:t, data:t.getContext("2d",{willReadFrequently:true}).getImageData(0,0,t.width,t.height).data };
+    setAng(0); setPx(0); setPy(0); setTab("angle"); setBg("t");
+    setCutVer(v=>v+1); setStep("edit");
   };
-  const compose = ()=>{
-    const src0=cutRef.current; if(!src0) return null;
-    const c=document.createElement("canvas"); c.width=src0.width; c.height=src0.height;
-    const cx=c.getContext("2d");
-    if(bg!=="t"){ cx.fillStyle=bg; cx.fillRect(0,0,c.width,c.height); }
-    cx.drawImage(src0,0,0);
-    return c;
+
+  // 幾何補正(角度・奥行き)
+  useEffect(()=>{
+    if(step!=="edit" || !baseRef.current) return;
+    const b = baseRef.current;
+    const raf = requestAnimationFrame(()=>{
+      let g;
+      if(ang===0 && px===0 && py===0){ g=document.createElement("canvas"); g.width=b.canvas.width; g.height=b.canvas.height; g.getContext("2d").drawImage(b.canvas,0,0); }
+      else g = scanWarp(b.canvas.width,b.canvas.height,b.data,ang,px,py,800);
+      geoRef.current = g;
+      const e = document.createElement("canvas"); e.width=g.width; e.height=g.height; e.getContext("2d").drawImage(g,0,0);
+      editRef.current = e; undoRef.current = []; setUndoN(0); setVer(v=>v+1);
+    });
+    return ()=>cancelAnimationFrame(raf);
+  },[step,ang,px,py,cutVer]);
+
+  const redraw = ()=>{
+    const cv = dispRef.current, e = editRef.current; if(!cv || !e) return;
+    if(cv.width!==e.width || cv.height!==e.height){ cv.width=e.width; cv.height=e.height; }
+    const cx = cv.getContext("2d"); cx.clearRect(0,0,cv.width,cv.height);
+    if(bg!=="t"){ cx.fillStyle=bg; cx.fillRect(0,0,cv.width,cv.height); }
+    cx.drawImage(e,0,0);
   };
-  const [prev, setPrev] = useState("");
-  useEffect(()=>{ if(step==="result"){ const c=compose(); if(c) setPrev(c.toDataURL("image/png")); } },[step,bg,cutVer]);
+  useEffect(()=>{ if(step==="edit") redraw(); },[ver,bg,tab,step]);
+
+  // 消しゴム
+  const pt = (e)=>{
+    const cv=dispRef.current, r=cv.getBoundingClientRect();
+    const sc=Math.min(r.width/cv.width, r.height/cv.height);
+    const ox=(r.width-cv.width*sc)/2, oy=(r.height-cv.height*sc)/2;
+    return { x:(e.clientX-r.left-ox)/sc, y:(e.clientY-r.top-oy)/sc, sc };
+  };
+  const dab = (x,y,rad)=>{
+    const e=editRef.current, cx=e.getContext("2d");
+    cx.save(); cx.beginPath(); cx.arc(x,y,rad,0,Math.PI*2);
+    if(tool==="erase"){ cx.globalCompositeOperation="destination-out"; cx.fill(); }
+    else { cx.clip(); cx.clearRect(0,0,e.width,e.height); cx.drawImage(geoRef.current,0,0); }
+    cx.restore();
+  };
+  const eDown = (e)=>{
+    if(tab!=="erase" || !editRef.current) return;
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    const c0=document.createElement("canvas"); c0.width=editRef.current.width; c0.height=editRef.current.height; c0.getContext("2d").drawImage(editRef.current,0,0);
+    undoRef.current.push(c0); if(undoRef.current.length>8) undoRef.current.shift(); setUndoN(undoRef.current.length);
+    const p=pt(e); lastPt.current=p; dab(p.x,p.y,(brush/2)/p.sc); redraw();
+  };
+  const eMove = (e)=>{
+    if(tab!=="erase" || !lastPt.current) return;
+    const p=pt(e), l=lastPt.current, rad=(brush/2)/p.sc;
+    const dist=Math.hypot(p.x-l.x,p.y-l.y), step_=Math.max(1,rad/3), n=Math.ceil(dist/step_);
+    for(let i=1;i<=n;i++) dab(l.x+(p.x-l.x)*i/n, l.y+(p.y-l.y)*i/n, rad);
+    lastPt.current=p; redraw();
+  };
+  const eUp = ()=>{ lastPt.current=null; };
+  const undo = ()=>{ const u=undoRef.current.pop(); if(!u) return; editRef.current=u; setUndoN(undoRef.current.length); redraw(); };
+
   const use = ()=>{
-    const c=compose(); if(!c) return;
+    if(!editRef.current) return;
+    const c0 = scanTrim(editRef.current);
+    const c = document.createElement("canvas"); c.width=c0.width; c.height=c0.height;
+    const cx = c.getContext("2d");
+    if(bg!=="t"){ cx.fillStyle=bg; cx.fillRect(0,0,c.width,c.height); }
+    cx.drawImage(c0,0,0);
+    const isPreset = ["#ffffff","#f2eee4","#e4e4e1","#1a1a18"].includes(bg.toLowerCase());
+    if(bg!=="t" && !isPreset){
+      try{ const nl=[bg, ...saved.filter(x=>x.toLowerCase()!==bg.toLowerCase())].slice(0,2); localStorage.setItem("stamps_scan_colors", JSON.stringify(nl)); }catch(e){}
+    }
     const png = bg==="t";
     c.toBlob(blob=>{
       if(!blob) return;
@@ -1599,9 +1710,12 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
       onDone({ url: c.toDataURL(png?"image/png":"image/jpeg",0.88), file: f });
     }, png?"image/png":"image/jpeg", 0.88);
   };
-  const SW = [["t",L.bgT],["#ffffff",L.bgW],["#F2EEE4",L.bgC],["#E4E4E1",L.bgG],["#1A1A18",L.bgB]];
+
   const chk = "repeating-conic-gradient(#e4e4e1 0 25%,#fff 0 50%) 0 0/16px 16px";
-  const isCustom = bg!=="t" && !SW.some(([k])=>k===bg);
+  const chkS = "repeating-conic-gradient(#e4e4e1 0 25%,#fff 0 50%) 0 0/10px 10px";
+  const PRESETS = [["t",L.bgT],["#ffffff",L.bgW],["#F2EEE4",L.bgC],["#E4E4E1",L.bgG],["#1A1A18",L.bgB]];
+  const allKeys = [...PRESETS.map(p=>p[0]), ...saved];
+  const isCustom = bg!=="t" && !allKeys.some(k=>k.toLowerCase()===bg.toLowerCase());
   const handle = (m, style) => (
     <div key={m} onPointerDown={down(m)} style={{position:"absolute",width:44,height:44,touchAction:"none",...style}}>
       <div style={{position:"absolute",width:22,height:22,borderColor:"#fff",borderStyle:"solid",borderWidth:0,
@@ -1609,6 +1723,19 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
         ...(m.includes("l")?{left:22,borderLeftWidth:4}:{right:22,borderRightWidth:4})}}/>
     </div>
   );
+  const dot = (k,name,key)=>{ const on=bg.toLowerCase()===k.toLowerCase(); return (
+    <button key={key||k} onClick={()=>setBg(k)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"center",fontFamily:"inherit",fontSize:10,color:on?GREY:"#9B9B97",fontWeight:on?700:400}}>
+      <i style={{display:"block",width:28,height:28,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 3px",border:on?`2px solid ${GREY}`:"1px solid #D8D8D5",background:k==="t"?chkS:k}}/>{name||" "}
+    </button>); };
+  const slider = (label,val,set,min,max,step_,unit)=>(
+    <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
+      <span style={{width:44,fontSize:12,color:"#1A1A18"}}>{label}</span>
+      <input type="range" min={min} max={max} step={step_} value={val} onChange={e=>set(parseFloat(e.target.value))} style={{flex:1,accentColor:GREY}}/>
+      <span style={{width:40,textAlign:"right",fontSize:12,color:"#6B6B67"}}>{unit!==undefined?`${val>0?"+":""}${val}${unit}`:""}</span>
+    </div>
+  );
+  const pill = (on)=>({padding:"5px 11px",borderRadius:999,fontSize:11,border:"none",background:on?GREY:"#EBEBEB",color:on?"#fff":"#6B6B67",fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
+  const tbtn = (on,dis)=>({padding:"7px 13px",borderRadius:10,fontSize:12,background:"#fff",border:`1px solid ${on?GREY:"#D8D8D5"}`,color:dis?"#C8C8C5":(on?GREY:"#1A1A18"),fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
   return (
     <div style={{position:"fixed",inset:0,zIndex:1300,background:step==="crop"?"#111":"#fff",display:"flex",flexDirection:"column",color:step==="crop"?"#fff":"#1A1A18",fontFamily:"inherit"}}>
       <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"calc(env(safe-area-inset-top) + 14px) 16px 12px"}}>
@@ -1628,29 +1755,44 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
             {handle("br", {left:rect.x+rect.w-22,top:rect.y+rect.h-22})}
           </div>
           <div style={{marginTop:"auto",width:"100%",boxSizing:"border-box",padding:"14px 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
-            <button onClick={cutOut} style={{width:"100%",padding:13,background:"#E8452A",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{L.next}</button>
+            <button onClick={cutOut} style={{width:"100%",padding:13,background:GREY,color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{L.next}</button>
           </div>
         </div>
       )}
-      {step==="result" && (
+      {step==="edit" && (
         <div style={{flex:1,display:"flex",flexDirection:"column",minHeight:0}}>
-          <div style={{margin:"0 20px",flex:1,minHeight:0,borderRadius:16,border:"1px solid #EBEBEB",background:bg==="t"?chk:bg,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
-            {prev && <img src={prev} style={{maxWidth:"92%",maxHeight:"92%",objectFit:"contain"}}/>}
+          <div style={{margin:"0 20px",flex:1,minHeight:0,borderRadius:16,border:"1px solid #EBEBEB",background:bg==="t"?chk:"#F7F7F5",overflow:"hidden",position:"relative"}}>
+            <canvas ref={dispRef} onPointerDown={eDown} onPointerMove={eMove} onPointerUp={eUp} onPointerCancel={eUp}
+              style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"contain",touchAction:tab==="erase"?"none":"auto"}}/>
           </div>
-          <div style={{textAlign:"center",fontSize:12,color:"#9B9B97",margin:"10px 0 8px"}}>{L.note}</div>
-          <div style={{display:"flex",justifyContent:"center",gap:12,padding:"0 12px",flexWrap:"wrap"}}>
-            {SW.map(([k,name])=>{ const on=bg===k; return (
-              <button key={k} onClick={()=>setBg(k)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"center",fontFamily:"inherit",fontSize:11,color:on?"#E8452A":"#6B6B67",fontWeight:on?700:400}}>
-                <i style={{display:"block",width:40,height:40,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 4px",border:on?"3px solid #E8452A":"1px solid #D8D8D5",background:k==="t"?chk:k}}/>{name}
-              </button>); })}
-            <label style={{position:"relative",cursor:"pointer",textAlign:"center",fontSize:11,color:isCustom?"#E8452A":"#6B6B67",fontWeight:isCustom?700:400}}>
-              <i style={{display:"flex",alignItems:"center",justifyContent:"center",width:40,height:40,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 4px",fontStyle:"normal",fontSize:20,color:"#9B9B97",
-                border:isCustom?"3px solid #E8452A":"1px dashed #9B9B97",background:isCustom?bg:"#fff"}}>{isCustom?"":"+"}</i>{L.bgX}
-              <input type="color" value={isCustom?bg:custom} onChange={e=>{ setCustom(e.target.value); setBg(e.target.value); }} style={{position:"absolute",left:0,top:0,width:40,height:40,opacity:0,cursor:"pointer"}}/>
-            </label>
+          <div style={{display:"flex",justifyContent:"center",gap:6,margin:"12px 0 10px"}}>
+            {[["angle",L.tAngle],["persp",L.tPersp],["erase",L.tErase],["bg",L.tBg]].map(([k,n])=>(
+              <button key={k} onClick={()=>setTab(k)} style={pill(tab===k)}>{n}</button>))}
           </div>
-          <div style={{padding:"16px 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
-            <button onClick={use} style={{width:"100%",padding:13,background:"#E8452A",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginBottom:8}}>{L.use}</button>
+          <div style={{minHeight:88,padding:"0 24px",boxSizing:"border-box"}}>
+            {tab==="angle" && (<>{slider(L.tAngle,ang,setAng,-45,45,0.5,"°")}<div style={{fontSize:11,color:"#9B9B97",textAlign:"center",marginTop:8}}>{L.hintGeo}</div></>)}
+            {tab==="persp" && (<>{slider(L.vert,py,setPy,-50,50,1,"")}{slider(L.horz,px,setPx,-50,50,1,"")}<div style={{fontSize:11,color:"#9B9B97",textAlign:"center"}}>{L.hintGeo}</div></>)}
+            {tab==="erase" && (<>
+              <div style={{display:"flex",gap:8,justifyContent:"center",marginBottom:10}}>
+                <button onClick={()=>setTool("erase")} style={tbtn(tool==="erase")}>{L.toolErase}</button>
+                <button onClick={()=>setTool("restore")} style={tbtn(tool==="restore")}>{L.toolRestore}</button>
+                <button onClick={undo} disabled={undoN===0} style={tbtn(false,undoN===0)}>↶ {L.undo}</button>
+              </div>
+              {slider(L.brush,brush,setBrush,12,90,1)}
+            </>)}
+            {tab==="bg" && (
+              <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap",marginTop:4}}>
+                {PRESETS.map(([k,n])=>dot(k,n))}
+                {saved.map((k,i)=>dot(k,"",`s${i}`))}
+                <label style={{position:"relative",cursor:"pointer",textAlign:"center",fontSize:10,color:isCustom?GREY:"#9B9B97",fontWeight:isCustom?700:400}}>
+                  <i style={{display:"flex",alignItems:"center",justifyContent:"center",width:28,height:28,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 3px",fontStyle:"normal",fontSize:16,color:"#9B9B97",
+                    border:isCustom?`2px solid ${GREY}`:"1px dashed #9B9B97",background:isCustom?bg:"#fff"}}>{isCustom?"":"+"}</i>{L.bgX}
+                  <input type="color" value={isCustom?bg:"#F4C7C3"} onChange={e=>setBg(e.target.value)} style={{position:"absolute",left:0,top:0,width:28,height:28,opacity:0,cursor:"pointer"}}/>
+                </label>
+              </div>)}
+          </div>
+          <div style={{padding:"10px 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
+            <button onClick={use} style={{width:"100%",padding:13,background:GREY,color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginBottom:8}}>{L.use}</button>
             <button onClick={onRetake} style={{width:"100%",padding:13,background:"#fff",color:"#1A1A18",border:"1px solid #D8D8D5",borderRadius:14,fontSize:14,cursor:"pointer",fontFamily:"inherit"}}>{L.retake}</button>
           </div>
         </div>
@@ -3207,14 +3349,14 @@ const searchGeo = async (q) => {
                         setCiPhotos(ps=>[...ps,resized]);
                       }}/>
                   </label>
-                  <label className="mbtn" style={{cursor:"pointer",width:"auto",padding:"0 14px",gap:6,display:"flex",alignItems:"center",color:"var(--red)",border:"1.5px solid var(--red)",background:"#fff",fontSize:13,fontWeight:700}}>
+                  <label className="mbtn" style={{cursor:"pointer",width:"auto",padding:"0 14px",gap:6,display:"flex",alignItems:"center",color:"#616168",border:"1.5px solid #616168",background:"#fff",fontSize:13,fontWeight:700}}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>{t('scanBtn')}
                     <input ref={scanInputRef} type="file" accept="image/*" style={{display:"none"}}
                       onChange={e=>{ const f=e.target.files[0]; e.target.value=""; if(f) setScanSrc(URL.createObjectURL(f)); }}/>
                   </label>
                   {scanSrc && createPortal(
                     <ScanModal src={scanSrc}
-                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX')}}
+                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),brush:t('scanBrush'),hintGeo:t('scanHintGeo')}}
                       onCancel={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); }}
                       onRetake={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); scanInputRef.current?.click(); }}
                       onDone={(p)=>{ setCiPhotos(ps=>[...ps,p]); URL.revokeObjectURL(scanSrc); setScanSrc(null); }}/>,
