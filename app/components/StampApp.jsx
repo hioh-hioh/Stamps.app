@@ -233,7 +233,8 @@ const T = {
   scanToolRestore:      { ja:"消した所を復元", en:"Restore", zh:"恢复" },
   scanTabShadow:        { ja:"影を消す", en:"Shadow", zh:"去阴影" },
   scanHintShadow:       { ja:"大きくすると薄い影も消えます（薄いインクも消えやすくなります）", en:"Higher removes fainter shadows (and faint ink)", zh:"数值越大越能去除浅阴影（浅墨迹也易消失）" },
-  scanUndo:             { ja:"1つ前の操作を取り消す", en:"Undo last action", zh:"撤销上一步" },
+  scanUndo:             { ja:"1つ戻る", en:"Undo", zh:"撤销" },
+  scanReset:            { ja:"リセット", en:"Reset", zh:"重置" },
   scanBrush:            { ja:"太さ", en:"Size", zh:"粗细" },
   scanHintGeo:          { ja:"※消しゴムは最後に。角度・奥行きを変えると消した跡はリセットされます", en:"Use the eraser last; changing angle/depth resets erasing", zh:"请最后使用橡皮；调整角度/透视会重置擦除" },
   scanBgX:              { ja:"自由", en:"Custom", zh:"自选" },
@@ -1725,6 +1726,13 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
     lastPt.current=p; redraw();
   };
   const eUp = ()=>{ lastPt.current=null; };
+  const resetErase = ()=>{ // SCAN_V4
+    if(!editRef.current || !geoRef.current) return;
+    const c0=document.createElement("canvas"); c0.width=editRef.current.width; c0.height=editRef.current.height; c0.getContext("2d").drawImage(editRef.current,0,0);
+    undoRef.current.push(c0); if(undoRef.current.length>8) undoRef.current.shift(); setUndoN(undoRef.current.length);
+    const e=document.createElement("canvas"); e.width=geoRef.current.width; e.height=geoRef.current.height; e.getContext("2d").drawImage(geoRef.current,0,0);
+    editRef.current=e; redraw();
+  };
   const undo = ()=>{ const u=undoRef.current.pop(); if(!u) return; editRef.current=u; setUndoN(undoRef.current.length); redraw(); };
 
   const use = ()=>{
@@ -1814,7 +1822,10 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
                   <button key={k} onClick={()=>setTool(k)} style={{flex:1,padding:"8px 0",border:"none",borderRadius:10,fontSize:14,fontFamily:"inherit",cursor:"pointer",background:tool===k?GREY:"transparent",color:tool===k?"#fff":"#6B6B67",fontWeight:tool===k?700:400}}>{n}</button>))}
               </div>
               {slider(L.brush,brush,setBrush,12,90,1)}
-              <button onClick={undo} disabled={undoN===0} style={{width:"100%",padding:"9px 0",background:"#fff",border:"1px solid #D8D8D5",borderRadius:12,fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":"#1A1A18"}}>↶ {L.undo}</button>
+              <div style={{display:"flex",gap:8}}>
+                <button onClick={undo} disabled={undoN===0} style={{flex:1,padding:"9px 0",background:"#fff",border:"1px solid #D8D8D5",borderRadius:12,fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":"#1A1A18"}}>↶ {L.undo}</button>
+                <button onClick={resetErase} disabled={undoN===0} style={{flex:1,padding:"9px 0",background:"#fff",border:"1px solid #D8D8D5",borderRadius:12,fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":"#1A1A18"}}>{L.reset}</button>
+              </div>
             </>)}
             {tab==="bg" && (
               <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap",marginTop:4}}>
@@ -3392,7 +3403,7 @@ const searchGeo = async (q) => {
                   </label>
                   {scanSrc && createPortal(
                     <ScanModal src={scanSrc}
-                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow')}}
+                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX'),tAngle:t('scanTabAngle'),tPersp:t('scanTabPersp'),tErase:t('scanTabErase'),tBg:t('scanTabBg'),vert:t('scanVert'),horz:t('scanHorz'),toolErase:t('scanToolErase'),toolRestore:t('scanToolRestore'),undo:t('scanUndo'),reset:t('scanReset'),brush:t('scanBrush'),hintGeo:t('scanHintGeo'),tShadow:t('scanTabShadow'),hintShadow:t('scanHintShadow')}}
                       onCancel={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); }}
                       onRetake={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); scanInputRef.current?.click(); }}
                       onDone={(p)=>{ setCiPhotos(ps=>[...ps,p]); URL.revokeObjectURL(scanSrc); setScanSrc(null); }}/>,
