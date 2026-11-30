@@ -1054,7 +1054,7 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .arc-overlay.open{display:block}
 /* ARCCARD_V1 */
 .arc-overlay{background:#EBEBEB}
-/* ARCCARD_V2 */ /* ARCCARD_V3 */
+/* ARCCARD_V2 */ /* ARCCARD_V4 */ /* ARCCARD_V3 */
 .arc-overlay.open{display:flex;flex-direction:column;padding-bottom:110px;box-sizing:border-box}
 .arc-overlay .arc-hd{flex:none}
 .arc-overlay .arc-hd{background:#EBEBEB;border-bottom:none}
@@ -4159,7 +4159,7 @@ const searchGeo = async (q) => {
             </div>
             <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflow:"hidden",position:"relative",flex:"none"}}>
             {selArc.photos && selArc.photos.length > 0 ? (
-              <div data-noswipe={selArc.photos.length>1?"1":undefined} style={{marginTop:16,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
+              <div data-noswipe={selArc.photos.length>1?"1":undefined} style={{marginTop:36,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
                 {selArc.photos.map((url,i)=>(
                   <img key={i} src={url} style={{maxWidth:"calc(85vw - 32px)",flexShrink:0,height:340,objectFit:"contain",display:"block",borderRadius:12,overflow:"hidden"}}/>
                 ))}
