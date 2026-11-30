@@ -209,6 +209,21 @@ const T = {
   feedAll:              { ja:"みんな", en:"Everyone", zh:"大家" },
   feedMine:             { ja:"自分", en:"Mine", zh:"我的" },
   feedMore:             { ja:"もっと見る", en:"Load more", zh:"加载更多" },
+  scanBtn:              { ja:"スキャン", en:"Scan", zh:"扫描" },
+  scanTitle:            { ja:"スキャン", en:"Scan", zh:"扫描" },
+  scanHint:             { ja:"スタンプの範囲を枠で囲んでください", en:"Frame the stamp", zh:"请框住印章" },
+  scanNext:             { ja:"切り抜く", en:"Cut out", zh:"抠图" },
+  scanResult:           { ja:"切り抜き結果", en:"Result", zh:"抠图结果" },
+  scanNote:             { ja:"紙の色を透明にして、インクだけを残します", en:"Paper becomes transparent; only the ink stays", zh:"纸张变透明，仅保留墨迹" },
+  scanUse:              { ja:"この画像を使う", en:"Use this image", zh:"使用此图片" },
+  scanRetake:           { ja:"撮り直す", en:"Retake", zh:"重拍" },
+  scanCancel:           { ja:"キャンセル", en:"Cancel", zh:"取消" },
+  scanBgT:              { ja:"透明", en:"None", zh:"透明" },
+  scanBgW:              { ja:"白", en:"White", zh:"白" },
+  scanBgC:              { ja:"クリーム", en:"Cream", zh:"米色" },
+  scanBgG:              { ja:"グレー", en:"Gray", zh:"灰" },
+  scanBgB:              { ja:"黒", en:"Black", zh:"黑" },
+  scanBgX:              { ja:"自由", en:"Custom", zh:"自选" },
   feedEmpty:            { ja:"まだ投稿がありません", en:"No posts yet", zh:"暂无帖子" },
   cropTitle:            { ja:"アイコンの位置を調整", en:"Adjust photo", zh:"调整头像" },
   cropApply:            { ja:"完了", en:"Done", zh:"完成" },
@@ -1479,6 +1494,171 @@ function AvatarCropper({ src, onCancel, onDone, labels }) {
   return createPortal(node, document.body);
 }
 
+// SCAN_V1: スタンプのスキャン(紙の色を透明にしてインクだけ残す)
+function ScanModal({ src, onCancel, onRetake, onDone, L }) {
+  const [img, setImg] = useState(null);
+  const [rect, setRect] = useState(null);
+  const [step, setStep] = useState("crop");
+  const [bg, setBg] = useState("t");
+  const [custom, setCustom] = useState("#F4C7C3");
+  const cutRef = useRef(null);
+  const [cutVer, setCutVer] = useState(0);
+  const drag = useRef(null);
+  const boxW = Math.min(typeof window!=="undefined"?window.innerWidth:400, 520) - 32;
+  const boxH = Math.round((typeof window!=="undefined"?window.innerHeight:700) * 0.55);
+  useEffect(()=>{
+    const im = new Image();
+    im.onload = ()=>{
+      const sc = Math.min(boxW/im.naturalWidth, boxH/im.naturalHeight);
+      const dw = im.naturalWidth*sc, dh = im.naturalHeight*sc;
+      setImg({ el: im, sc, dw, dh });
+      setRect({ x: dw*0.15, y: dh*0.15, w: dw*0.7, h: dh*0.7 });
+    };
+    im.src = src;
+  },[src]);
+  const MIN = 40;
+  const down = (mode)=>(e)=>{
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    drag.current = { mode, sx:e.clientX, sy:e.clientY, r:{...rect} };
+  };
+  const move = (e)=>{
+    const g = drag.current; if(!g || !img) return;
+    const dx = e.clientX-g.sx, dy = e.clientY-g.sy, r = g.r;
+    let { x, y, w, h } = r;
+    const cl = (v,a,b)=>Math.max(a,Math.min(b,v));
+    if(g.mode==="move"){ x = cl(r.x+dx,0,img.dw-r.w); y = cl(r.y+dy,0,img.dh-r.h); }
+    else {
+      let x1=r.x, y1=r.y, x2=r.x+r.w, y2=r.y+r.h;
+      if(g.mode.includes("l")) x1 = cl(r.x+dx,0,x2-MIN);
+      if(g.mode.includes("r")) x2 = cl(x2+dx,x1+MIN,img.dw);
+      if(g.mode.includes("t")) y1 = cl(r.y+dy,0,y2-MIN);
+      if(g.mode.includes("b")) y2 = cl(y2+dy,y1+MIN,img.dh);
+      x=x1; y=y1; w=x2-x1; h=y2-y1;
+    }
+    setRect({x,y,w,h});
+  };
+  const up = ()=>{ drag.current=null; };
+
+  const cutOut = ()=>{
+    if(!img||!rect) return;
+    const sx = rect.x/img.sc, sy = rect.y/img.sc, sw = rect.w/img.sc, sh = rect.h/img.sc;
+    const k = Math.min(1, 1024/Math.max(sw,sh));
+    const W = Math.max(1,Math.round(sw*k)), H = Math.max(1,Math.round(sh*k));
+    const c = document.createElement("canvas"); c.width=W; c.height=H;
+    const cx = c.getContext("2d", { willReadFrequently:true });
+    cx.drawImage(img.el, sx, sy, sw, sh, 0, 0, W, H);
+    const id = cx.getImageData(0,0,W,H); const px = id.data;
+    // 紙の色 = 明るい上位15%の平均
+    const hist = new Array(256).fill(0); const n = W*H;
+    for(let i=0;i<n;i++){ const l=(px[i*4]*299+px[i*4+1]*587+px[i*4+2]*114)/1000|0; hist[l]++; }
+    let acc=0, th=255; for(let v=255;v>=0;v--){ acc+=hist[v]; if(acc>=n*0.15){ th=v; break; } }
+    let pr=0,pg=0,pb=0,pc=0;
+    for(let i=0;i<n;i++){ const l=(px[i*4]*299+px[i*4+1]*587+px[i*4+2]*114)/1000|0; if(l>=th){ pr+=px[i*4]; pg+=px[i*4+1]; pb+=px[i*4+2]; pc++; } }
+    pr=Math.max(1,pr/pc); pg=Math.max(1,pg/pc); pb=Math.max(1,pb/pc);
+    let minX=W,minY=H,maxX=-1,maxY=-1;
+    for(let i=0;i<n;i++){
+      const rr=Math.min(1,px[i*4]/pr), gg=Math.min(1,px[i*4+1]/pg), bb=Math.min(1,px[i*4+2]/pb);
+      const mn=Math.min(rr,gg,bb); const a0=1-mn;
+      let a=(a0-0.08)/0.5; a=a<0?0:a>1?1:a;
+      if(a>0 && a0>0.001){
+        const den=1-mn;
+        px[i*4]=Math.max(0,Math.min(255,(rr-mn)/den*255));
+        px[i*4+1]=Math.max(0,Math.min(255,(gg-mn)/den*255));
+        px[i*4+2]=Math.max(0,Math.min(255,(bb-mn)/den*255));
+      } else { px[i*4]=px[i*4+1]=px[i*4+2]=0; }
+      px[i*4+3]=Math.round(a*255);
+      if(a>0.15){ const X=i%W, Y=(i/W)|0; if(X<minX)minX=X; if(X>maxX)maxX=X; if(Y<minY)minY=Y; if(Y>maxY)maxY=Y; }
+    }
+    cx.putImageData(id,0,0);
+    let out=c;
+    if(maxX>=0){
+      const pad=Math.round(Math.max(maxX-minX,maxY-minY)*0.06);
+      const x0=Math.max(0,minX-pad), y0=Math.max(0,minY-pad), x1=Math.min(W,maxX+pad+1), y1=Math.min(H,maxY+pad+1);
+      out=document.createElement("canvas"); out.width=x1-x0; out.height=y1-y0;
+      out.getContext("2d").drawImage(c,x0,y0,x1-x0,y1-y0,0,0,x1-x0,y1-y0);
+    }
+    cutRef.current=out; setCutVer(v=>v+1); setStep("result");
+  };
+  const compose = ()=>{
+    const src0=cutRef.current; if(!src0) return null;
+    const c=document.createElement("canvas"); c.width=src0.width; c.height=src0.height;
+    const cx=c.getContext("2d");
+    if(bg!=="t"){ cx.fillStyle=bg; cx.fillRect(0,0,c.width,c.height); }
+    cx.drawImage(src0,0,0);
+    return c;
+  };
+  const [prev, setPrev] = useState("");
+  useEffect(()=>{ if(step==="result"){ const c=compose(); if(c) setPrev(c.toDataURL("image/png")); } },[step,bg,cutVer]);
+  const use = ()=>{
+    const c=compose(); if(!c) return;
+    const png = bg==="t";
+    c.toBlob(blob=>{
+      if(!blob) return;
+      const f = new File([blob], `scan_${Date.now()}.${png?"png":"jpg"}`, { type: png?"image/png":"image/jpeg" });
+      onDone({ url: c.toDataURL(png?"image/png":"image/jpeg",0.88), file: f });
+    }, png?"image/png":"image/jpeg", 0.88);
+  };
+  const SW = [["t",L.bgT],["#ffffff",L.bgW],["#F2EEE4",L.bgC],["#E4E4E1",L.bgG],["#1A1A18",L.bgB]];
+  const chk = "repeating-conic-gradient(#e4e4e1 0 25%,#fff 0 50%) 0 0/16px 16px";
+  const isCustom = bg!=="t" && !SW.some(([k])=>k===bg);
+  const handle = (m, style) => (
+    <div key={m} onPointerDown={down(m)} style={{position:"absolute",width:44,height:44,touchAction:"none",...style}}>
+      <div style={{position:"absolute",width:22,height:22,borderColor:"#fff",borderStyle:"solid",borderWidth:0,
+        ...(m.includes("t")?{top:22,borderTopWidth:4}:{bottom:22,borderBottomWidth:4}),
+        ...(m.includes("l")?{left:22,borderLeftWidth:4}:{right:22,borderRightWidth:4})}}/>
+    </div>
+  );
+  return (
+    <div style={{position:"fixed",inset:0,zIndex:1300,background:step==="crop"?"#111":"#fff",display:"flex",flexDirection:"column",color:step==="crop"?"#fff":"#1A1A18",fontFamily:"inherit"}}>
+      <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"calc(env(safe-area-inset-top) + 14px) 16px 12px"}}>
+        <button onClick={step==="crop"?onCancel:()=>setStep("crop")} style={{background:"none",border:"none",color:"inherit",fontSize:14,cursor:"pointer",fontFamily:"inherit"}}>{L.cancel}</button>
+        <div style={{fontWeight:700,fontSize:16}}>{step==="crop"?L.title:L.result}</div>
+        <div style={{width:60}}/>
+      </div>
+      {step==="crop" && img && rect && (
+        <div style={{flex:1,display:"flex",flexDirection:"column",alignItems:"center"}}>
+          <div style={{fontSize:13,opacity:.8,marginBottom:10}}>{L.hint}</div>
+          <div onPointerMove={move} onPointerUp={up} onPointerCancel={up} style={{position:"relative",width:img.dw,height:img.dh,touchAction:"none",userSelect:"none"}}>
+            <img src={src} draggable={false} style={{width:img.dw,height:img.dh,display:"block",pointerEvents:"none"}}/>
+            <div onPointerDown={down("move")} style={{position:"absolute",left:rect.x,top:rect.y,width:rect.w,height:rect.h,border:"2px solid #fff",borderRadius:4,boxShadow:"0 0 0 999px rgba(0,0,0,.45)",touchAction:"none"}}/>
+            {handle("tl", {left:rect.x-22,top:rect.y-22})}
+            {handle("tr", {left:rect.x+rect.w-22,top:rect.y-22})}
+            {handle("bl", {left:rect.x-22,top:rect.y+rect.h-22})}
+            {handle("br", {left:rect.x+rect.w-22,top:rect.y+rect.h-22})}
+          </div>
+          <div style={{marginTop:"auto",width:"100%",boxSizing:"border-box",padding:"14px 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
+            <button onClick={cutOut} style={{width:"100%",padding:13,background:"#E8452A",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{L.next}</button>
+          </div>
+        </div>
+      )}
+      {step==="result" && (
+        <div style={{flex:1,display:"flex",flexDirection:"column",minHeight:0}}>
+          <div style={{margin:"0 20px",flex:1,minHeight:0,borderRadius:16,border:"1px solid #EBEBEB",background:bg==="t"?chk:bg,display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden"}}>
+            {prev && <img src={prev} style={{maxWidth:"92%",maxHeight:"92%",objectFit:"contain"}}/>}
+          </div>
+          <div style={{textAlign:"center",fontSize:12,color:"#9B9B97",margin:"10px 0 8px"}}>{L.note}</div>
+          <div style={{display:"flex",justifyContent:"center",gap:12,padding:"0 12px",flexWrap:"wrap"}}>
+            {SW.map(([k,name])=>{ const on=bg===k; return (
+              <button key={k} onClick={()=>setBg(k)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"center",fontFamily:"inherit",fontSize:11,color:on?"#E8452A":"#6B6B67",fontWeight:on?700:400}}>
+                <i style={{display:"block",width:40,height:40,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 4px",border:on?"3px solid #E8452A":"1px solid #D8D8D5",background:k==="t"?chk:k}}/>{name}
+              </button>); })}
+            <label style={{position:"relative",cursor:"pointer",textAlign:"center",fontSize:11,color:isCustom?"#E8452A":"#6B6B67",fontWeight:isCustom?700:400}}>
+              <i style={{display:"flex",alignItems:"center",justifyContent:"center",width:40,height:40,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 4px",fontStyle:"normal",fontSize:20,color:"#9B9B97",
+                border:isCustom?"3px solid #E8452A":"1px dashed #9B9B97",background:isCustom?bg:"#fff"}}>{isCustom?"":"+"}</i>{L.bgX}
+              <input type="color" value={isCustom?bg:custom} onChange={e=>{ setCustom(e.target.value); setBg(e.target.value); }} style={{position:"absolute",left:0,top:0,width:40,height:40,opacity:0,cursor:"pointer"}}/>
+            </label>
+          </div>
+          <div style={{padding:"16px 16px calc(env(safe-area-inset-bottom) + 20px)"}}>
+            <button onClick={use} style={{width:"100%",padding:13,background:"#E8452A",color:"#fff",border:"none",borderRadius:14,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit",marginBottom:8}}>{L.use}</button>
+            <button onClick={onRetake} style={{width:"100%",padding:13,background:"#fff",color:"#1A1A18",border:"1px solid #D8D8D5",borderRadius:14,fontSize:14,cursor:"pointer",fontFamily:"inherit"}}>{L.retake}</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function App() {
   const isNative = Capacitor.getPlatform() !== 'web';
   const [tab, setTab]             = useState("map");
@@ -1516,6 +1696,8 @@ export default function App() {
   const [editHours, setEditHours] = useState("");
   const [editLocation, setEditLocation] = useState("");
   const [dbSpots, setDbSpots] = useState([]);
+  const [scanSrc, setScanSrc] = useState(null); // SCAN_V1
+  const scanInputRef = useRef(null);
   const [savedSpots, setSavedSpots] = useState([]);
   const [mapFilter, setMapFilter]   = useState("all"); // "all"|"saved"|"checkedin"
   const [showSaved, setShowSaved]   = useState(false);
@@ -2053,7 +2235,7 @@ const searchGeo = async (q) => {
         const M = 480; let w=img.width, h=img.height;
         if(w>M||h>M){ if(w>h){ h=Math.round(h*M/w); w=M; } else { w=Math.round(w*M/h); h=M; } }
         const c = document.createElement("canvas"); c.width=w; c.height=h;
-        c.getContext("2d").drawImage(img,0,0,w,h);
+        const cx = c.getContext("2d"); cx.fillStyle="#fff"; cx.fillRect(0,0,w,h); /* SCAN_V1 */ cx.drawImage(img,0,0,w,h);
         URL.revokeObjectURL(url);
         c.toBlob(b=>resolve(b),"image/jpeg",0.7);
       };
@@ -3025,6 +3207,18 @@ const searchGeo = async (q) => {
                         setCiPhotos(ps=>[...ps,resized]);
                       }}/>
                   </label>
+                  <label className="mbtn" style={{cursor:"pointer",width:"auto",padding:"0 14px",gap:6,display:"flex",alignItems:"center",color:"var(--red)",border:"1.5px solid var(--red)",background:"#fff",fontSize:13,fontWeight:700}}>
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>{t('scanBtn')}
+                    <input ref={scanInputRef} type="file" accept="image/*" style={{display:"none"}}
+                      onChange={e=>{ const f=e.target.files[0]; e.target.value=""; if(f) setScanSrc(URL.createObjectURL(f)); }}/>
+                  </label>
+                  {scanSrc && createPortal(
+                    <ScanModal src={scanSrc}
+                      L={{title:t('scanTitle'),hint:t('scanHint'),next:t('scanNext'),result:t('scanResult'),note:t('scanNote'),use:t('scanUse'),retake:t('scanRetake'),cancel:t('scanCancel'),bgT:t('scanBgT'),bgW:t('scanBgW'),bgC:t('scanBgC'),bgG:t('scanBgG'),bgB:t('scanBgB'),bgX:t('scanBgX')}}
+                      onCancel={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); }}
+                      onRetake={()=>{ URL.revokeObjectURL(scanSrc); setScanSrc(null); scanInputRef.current?.click(); }}
+                      onDone={(p)=>{ setCiPhotos(ps=>[...ps,p]); URL.revokeObjectURL(scanSrc); setScanSrc(null); }}/>,
+                    document.body)}
                 </div>
               </div>)}
               {/* スタンプ情報カード STAMPCARD_V1 */}
