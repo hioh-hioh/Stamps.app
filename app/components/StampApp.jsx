@@ -757,7 +757,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   display:flex;align-items:center;justify-content:space-between
 }
 .limited-toggle-row label{font-size:14px;color:var(--text);display:flex;align-items:center;gap:6px}
-.limited-badge{
+.limited-badge{flex-shrink:0;white-space:nowrap;/* BADGE_V1 */
   display:flex;align-items:center;justify-content:center;gap:10px;
   padding:4px 10px;border-radius:100px;
   background:rgba(240,240,240,0.85);color:#E65100;
