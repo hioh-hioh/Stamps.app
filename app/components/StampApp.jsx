@@ -1970,10 +1970,8 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
   const layouts=useMemo(()=>pages.map(pg=>bookLayout(pts,pg.seed)),[ptsKey,pages]); // eslint-disable-line
   const cur=layouts[idx]||[];
   const landD=useMemo(()=>landPath(cur.proj),[layouts,idx]); // eslint-disable-line
-  const landImg=useMemo(()=>{ try{ const mk=(w,h)=>{ const c=document.createElement("canvas"); c.width=w; c.height=h; return c; };
-    const A=mk(450,600), ga=A.getContext("2d"); ga.scale(0.25,0.25); ga.translate(720,960); ga.fillStyle="#EEEEEC"; ga.fill(new Path2D(landD));
-    const B=mk(225,300), gb=B.getContext("2d"); gb.imageSmoothingQuality="high"; gb.drawImage(A,0,0,225,300);
-    return B.toDataURL(); }catch(e){ return ""; } },[landD]); // ATLASMAP_V2
+  const landRef=useRef(null);
+  useEffect(()=>{ const c=landRef.current; if(!c) return; try{ const A=document.createElement("canvas"); A.width=450; A.height=600; const ga=A.getContext("2d"); ga.scale(0.25,0.25); ga.translate(720,960); ga.fillStyle="#E2E2DF"; ga.fill(new Path2D(landD)); const gb=c.getContext("2d"); gb.clearRect(0,0,225,300); gb.imageSmoothingQuality="high"; gb.drawImage(A,0,0,225,300); }catch(e){} },[landD,pts.length]); // ATLASMAP_V3
   const go=(i)=>{ setIdx(i); setZ({s:1,x:0,y:0}); save(pages,i); };
   const shuffle=()=>{ const np=pages.map((pg,i)=>i===idx?{...pg,seed:Math.floor(Math.random()*1e6)+1}:pg); setPages(np); setZ({s:1,x:0,y:0}); save(np,idx); };
   const addPage=()=>{ const np=[...pages,{id:Date.now(),seed:Math.floor(Math.random()*1e6)+1}]; setPages(np); setIdx(np.length-1); setZ({s:1,x:0,y:0}); save(np,np.length-1); };
@@ -2001,7 +1999,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
     <div style={{padding:"12px 16px 120px"}}>
       <div ref={boxRef} style={{position:"relative",marginTop:0,width:"100%",aspectRatio:"3 / 4",background:"#fff",border:"1px solid #E3E3E0",borderRadius:14,overflow:"hidden",touchAction:z.s!==1?"none":"pan-y",userSelect:"none",WebkitUserSelect:"none"}}>
         <div style={{position:"absolute",inset:0,transformOrigin:"0 0",transform:`translate(${z.x}px,${z.y}px) scale(${z.s})`}}>
-          {landImg && <img src={landImg} alt="" draggable={false} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.7}}/>}
+          <canvas ref={landRef} width={225} height={300} style={{position:"absolute",left:"-200%",top:"-200%",width:"500%",height:"500%",pointerEvents:"none",opacity:.8}}/>
           {cur.map(q=>(
             <div key={q.p.id} onClick={()=>{ if(gRef.current.moved) return; onOpen(q.p); }} style={{position:"absolute",left:q.l+"%",top:q.t+"%",width:q.w+"%",height:q.h+"%",transform:`rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s,1),-0.75)})`,cursor:"pointer",background:"#fff"}}>
               <img src={z.s>6?q.p.photos[0]:thumb(q.p.photos[0])} onError={thumbErr(q.p.photos[0])} draggable={false} loading="lazy" style={{width:"100%",height:"100%",objectFit:"contain",display:"block",pointerEvents:"none"}}/>

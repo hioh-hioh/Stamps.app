@@ -42,10 +42,8 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
   const key = pts.map((p) => p.id).join(",");
   const layout = useMemo(() => bookLayout(pts, 7), [key]); // eslint-disable-line
   const landD = useMemo(() => landPath((layout as any).proj), [layout]);
-  const landImg = useMemo(() => { try { const mk = (w: number, h: number) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
-    const A = mk(450, 600), ga = A.getContext("2d")!; ga.scale(0.25, 0.25); ga.translate(720, 960); ga.fillStyle = "#EEEEEC"; ga.fill(new Path2D(landD));
-    const B = mk(225, 300), gb = B.getContext("2d")!; gb.imageSmoothingQuality = "high"; gb.drawImage(A, 0, 0, 225, 300);
-    return B.toDataURL(); } catch (e) { return ""; } }, [landD]); // ATLASMAP_V2
+  const landRef = useRef<HTMLCanvasElement>(null);
+  useEffect(() => { const c = landRef.current; if (!c) return; try { const A = document.createElement("canvas"); A.width = 450; A.height = 600; const ga = A.getContext("2d")!; ga.scale(0.25, 0.25); ga.translate(720, 960); ga.fillStyle = "#E2E2DF"; ga.fill(new Path2D(landD)); const gb = c.getContext("2d")!; gb.clearRect(0, 0, 225, 300); gb.imageSmoothingQuality = "high"; gb.drawImage(A, 0, 0, 225, 300); } catch (e) {} }, [landD, pts.length]); // ATLASMAP_V3
   useEffect(() => {
     const el = boxRef.current; if (!el) return;
     const clamp = (s: number, x: number, y: number) => { const r = el.getBoundingClientRect(); const lx = Math.min(0, r.width * (1 - s)), hx = Math.max(0, r.width * (1 - s)), ly = Math.min(0, r.height * (1 - s)), hy = Math.max(0, r.height * (1 - s)); return { s, x: Math.min(hx, Math.max(lx, x)), y: Math.min(hy, Math.max(ly, y)) }; };
@@ -67,7 +65,7 @@ function Atlas({ pts, onOpen }: { pts: any[]; onOpen: (i: number) => void }) {
     <div style={{ padding: "12px 16px 120px" }}>
       <div ref={boxRef} style={{ position: "relative", width: "100%", aspectRatio: "3 / 4", background: "#fff", border: "1px solid #E3E3E0", borderRadius: 14, overflow: "hidden", touchAction: z.s !== 1 ? "none" : "pan-y", userSelect: "none", WebkitUserSelect: "none" }}>
         <div style={{ position: "absolute", inset: 0, transformOrigin: "0 0", transform: `translate(${z.x}px,${z.y}px) scale(${z.s})` }}>
-          {landImg && <img src={landImg} alt="" draggable={false} style={{ position: "absolute", left: "-200%", top: "-200%", width: "500%", height: "500%", pointerEvents: "none", opacity: 0.7 }} />}
+          <canvas ref={landRef} width={225} height={300} style={{ position: "absolute", left: "-200%", top: "-200%", width: "500%", height: "500%", pointerEvents: "none", opacity: 0.8 }} />
           {layout.map((q: any, i: number) => (
             <div key={q.p.id} onClick={() => { if (gRef.current.moved) return; onOpen(i); }} style={{ position: "absolute", left: q.l + "%", top: q.t + "%", width: q.w + "%", height: q.h + "%", transform: `rotate(${q.rot}deg) scale(${Math.pow(Math.max(z.s, 1), -0.75)})`, cursor: "pointer", background: "#fff" }}>
               <img src={z.s > 6 ? q.p.photos[0] : thumb(q.p.photos[0])} draggable={false} loading="lazy" alt="" style={{ width: "100%", height: "100%", objectFit: "contain", display: "block", pointerEvents: "none" }} />
@@ -125,7 +123,7 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
           ) : (
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8 }}>
               {folders.map((f) => {
-                const items = photoPosts.filter((x) => (f.checkin_ids || []).includes(x.id));
+                const items = photoPosts.filter((x) => (f.checkin_ids || []).map(String).includes(String(x.id)));
                 const cover = f.cover_url || (items[0] && items[0].photo_urls[0]);
                 return (
                   <div key={f.id} onClick={() => setFolder({ ...f, items })} style={{ borderRadius: 8, overflow: "hidden", cursor: "pointer", position: "relative", aspectRatio: "2/3", background: "#fff", border: "1px solid #EBEBEB", boxSizing: "border-box" }}>
