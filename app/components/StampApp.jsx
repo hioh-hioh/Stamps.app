@@ -145,6 +145,13 @@ const T = {
   blockedHint:           { ja:"解除すると、そのユーザーの投稿がまた表示されます", en:"Unblock to see their posts again", zh:"解除后将再次显示其帖子" },
   unblockBtn:            { ja:"解除", en:"Unblock", zh:"解除" },
   unblocked:             { ja:"ブロックを解除しました", en:"Unblocked", zh:"已解除屏蔽" },
+  routeBtn:              { ja:"ルート", en:"Route", zh:"路线" },
+  routeWalk:             { ja:"徒歩", en:"Walk", zh:"步行" },
+  routeMin:              { ja:"分", en:" min", zh:"分钟" },
+  routeOpenMaps:         { ja:"マップアプリで開く", en:"Open in Maps", zh:"在地图应用中打开" },
+  routeNoLoc:            { ja:"現在地を取得できません。位置情報を許可してください", en:"Can't get your location. Please allow location access", zh:"无法获取当前位置，请允许定位" },
+  routeFar:              { ja:"遠い場所です。マップアプリで確認してください", en:"Far away. Check in the Maps app", zh:"距离较远，请在地图应用中查看" },
+  routeFail:             { ja:"ルートを取得できませんでした", en:"Couldn't get the route", zh:"无法获取路线" },
   menuAccount:           { ja:"アカウント", en:"Account", zh:"账户" },
   menuProfile:           { ja:"プロフィール編集", en:"Edit Profile", zh:"编辑资料" },
   menuLike:              { ja:"いいね", en:"Like", zh:"喜欢" },
@@ -1968,6 +1975,23 @@ const searchGeo = async (q) => {
     setBlockedList(l=>l.filter(x=>x.id!==id));
     showToast(t('unblocked'),"ok");
   };
+  const [routeInfo, setRouteInfo] = useState(null); // ROUTE_V1
+  useEffect(()=>{ if(selSpot) setRouteInfo(null); },[selSpot]);
+  const startRoute = async (spot) => {
+    if(!userLocation){ showToast(t('routeNoLoc')); return; }
+    const km = calcDist(userLocation.lat,userLocation.lng,spot.lat,spot.lng);
+    closeSheet();
+    if(km>10){ setRouteInfo({spot, far:true, km}); return; }
+    setRouteInfo({spot, loading:true, km});
+    try{
+      const u = `https://api.mapbox.com/directions/v5/mapbox/walking/${userLocation.lng},${userLocation.lat};${spot.lng},${spot.lat}?geometries=geojson&overview=full&access_token=${process.env.NEXT_PUBLIC_MAPBOX_TOKEN}`;
+      const r = await (await fetch(u)).json();
+      const rt = r.routes && r.routes[0];
+      if(!rt) throw new Error("no route");
+      setRouteInfo({spot, coords:rt.geometry.coordinates, dist:rt.distance, dur:rt.duration, km});
+    }catch(e){ console.error(e); setRouteInfo({spot, far:true, km}); showToast(t('routeFail')); }
+  };
+  const openMapsApp = (spot) => { window.open(`https://maps.apple.com/?daddr=${spot.lat},${spot.lng}&dirflg=r`, "_blank"); };
   const [qrOpen, setQrOpen] = useState(false); // QR_V1
   const [qrUrl, setQrUrl] = useState("");
   const openQr = async () => {
@@ -2578,7 +2602,7 @@ const searchGeo = async (q) => {
         {tab==="map" && (
           <div className="map-screen">
             <div className="map-canvas">
-  <MapView userLocation={userLocation} spots={dbSpots}>
+  <MapView userLocation={userLocation} spots={dbSpots} route={routeInfo && routeInfo.coords ? routeInfo.coords : null}>
     {[...MAP_SPOTS, ...dbSpots.filter(s=>s.lat&&s.lng&&!MAP_SPOTS.find(m=>m.name===s.name)), ...archives
         .filter(a => a.lat && a.lng && !MAP_SPOTS.find(s=>s.name===a.spot) && !dbSpots.find(s=>s.lat&&s.lng&&s.name===a.spot))
         .map(a=>({id:"arc-"+a.id, name:a.spot, lat:a.lat, lng:a.lng, category:a.category||"", area:"", checkins:0, hours:"", location:"", reviews:[], comment:a.note||"", stampUpdatedAt:null, stampUpdatedBy:null}))
@@ -2703,6 +2727,13 @@ const searchGeo = async (q) => {
     background:"none",border:"none",cursor:"pointer",
     color:"var(--text3)",fontSize:18,lineHeight:1,
     width:24,height:24,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                  {/* 保存ボタン（×と同じ高さ） */}
+                  <button onClick={()=>toggleSave(selSpot)} title={isSaved(selSpot)?t('filterSaved'):t('saveAction')}
+                    style={{position:"absolute",top:12,right:40,width:24,height:24,padding:0,background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill={isSaved(selSpot)?"#616168":"none"} stroke={isSaved(selSpot)?"#616168":"var(--text3)"} strokeWidth="2">
+                      <path d="M5 3h14a1 1 0 011 1v17l-7-3-7 3V4a1 1 0 011-1z"/>
+                    </svg>
+                  </button>
 
                     {/* サムネイル＋情報 */}
                     <div className="bsheet-top">
@@ -2713,7 +2744,7 @@ const searchGeo = async (q) => {
                         }
                       </div>
                       <div className="bsheet-info">
-                        <h3 style={{paddingRight:24,lineHeight:1.4,wordBreak:"break-all"}}>{selSpot.name}</h3>
+                        <h3 style={{paddingRight:56,lineHeight:1.4,wordBreak:"break-all"}}>{selSpot.name}</h3>
                         <div style={{display:"flex",alignItems:"center",gap:8,marginTop:2}}>
   <span style={{fontSize:12,color:"var(--text2)"}}>{catLabel(selSpot.category)}</span>
   <span style={{fontSize:12,color:"var(--text2)"}}>{selSpot.area}</span>
@@ -2728,25 +2759,36 @@ const searchGeo = async (q) => {
                           </div>
                         )}
                         <p className="sheet-comment">{selSpot.comment}</p>
-                        <div style={{display:"flex",gap:8,marginTop:10,alignItems:"center"}}>
-                          <button style={{padding:"5px 14px 6px",background:"var(--red)",color:"#fff",border:"none",borderRadius:8,fontSize:13,cursor:"pointer",fontFamily:"inherit",fontWeight:500}} onClick={()=>openForm(selSpot)}>{t('checkinBtn')}</button>
-                          <button style={{padding:"5px 14px 6px",background:"none",color:"var(--red)",border:"1.5px solid var(--red)",borderRadius:8,fontSize:13,cursor:"pointer",fontFamily:"inherit"}} onClick={()=>openDetail(selSpot)}>{t('detailBtn')}</button>
-                          {/* 保存ボタン */}
-                          <button className="bookmark-btn" onClick={()=>toggleSave(selSpot)} title={isSaved(selSpot)?t('filterSaved'):t('saveAction')}>
-                            <svg width="20" height="20" viewBox="0 0 24 24"
-                              fill={isSaved(selSpot)?"#616168":"none"}
-                              stroke={isSaved(selSpot)?"#616168":"var(--text3)"}
-                              strokeWidth="2">
-                              <path d="M5 3h14a1 1 0 011 1v17l-7-3-7 3V4a1 1 0 011-1z"/>
-                            </svg>
-                          </button>
-                        </div>
+                        
                       </div>
+                    </div>
+                    <div style={{display:"flex",gap:8}}>
+                      <button onClick={()=>openForm(selSpot)} style={{flex:1,padding:"9px 0",background:"var(--red)",color:"#fff",border:"none",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('checkinBtn')}</button>
+                      <button onClick={()=>openDetail(selSpot)} style={{flex:1,padding:"7.5px 0",background:"none",color:"var(--red)",border:"1.5px solid var(--red)",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('detailBtn')}</button>
+                      <button onClick={()=>startRoute(selSpot)} style={{flex:1,padding:"7.5px 0",background:"none",color:"var(--red)",border:"1.5px solid var(--red)",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('routeBtn')}</button>
                     </div>
                   </div>
                 );
               })()}
             </div>
+{/* ルートカード */}
+            {routeInfo && tab==="map" && (
+              <div className="bsheet">
+                <div className="bsheet-card" style={{position:"relative"}}>
+                  <button onClick={()=>setRouteInfo(null)} style={{position:"absolute",top:12,right:12,background:"none",border:"none",cursor:"pointer",color:"var(--text3)",fontSize:18,lineHeight:1,width:24,height:24,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                  <div style={{paddingRight:32}}>
+                    <div style={{fontSize:15,fontWeight:700,color:"var(--text)"}}>{routeInfo.spot.name}</div>
+                    {routeInfo.dur!=null && (
+                      <div style={{fontSize:20,fontWeight:700,marginTop:4,color:"var(--text)"}}>{t('routeWalk')} {Math.max(1,Math.round(routeInfo.dur/60))}{t('routeMin')}
+                        <span style={{fontSize:13,fontWeight:500,color:"var(--text2)",marginLeft:8}}>{fmtDist(routeInfo.dist/1000)}</span>
+                      </div>
+                    )}
+                    {routeInfo.far && <div style={{fontSize:13,color:"var(--text2)",marginTop:4}}>{t('routeFar')}（{fmtDist(routeInfo.km)}）</div>}
+                  </div>
+                  <button onClick={()=>openMapsApp(routeInfo.spot)} style={{width:"100%",padding:"12px 0",background:"#616168",color:"#fff",border:"none",borderRadius:14,fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('routeOpenMaps')}</button>
+                </div>
+              </div>
+            )}
             {/* Saved spots panel */}
             <div className={`saved-panel ${showSaved&&mapFilter==="saved"?"":"hidden"}`}>
               <div className="saved-panel-hd">
@@ -4103,7 +4145,7 @@ const searchGeo = async (q) => {
         )}
 
         {/* FAB（全タブ共通） */}
-        {!overlay && !photoViewer && !newCiOpen && (
+        {!overlay && !photoViewer && !newCiOpen && !routeInfo && (
           <button className="fab"
             style={{zIndex:(tab==="map"&&showSaved&&mapFilter==="saved")?5:50}}
             onClick={()=>{ if(!requireLogin("checkin")) return; setNewCiOpen(true); }}>+</button>

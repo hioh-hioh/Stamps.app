@@ -1,5 +1,5 @@
 'use client'
-import Map, { useMap, Marker } from 'react-map-gl/mapbox'
+import Map, { useMap, Marker, Source, Layer } from 'react-map-gl/mapbox'
 import 'mapbox-gl/dist/mapbox-gl.css'
 import { useEffect, useState } from 'react'
 
@@ -55,7 +55,26 @@ function FlyToUserLocation({ userLocation, spots }) {
   return null;
 }
 
-export default function MapView({ children, userLocation, spots }) {
+// ROUTE_V1: 現在地からスポットまでのルート線
+function RouteLine({ route }) {
+  const { current: map } = useMap();
+  useEffect(() => {
+    if (!map || !route || route.length < 2) return;
+    const lngs = route.map((c) => c[0]), lats = route.map((c) => c[1]);
+    map.fitBounds([[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+      { padding: { top: 90, bottom: 260, left: 50, right: 50 }, maxZoom: 17, duration: 900 });
+  }, [map, route]);
+  if (!route || route.length < 2) return null;
+  const data = { type: "Feature", geometry: { type: "LineString", coordinates: route } };
+  return (
+    <Source id="route" type="geojson" data={data}>
+      <Layer id="route-casing" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#ffffff", "line-width": 9 }} />
+      <Layer id="route-line" type="line" layout={{ "line-cap": "round", "line-join": "round" }} paint={{ "line-color": "#E8452A", "line-width": 5 }} />
+    </Source>
+  );
+}
+
+export default function MapView({ children, userLocation, spots, route }) {
   return (
     <Map
       mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -69,6 +88,7 @@ export default function MapView({ children, userLocation, spots }) {
     >
       <FlyToRegistrar />
       <FlyToUserLocation userLocation={userLocation} spots={spots} />
+      <RouteLine route={route} />
       {userLocation && (
         <Marker longitude={userLocation.lng} latitude={userLocation.lat} anchor="center">
           <div style={{position:'relative',width:20,height:20}}>
