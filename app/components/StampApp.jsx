@@ -230,11 +230,11 @@ const T = {
   scanVert:             { ja:"上下", en:"Vertical", zh:"上下" },
   scanHorz:             { ja:"左右", en:"Horizontal", zh:"左右" },
   scanToolErase:        { ja:"消す", en:"Erase", zh:"擦除" },
-  scanToolRestore:      { ja:"消した所を復元", en:"Restore", zh:"恢复" },
+  scanToolRestore:      { ja:"復元", en:"Restore", zh:"恢复" },
   scanTabShadow:        { ja:"影を消す", en:"Shadow", zh:"去阴影" },
-  scanHintShadow:       { ja:"大きくすると薄い影も消えます（薄いインクも消えやすくなります）", en:"Higher removes fainter shadows (and faint ink)", zh:"数值越大越能去除浅阴影（浅墨迹也易消失）" },
+  scanHintShadow:       { ja:"大きいほど薄い影も消えます", en:"Higher removes fainter shadows (and faint ink)", zh:"数值越大越能去除浅阴影（浅墨迹也易消失）" },
   scanUndo:             { ja:"1つ戻る", en:"Undo", zh:"撤销" },
-  scanReset:            { ja:"リセット", en:"Reset", zh:"重置" },
+  scanReset:            { ja:"消した所をすべて戻す", en:"Restore all", zh:"全部恢复" },
   scanBrush:            { ja:"太さ", en:"Size", zh:"粗细" },
   scanHintGeo:          { ja:"※消しゴムは最後に。角度・奥行きを変えると消した跡はリセットされます", en:"Use the eraser last; changing angle/depth resets erasing", zh:"请最后使用橡皮；调整角度/透视会重置擦除" },
   scanBgX:              { ja:"自由", en:"Custom", zh:"自选" },
@@ -1768,13 +1768,12 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
   );
   const dot = (k,name,key)=>{ const on=bg.toLowerCase()===k.toLowerCase(); return (
     <button key={key||k} onClick={()=>setBg(k)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"center",fontFamily:"inherit",fontSize:12,color:on?GREY:"#6B6B67",fontWeight:on?700:400}}>
-      <i style={{display:"block",width:30,height:30,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 3px",border:on?`2px solid ${GREY}`:"1px solid #D8D8D5",background:k==="t"?chkS:k}}/>{name||" "}
+      <i style={{display:"block",width:42,height:42,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto",border:on?`3px solid ${GREY}`:"1px solid #D8D8D5",background:k==="t"?chkS:k}}/>
     </button>); };
   const slider = (label,val,set,min,max,step_,unit)=>(
     <div style={{display:"flex",alignItems:"center",gap:10,marginBottom:6}}>
-      <span style={{width:46,fontSize:14,color:"#1A1A18"}}>{label}</span>
+      {label ? <span style={{width:46,fontSize:14,color:"#1A1A18"}}>{label}</span> : null}
       <input type="range" min={min} max={max} step={step_} value={val} onChange={e=>set(parseFloat(e.target.value))} style={{flex:1,accentColor:GREY}}/>
-      <span style={{width:44,textAlign:"right",fontSize:13,color:"#6B6B67"}}>{unit!==undefined?`${val>0?"+":""}${val}${unit}`:""}</span>
     </div>
   );
   const pill = (on)=>({flexShrink:0,padding:"7px 11px",borderRadius:999,fontSize:13,border:"none",background:on?GREY:"#EBEBEB",color:on?"#fff":"#6B6B67",fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
@@ -1813,28 +1812,28 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
               <button key={k} onClick={()=>setTab(k)} style={pill(tab===k)}>{n}</button>))}
           </div>
           <div style={{minHeight:112,padding:"0 24px",boxSizing:"border-box"}}>
-            {tab==="shadow" && (<>{slider(L.tShadow,shadow,setShadow,0,100,1)}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center"}}>{L.hintShadow}</div></>)}
-            {tab==="angle" && (<>{slider(L.tAngle,ang,setAng,-45,45,0.5,"°")}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center",marginTop:8}}>{L.hintGeo}</div></>)}
+            {tab==="shadow" && (<>{slider("",shadow,setShadow,0,100,1)}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center"}}>{L.hintShadow}</div></>)}
+            {tab==="angle" && (<>{slider("",ang,setAng,-45,45,0.5)}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center",marginTop:8}}>{L.hintGeo}</div></>)}
             {tab==="persp" && (<>{slider(L.vert,py,setPy,-50,50,1,"")}{slider(L.horz,px,setPx,-50,50,1,"")}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center"}}>{L.hintGeo}</div></>)}
             {tab==="erase" && (<>
               <div style={{display:"flex",background:"#EBEBEB",borderRadius:12,padding:3,marginBottom:10}}>
                 {[["erase",L.toolErase],["restore",L.toolRestore]].map(([k,n])=>(
                   <button key={k} onClick={()=>setTool(k)} style={{flex:1,padding:"8px 0",border:"none",borderRadius:10,fontSize:14,fontFamily:"inherit",cursor:"pointer",background:tool===k?GREY:"transparent",color:tool===k?"#fff":"#6B6B67",fontWeight:tool===k?700:400}}>{n}</button>))}
               </div>
-              {slider(L.brush,brush,setBrush,12,90,1)}
-              <div style={{display:"flex",gap:8}}>
-                <button onClick={undo} disabled={undoN===0} style={{flex:1,padding:"9px 0",background:"#fff",border:"1px solid #D8D8D5",borderRadius:12,fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":"#1A1A18"}}>↶ {L.undo}</button>
-                <button onClick={resetErase} disabled={undoN===0} style={{flex:1,padding:"9px 0",background:"#fff",border:"1px solid #D8D8D5",borderRadius:12,fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":"#1A1A18"}}>{L.reset}</button>
+              {slider("",brush,setBrush,12,90,1)}
+              <div style={{display:"flex",justifyContent:"space-between",padding:"2px 4px 0"}}>
+                <button onClick={undo} disabled={undoN===0} style={{background:"none",border:"none",padding:"8px 4px",fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":GREY}}>{L.undo}</button>
+                <button onClick={resetErase} disabled={undoN===0} style={{background:"none",border:"none",padding:"8px 4px",fontSize:14,fontFamily:"inherit",cursor:"pointer",color:undoN===0?"#C8C8C5":GREY}}>{L.reset}</button>
               </div>
             </>)}
             {tab==="bg" && (
-              <div style={{display:"flex",justifyContent:"center",gap:12,flexWrap:"wrap",marginTop:4}}>
+              <div style={{display:"flex",justifyContent:"center",gap:14,flexWrap:"wrap",marginTop:8}}>
                 {PRESETS.map(([k,n])=>dot(k,n))}
                 {saved.map((k,i)=>dot(k,"",`s${i}`))}
                 <label style={{position:"relative",cursor:"pointer",textAlign:"center",fontSize:12,color:isCustom?GREY:"#6B6B67",fontWeight:isCustom?700:400}}>
-                  <i style={{display:"flex",alignItems:"center",justifyContent:"center",width:30,height:30,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto 3px",fontStyle:"normal",fontSize:18,color:"#9B9B97",
-                    border:isCustom?`2px solid ${GREY}`:"1px dashed #9B9B97",background:isCustom?bg:"#fff"}}>{isCustom?"":"+"}</i>{L.bgX}
-                  <input type="color" value={isCustom?bg:"#F4C7C3"} onChange={e=>setBg(e.target.value)} style={{position:"absolute",left:0,top:0,width:30,height:30,opacity:0,cursor:"pointer"}}/>
+                  <i style={{display:"flex",alignItems:"center",justifyContent:"center",width:42,height:42,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto",fontStyle:"normal",fontSize:24,color:"#9B9B97",
+                    border:isCustom?`3px solid ${GREY}`:"1px dashed #9B9B97",background:isCustom?bg:"#fff"}}>{isCustom?"":"+"}</i>
+                  <input type="color" value={isCustom?bg:"#F4C7C3"} onChange={e=>setBg(e.target.value)} style={{position:"absolute",left:0,top:0,width:42,height:42,opacity:0,cursor:"pointer"}}/>
                 </label>
               </div>)}
           </div>
@@ -3145,9 +3144,9 @@ const searchGeo = async (q) => {
                       </div>
                     </div>
                     <div style={{display:"flex",gap:8}}>
-                      <button onClick={()=>openForm(selSpot)} style={{flex:1,padding:"9px 0",background:"var(--red)",color:"#fff",border:"none",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('checkinBtn')}</button>
-                      <button onClick={()=>openDetail(selSpot)} style={{flex:1,padding:"7.5px 0",background:"none",color:"var(--red)",border:"1.5px solid var(--red)",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('detailBtn')}</button>
-                      <button onClick={()=>startRoute(selSpot)} style={{flex:1,padding:"7.5px 0",background:"none",color:"var(--red)",border:"1.5px solid var(--red)",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('routeBtn')}</button>
+                      <button onClick={()=>openForm(selSpot)} style={{flex:"1.6 1 0",minWidth:0,whiteSpace:"nowrap",padding:"9px 0",background:"var(--red)",color:"#fff",border:"none",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}> {/* UI5_V1 */}{t('checkinBtn')}</button>
+                      <button onClick={()=>openDetail(selSpot)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",padding:"7.5px 0",background:"none",color:"#616168",border:"1.5px solid #9B9B97",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('detailBtn')}</button>
+                      <button onClick={()=>startRoute(selSpot)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",padding:"7.5px 0",background:"none",color:"#616168",border:"1.5px solid #9B9B97",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('routeBtn')}</button>
                     </div>
                   </div>
                 );
