@@ -2393,8 +2393,13 @@ useEffect(()=>{
     })));
   };
   const loadProfile = async (userId) => {
-    const { data } = await supabase.from("profiles").select("*").eq("id", userId).single();
+    const { data, error } = await supabase.from("profiles").select("*").eq("id", userId).single();
     if(data) setProfile({ name: data.name||"", location: data.location||"", bio: data.bio||"", avatar_url: data.avatar_url||"", handle: data.handle||"" });
+    else if(error && error.code==="PGRST116"){ // AUTOPROFILE_V1 初回ログイン時にプロフィールを自動作成
+      const WORDS=["Stamper","Wanderer","Traveler","Explorer","Collector","Ranger","Voyager","Rambler","Roamer","Tripper"]; const nm = WORDS[Math.floor(Math.random()*WORDS.length)] + String(Math.floor(1000 + Math.random()*9000)); // AUTOPROFILE_V2
+      const { error: e2 } = await supabase.from("profiles").insert({ id: userId, name: nm });
+      if(!e2) setProfile({ name: nm, location: "", bio: "", avatar_url: "", handle: "" });
+    }
   };
   const loadFolders = async (userId) => {
     const { data } = await supabase.from("folders").select("*").eq("user_id", userId);
