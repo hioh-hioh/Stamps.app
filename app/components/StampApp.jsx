@@ -4461,7 +4461,7 @@ const searchGeo = async (q) => {
                   <div style={{padding:"0 16px 8px",flexShrink:0,display:"flex",alignItems:"center",gap:10}}>
                     <div className="nearby-search-input" style={{flex:1}}>
                       <Ic.Search/>
-                      <input placeholder={t('searchPlaceholderStation')} value={qcQ} onChange={e=>qcSearchRun(e.target.value)} autoFocus/>
+                      <input placeholder={t('searchPlaceholderStation')} value={qcQ} onChange={e=>qcSearchRun(e.target.value)} ref={el=>{ if(el && !el.__qf){ el.__qf=1; setTimeout(()=>{ try{ el.focus({preventScroll:true}); }catch(e){} },420); } }}/>{/* QCSEARCH_V2 */}
                     </div>
                     <button onClick={()=>setQcSearching(false)} style={{background:"none",border:"none",color:"var(--accent, #2D7FF9)",fontSize:14,cursor:"pointer",fontFamily:"inherit",padding:0,flexShrink:0}}>{t('cancel')}</button>
                   </div>
