@@ -169,7 +169,7 @@ const T = {
   loginWithEmail:       { ja:"メールアドレスでログイン", en:"Email address", zh:"邮箱登录" },
   emailPlaceholder:     { ja:"メールアドレス", en:"Email address", zh:"邮箱地址" },
   emailSent:            { ja:"6桁のコードをメールに送信しました。", en:"We sent a 6-digit code to your email.", zh:"已向您的邮箱发送6位验证码。" },
-  otpPlaceholder:       { ja:"6桁のコードを入力", en:"Enter 6-digit code", zh:"输入6位验证码" },
+  otpPlaceholder:       { ja:"メールのコードを入力", en:"Enter the code from your email", zh:"输入邮件中的验证码" },
   otpVerify:            { ja:"確認する", en:"Verify", zh:"验证" },
   otpError:             { ja:"コードが正しくありません", en:"Invalid code", zh:"验证码错误" },
   logout:                { ja:"ログアウト", en:"Log out", zh:"退出登录" },
@@ -5145,7 +5145,7 @@ const searchGeo = async (q) => {
             <div style={{background:"#fff",borderRadius:16,padding:24,width:"100%",maxWidth:360,display:"flex",flexDirection:"column",gap:12}}>
               <div style={{fontSize:16,fontWeight:700}}>{t('emailSent')}</div>
               <div style={{fontSize:13,color:"var(--text3)"}}>{otpEmail}</div>
-              <input value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,"").slice(0,6))} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder={t('otpPlaceholder')} style={{padding:"12px 16px",borderRadius:12,border:"1.5px solid var(--gray-200)",fontSize:otpCode?24:15,fontFamily:"inherit",textAlign:"center",letterSpacing:otpCode?8:0,width:"100%",boxSizing:"border-box"}}/>{/* OTPFIX_V1 */}
+              <input value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,"").slice(0,10))} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={10} placeholder={t('otpPlaceholder')} style={{padding:"12px 16px",borderRadius:12,border:"1.5px solid var(--gray-200)",fontSize:otpCode?24:15,fontFamily:"inherit",textAlign:"center",letterSpacing:otpCode?8:0,width:"100%",boxSizing:"border-box"}}/>{/* OTPFIX_V1 OTPFIX_V2 */}
               <button onClick={async()=>{if(!otpCode)return;const{error}=await supabase.auth.verifyOtp({email:otpEmail,token:otpCode,type:'email'});if(error)showToast(t('otpError'));else{setOtpOpen(false);setOtpCode("");}}}
                 style={{padding:"14px",background:"var(--red)",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                 {t('otpVerify')}
