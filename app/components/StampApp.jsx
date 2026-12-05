@@ -1956,13 +1956,13 @@ function bookLayout(pts, seed){
   const sc=Math.min(W*0.86/w, H*0.86/h); // ATLAS_V2: 実際の地図スケール
   const cx=(x0+x1)/2, cy=(y0+y1)/2;
   const s0=W*0.075;
-  const P=pts.map((p,i)=>{ const sz=s0*(0.85+R()*0.35); const tx=W/2+(xs[i]-cx)*sc, ty=H/2+(ys[i]-cy)*sc; return { p, s:sz, rot:(R()-.5)*14, tx, ty, x:tx+(R()-.5)*s0*0.5, y:ty+(R()-.5)*s0*0.5 }; });
+  const P=pts.map((p,i)=>{ const sz=s0*(0.85+R()*0.35); const tx=W/2+(xs[i]-cx)*sc, ty=H/2+(ys[i]-cy)*sc; return { p, s:sz, rot:(R()-.5)*14, tx, ty, x:tx+(R()-.5)*s0*0.1, y:ty+(R()-.5)*s0*0.1 }; });
   for(let it=0;it<30;it++){
     for(let a=0;a<n;a++) for(let b=a+1;b<n;b++){
-      const dx=P[b].x-P[a].x, dy=P[b].y-P[a].y, dist=Math.hypot(dx,dy)||0.1, m=(P[a].s+P[b].s)*0.5*0.6;
+      const dx=P[b].x-P[a].x, dy=P[b].y-P[a].y, dist=Math.hypot(dx,dy)||0.1, m=(P[a].s+P[b].s)*0.5*0.5; /* ATLASACC_V1 */
       if(dist<m){ const f=(m-dist)/2/dist; P[a].x-=dx*f; P[a].y-=dy*f; P[b].x+=dx*f; P[b].y+=dy*f; }
     }
-    P.forEach(q=>{ const ddx=q.x-q.tx, ddy=q.y-q.ty, dd=Math.hypot(ddx,ddy), mx=q.s*0.9; if(dd>mx){ q.x=q.tx+ddx/dd*mx; q.y=q.ty+ddy/dd*mx; } q.x=Math.min(W-q.s/2,Math.max(q.s/2,q.x)); q.y=Math.min(H-q.s/2,Math.max(q.s/2,q.y)); });
+    P.forEach(q=>{ const ddx=q.x-q.tx, ddy=q.y-q.ty, dd=Math.hypot(ddx,ddy), mx=q.s*0.4; if(dd>mx){ q.x=q.tx+ddx/dd*mx; q.y=q.ty+ddy/dd*mx; } q.x=Math.min(W-q.s/2,Math.max(q.s/2,q.x)); q.y=Math.min(H-q.s/2,Math.max(q.s/2,q.y)); });
   }
   const out=P.map(q=>({ p:q.p, l:(q.x-q.s/2)/W*100, t:(q.y-q.s/2)/H*100, w:q.s/W*100, h:q.s/H*100, rot:q.rot }));
   out.proj={k,sc,cx,cy,W,H};
