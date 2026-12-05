@@ -3759,7 +3759,7 @@ const searchGeo = async (q) => {
               {(() => {
                 const _sc = (typeof window!=="undefined" && window.__spotsCache?.[selSpot.name]) || {};
                 const hoursV = selSpot.hours || _sc.hours || "";
-                const locV = selSpot.location || _sc.location || "";
+                const _locRaw = selSpot.location || _sc.location || ""; const locV = (_locRaw && _locRaw!==selSpot.address && _locRaw!==selSpot.formatted_address) ? _locRaw : "";
                 const registered = !!(hoursV || locV);
                 const showSpotRows = (showSpotEdit && isCheckedIn(selSpot)) || (showSpotEdit && !registered) || infoEdit;
                 const showRally = !(showSpotEdit && isCheckedIn(selSpot));
@@ -4250,7 +4250,7 @@ const searchGeo = async (q) => {
                       checkins: 0, hours: "", location: result.formatted_address || "", reviews: [], comment: "",
                     };
                     const { supabase } = await import("../../lib/supabase");
-                    await supabase.from("spots").upsert(spot, { onConflict: "id" });
+                    const { data: _ex } = await supabase.from("spots").select("*").eq("id", spot.id).maybeSingle(); /* SPOTINFO_V1 */ if(_ex){ Object.assign(spot, _ex); } else { await supabase.from("spots").upsert(spot, { onConflict: "id" }); }
                     setNearbyOpen(false);
                     setNearbySearch("");
                     setNearbyGeoResults([]);
@@ -4436,7 +4436,7 @@ const searchGeo = async (q) => {
                 spot.reviews = spot.reviews ?? [];
                 spot.comment = spot.comment ?? "";
                 const { supabase } = await import("../../lib/supabase");
-                await supabase.from("spots").upsert(spot, { onConflict: "id" });
+                const { data: _ex } = await supabase.from("spots").select("*").eq("id", spot.id).maybeSingle(); /* SPOTINFO_V1 */ if(_ex){ Object.assign(spot, _ex); } else { await supabase.from("spots").upsert(spot, { onConflict: "id" }); }
                 setNewCiOpen(false);
                 setSpotSearch("");
                 setGeoResults([]);
