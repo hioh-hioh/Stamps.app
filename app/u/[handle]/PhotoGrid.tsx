@@ -67,7 +67,7 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
           onTouchStart={onStart}
           onTouchMove={onMove}
           onTouchEnd={onEnd}
-          style={{ position: "fixed", inset: 0, zIndex: 100, background: "rgba(0,0,0,.92)", overflow: "hidden", touchAction: "pan-y" }}
+          style={{ position: "fixed", inset: 0, zIndex: 100, background: "#fff" /* LIGHTWHITE_V1 */, overflow: "hidden", touchAction: "pan-y" }}
         >
           <div
             style={{
@@ -82,12 +82,12 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
                 {Math.abs(i - idx) <= 2 && (
                   <img src={x.url} alt={x.alt} draggable={false} style={{ maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", userSelect: "none" }} />
                 )}
-                {x.alt && <div style={{ color: "#fff", fontSize: 15, fontWeight: 700, padding: "0 16px", textAlign: "center" }}>{x.alt}</div>}
+                {x.alt && <div style={{ color: "#222", fontSize: 15, fontWeight: 700, padding: "0 16px", textAlign: "center" }}>{x.alt}</div>}
               </div>
             ))}
           </div>
-          <button onClick={(e) => { e.stopPropagation(); setIdx(null); onClose?.(); }} aria-label="閉じる" style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16, background: "none", border: "none", color: "#fff", fontSize: 28, lineHeight: 1, cursor: "pointer" }}>✕</button>
-          {n > 1 && <div style={{ position: "absolute", bottom: "calc(24px + env(safe-area-inset-bottom))", width: "100%", textAlign: "center", color: "#fff", fontSize: 12 }}>{idx + 1} / {n}</div>}
+          <button onClick={(e) => { e.stopPropagation(); setIdx(null); onClose?.(); }} aria-label="閉じる" style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16, background: "none", border: "none", color: "#222", fontSize: 28, lineHeight: 1, cursor: "pointer" }}>✕</button>
+          {n > 1 && <div style={{ position: "absolute", bottom: "calc(24px + env(safe-area-inset-bottom))", width: "100%", textAlign: "center", color: "#888", fontSize: 12 }}>{idx + 1} / {n}</div>}
         </div>
       )}
     </>
