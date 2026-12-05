@@ -17,6 +17,25 @@ import Map from 'react-map-gl/mapbox'
 const MAP_SPOTS = [];
 
 // 2点間の距離計算（km）
+function BottomSheet({ onClose, cancel, children }){ /* BOTTOMSHEET_V1 */
+  const [dy,setDy]=useState(0);
+  const [drag,setDrag]=useState(false);
+  const y0=useRef(0);
+  if(typeof document==="undefined") return null;
+  return createPortal(
+    <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:10050,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
+      <style>{"@keyframes bsUp{from{transform:translateY(100%)}to{transform:translateY(0)}} .bs-sheet>button+button{border-top:1px solid var(--gray-300)!important}"}</style>
+      <div className="bs-sheet" onClick={e=>e.stopPropagation()}
+        onTouchStart={e=>{ y0.current=e.touches[0].clientY; setDrag(true); }}
+        onTouchMove={e=>{ const d=e.touches[0].clientY-y0.current; setDy(d>0?d:0); }}
+        onTouchEnd={()=>{ setDrag(false); if(dy>70){ onClose(); } setDy(0); }}
+        style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)",transform:`translateY(${dy}px)`,transition:drag?"none":"transform .2s",animation:"bsUp .22s ease-out"}}>
+        <div style={{width:36,height:4,borderRadius:2,background:"#D8D8D5",margin:"8px auto 4px"}}/>
+        {children}
+        {cancel && <button onClick={onClose} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}>{cancel}</button>}
+      </div>
+    </div>, document.body);
+}
 function spotCount(id,name){ /* SPOTCOUNT_V1 */
   const m=(typeof window!=="undefined"&&window.__spotCounts)||{};
   return (m.byId&&m.byId[id])||(m.byName&&m.byName[name])||0;
@@ -105,6 +124,7 @@ const T = {
   reportSent:            { ja:"通報しました", en:"Report sent", zh:"已举报" },
   confirmBlockUser:      { ja:"このユーザーをブロックしますか？", en:"Block this user?", zh:"要屏蔽这个用户吗？" },
   userBlocked:           { ja:"ブロックしました", en:"User blocked", zh:"已屏蔽" },
+  blockUser:             { ja:"ブロックする", en:"Block user", zh:"屏蔽用户" },
   noSpots:              { ja:"スポットがありません", en:"No spots", zh:"没有地点" },
   searchStampPlaceholder:{ ja:"Search Stamp / スタンプ検索", en:"Search Stamp", zh:"搜索印章" },
   filterAll:             { ja:"すべて", en:"All", zh:"全部" },
@@ -2133,6 +2153,16 @@ const [user, setUser] = useState(null);
   const [blockedIds, setBlockedIds] = useState([]);
   const [feedTab, setFeedTab] = useState("all");
   const [feed, setFeed] = useState([]);
+  const [saveCounts, setSaveCounts] = useState({}); /* SAVECOUNT_V1 */
+  useEffect(()=>{
+    const ids=[...new Set(feed.map(x=>x.spot_id).filter(Boolean).map(String))].filter(i=>!i.startsWith("pub-"));
+    if(!ids.length) return;
+    supabase.rpc("spot_save_counts",{ids}).then(({data,error})=>{
+      if(error||!data) return;
+      const m={}; data.forEach(r=>{ m[String(r.spot_id)]=Number(r.cnt)||0; });
+      setSaveCounts(m);
+    });
+  },[feed]);
   const [feedLimit, setFeedLimit] = useState(30);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedHasMore, setFeedHasMore] = useState(false);
@@ -3000,6 +3030,7 @@ const searchGeo = async (q) => {
   const toggleSave = async (spot) => {
     if(!requireLogin("save")) return;
     const already = savedSpots.some(x=>x.id===spot.id);
+    setSaveCounts(c=>({...c,[String(spot.id)]:Math.max(0,(c[String(spot.id)]||0)+(already?-1:1))}));
     setSavedSpots(s=>
       already ? s.filter(x=>x.id!==spot.id) : [...s, spot]
     );
@@ -3085,12 +3116,12 @@ const searchGeo = async (q) => {
                               <button onClick={()=>setTimelineMenu(m=>m===mk?null:mk)}
                                 style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"0 4px",fontSize:18,lineHeight:1}}>•••</button>
                               {timelineMenu===mk && (
-                                <div style={{position:"absolute",top:24,right:0,background:"#fff",borderRadius:8,boxShadow:"0 2px 12px rgba(0,0,0,.15)",zIndex:20,overflow:"hidden",minWidth:140}}>
+                                <BottomSheet onClose={()=>setTimelineMenu(null)} cancel={t('cancel')}>
                                   <button onClick={async()=>{
                                     await supabase.from("reports").insert({reporter_id:user.id,target_type:"checkin",target_id:String(item.id),reason:"user_report"});
                                     setTimelineMenu(null);
                                     showToast(t('reportSent'));
-                                  }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>{t('reportPost')}</button>
+                                  }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,cursor:"pointer",fontFamily:"inherit"}}>{t('reportPost')}</button>
                                   <button onClick={async()=>{
                                     if(!item.user_id) return;
                                     if(!confirm(t('confirmBlockUser'))) return;
@@ -3098,8 +3129,8 @@ const searchGeo = async (q) => {
                                     setBlockedIds(b=>[...b,item.user_id]);
                                     setTimelineMenu(null);
                                     showToast(t('userBlocked'));
-                                  }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>{t('blockUser')}</button>
-                                </div>
+                                  }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>{t('blockUser')}</button>
+                                </BottomSheet>
                               )}
                             </div>
                           )}
@@ -3114,8 +3145,9 @@ const searchGeo = async (q) => {
                               const col = sv ? "#185FA5" : "var(--text3)";
                               return (
                                 <button aria-label={t('saveAction')} onClick={()=>toggleSave(matchSpot)}
-                                  style={{background:"none",border:"none",padding:4,margin:"-4px 0 -4px 0",cursor:"pointer",display:"flex",flexShrink:0}}>
+                                  style={{background:"none",border:"none",padding:4,margin:"-4px 0 -4px 0",cursor:"pointer",display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
                                   <svg width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                  {(saveCounts[String(matchSpot.id)]||0)>0 && <span style={{fontSize:12,fontWeight:600,color:col}}>{saveCounts[String(matchSpot.id)]}</span>}
                                 </button>
                               );
                             })()}
@@ -3236,7 +3268,7 @@ const searchGeo = async (q) => {
                                       •••
                                     </button>
                                     {timelineMenu===item.id && (
-                                      <div style={{position:"absolute",top:24,right:0,background:"#fff",borderRadius:8,boxShadow:"0 2px 12px rgba(0,0,0,.15)",zIndex:20,overflow:"hidden",minWidth:120}}>
+                                      <BottomSheet onClose={()=>setTimelineMenu(null)} cancel={t('cancel')}>
                                         <button onClick={()=>{
                                           setEditingCheckin({id:item.id,spot_id:item.spot_id||selSpot?.id,note:item.note,photos:item.photos||[]});
                                           setEditNote(item.note||"");
@@ -3250,15 +3282,15 @@ const searchGeo = async (q) => {
                                             supabase.from("spots").select("hours,location").eq("id",item.spot_id).maybeSingle()
                                               .then(({data})=>{ setEditHours(data?.hours||""); setEditLocation(data?.location||""); });
                                           }
-                                        }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>編集</button>
+                                        }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,cursor:"pointer",fontFamily:"inherit"}}>編集</button>
                                         <button onClick={async()=>{
                                           if(!confirm(t('confirmDeleteCheckin'))) return;
                                           const {supabase} = await import("../../lib/supabase");
                                           await supabase.from("checkins").delete().eq("id", item.id);
                                           setArchives(a=>a.filter(x=>x.id!==item.id));
                                           setTimelineMenu(null);
-                                        }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>削除</button>
-                                      </div>
+                                        }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>削除</button>
+                                      </BottomSheet>
                                     )}
                                   </div>
                                 )}
@@ -4183,7 +4215,7 @@ const searchGeo = async (q) => {
                               <button onClick={()=>setTimelineMenu(m=>m===post.id?null:post.id)}
                                 style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",fontSize:16,padding:"0 4px"}}>•••</button>
                               {timelineMenu===post.id && (
-                                <div style={{position:"absolute",bottom:24,left:0,background:"#fff",borderRadius:8,boxShadow:"0 2px 12px rgba(0,0,0,.15)",zIndex:20,overflow:"hidden",minWidth:140}}>
+                                <BottomSheet onClose={()=>setTimelineMenu(null)} cancel={t('cancel')}>
                                   {archives.some(a=>a.id===post.id) ? (
                                     <button onClick={()=>{
                                       setEditingCheckin({id:post.id,spot_id:selSpot?.id,note:post.note,photos:post.photos||[]});
@@ -4196,7 +4228,7 @@ const searchGeo = async (q) => {
                                       setEditHours(selSpot?.hours||"");
                                       setEditLocation(selSpot?.location||"");
                                       setTimelineMenu(null);
-                                    }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>編集</button>
+                                    }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,cursor:"pointer",fontFamily:"inherit"}}>編集</button>
                                   ) : (
                                     <>
                                       <button onClick={async()=>{
@@ -4204,7 +4236,7 @@ const searchGeo = async (q) => {
                                         await supabase.from("reports").insert({reporter_id:user.id,target_type:"checkin",target_id:String(post.id),reason:"user_report"});
                                         setTimelineMenu(null);
                                         showToast(t('reportSent'));
-                                      }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>{t('reportPost')}</button>
+                                      }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,cursor:"pointer",fontFamily:"inherit"}}>{t('reportPost')}</button>
                                       <button onClick={async()=>{
                                         if(!post.user_id) return;
                                         if(!confirm(t('confirmBlockUser'))) return;
@@ -4212,10 +4244,10 @@ const searchGeo = async (q) => {
                                         await supabase.from("blocked_users").insert({blocker_id:user.id,blocked_id:post.user_id});
                                         setTimelineMenu(null);
                                         showToast(t('userBlocked'));
-                                      }} style={{display:"block",width:"100%",padding:"10px 16px",background:"none",border:"none",textAlign:"left",fontSize:13,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>{t('blockUser')}</button>
+                                      }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>{t('blockUser')}</button>
                                     </>
                                   )}
-                                </div>
+                                </BottomSheet>
                               )}
                             </div>
                           )}
@@ -5260,8 +5292,7 @@ const searchGeo = async (q) => {
 
         {/* ════ TOAST ════ */}
         {arcMenuOpen && selArc && arcOther && (
-          <div onClick={()=>setArcMenuOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
-            <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)"}}>
+          <BottomSheet onClose={()=>setArcMenuOpen(false)}>
               <button onClick={async()=>{
                   if(!user){ setArcMenuOpen(false); requireLogin("report"); return; }
                   await supabase.from("reports").insert({reporter_id:user.id,target_type:"checkin",target_id:String(selArc.id),reason:"user_report"});
@@ -5275,12 +5306,10 @@ const searchGeo = async (q) => {
                   setArcMenuOpen(false); setSelArc(null); setArcOther(null); showToast(t('userBlocked'));
                 }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--red)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('blockUser')}</button>
               <button onClick={()=>setArcMenuOpen(false)} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('cancel')}</button>
-            </div>
-          </div>
+          </BottomSheet>
         )}
         {arcMenuOpen && selArc && !arcOther && (
-          <div onClick={()=>setArcMenuOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
-            <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)"}}>
+          <BottomSheet onClose={()=>setArcMenuOpen(false)}>
               <button onClick={()=>{
                   const m=String(selArc.date||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); const pd=(n)=>String(n).padStart(2,"0");
                   setEditDt(m?`${m[1]}-${pd(m[2])}-${pd(m[3])}T${pd(m[4]%24)}:${m[5]}`:"");
@@ -5300,8 +5329,7 @@ const searchGeo = async (q) => {
                   showToast(t('deletedToast'));
                 }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--red)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('delete')}</button>
               <button onClick={()=>setArcMenuOpen(false)} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('cancel')}</button>
-            </div>
-          </div>
+          </BottomSheet>
         )}
         {menuOpen && (
           <div style={{position:"fixed",inset:0,background:"#fff",zIndex:9999,overflowY:"auto",animation:"slideInRight 0.25s ease-out"}}>
