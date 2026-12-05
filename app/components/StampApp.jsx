@@ -2514,7 +2514,7 @@ const searchGeo = async (q) => {
     el.classList.add("closing"); if(bk) bk.classList.add("closing");
     setTimeout(closeQuickNow,230);
   };
-  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setQcDy(0); setQcFull(false); };
+  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcDy(0); setQcFull(false); };
   const openPlacePicker = (target) => { setPickFor(target); setSpotSearch(""); setGeoResults([]); setNewCiOpen(true); };
   const assignPlace = async (id, spot) => {
     const patch = { spot_name: spot.name, spot_id: String(spot.id||""), category: spot.category||"", area: spot.area||"", lat: spot.lat ?? null, lng: spot.lng ?? null };
@@ -2570,7 +2570,8 @@ const searchGeo = async (q) => {
         name: sp.name,
         category: sp.category||"",
         area: sp.area||"",
-        ...(ciLocation ? {location: ciLocation, creator_name: profile.name || user?.email || "", created_by: user?.id || "", updated_at: new Date().toISOString()} : (!sp.creator_name ? {creator_name: profile.name || user?.email || "", created_by: user?.id || ""} : {})),
+        ...(ciHours ? {hours: ciHours} : {}),
+        ...((ciLocation||ciHours) ? {...(ciLocation?{location: ciLocation}:{}), creator_name: profile.name || user?.email || "", created_by: user?.id || "", updated_at: new Date().toISOString()} : (!sp.creator_name ? {creator_name: profile.name || user?.email || "", created_by: user?.id || ""} : {})),
         lat: sp.lat||null,
         lng: sp.lng||null,
       }, { onConflict:"id" });
@@ -4378,9 +4379,27 @@ const searchGeo = async (q) => {
                 <div style={{marginTop:12,background:"#F7F7F5",borderRadius:12,padding:"12px 14px"}}>
                   {qcSpot ? (<>
                     <div style={{fontSize:12,color:"#6B6B67",marginBottom:8}}>{t('qcLoc')}</div>
-                    <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                      {["改札内","改札外","駅員に依頼"].map(o=>(<button key={o} onClick={()=>setCiLocation(ciLocation===o?"":o)} style={{padding:"8px 14px",borderRadius:999,border:"none",background:ciLocation===o?"#616168":"#EBEBEB",color:ciLocation===o?"#fff":"#1A1A18",fontSize:13,fontWeight:ciLocation===o?700:400,cursor:"pointer",fontFamily:"inherit"}}>{o}</button>))}
-                    </div>
+                    {(()=>{ /* QCINFO_V1 */
+                      const _chip=(on)=>({padding:"8px 14px",borderRadius:999,border:"none",background:on?"#616168":"#EBEBEB",color:on?"#fff":"#1A1A18",fontSize:13,fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
+                      const _add={padding:"8px 14px",borderRadius:999,border:"1px dashed #C8C8C4",background:"transparent",color:"#9B9B97",fontSize:13,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"};
+                      const _inp={marginTop:10,width:"100%",boxSizing:"border-box",background:"#fff"};
+                      const _lo=["改札内","改札外","駅員に依頼"], _ho=["終日","9:00-17:00","10:00-18:00"];
+                      const _locVis=locInput||(!!ciLocation&&!_lo.includes(ciLocation));
+                      const _hoVis=hoursInput||(!!ciHours&&!_ho.includes(ciHours));
+                      return (<>
+                        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                          {_lo.map(o=>(<button key={o} onClick={()=>setCiLocation(ciLocation===o?"":o)} style={_chip(ciLocation===o)}>{o}</button>))}
+                          {!_locVis && <button onClick={()=>setLocInput(true)} style={_add}>＋ 入力</button>}
+                        </div>
+                        {_locVis && <input className="modal-input" placeholder={t('stampLocationPlaceholder')} value={ciLocation} onChange={e=>setCiLocation(e.target.value)} style={_inp}/>}
+                        <div style={{fontSize:12,color:"#6B6B67",margin:"16px 0 8px"}}>{t('hoursLabel')}</div>
+                        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
+                          {_ho.map(o=>(<button key={o} onClick={()=>setCiHours(ciHours===o?"":o)} style={_chip(ciHours===o)}>{o}</button>))}
+                          {!_hoVis && <button onClick={()=>setHoursInput(true)} style={_add}>＋ 入力</button>}
+                        </div>
+                        {_hoVis && <input className="modal-input" placeholder={t('hoursPlaceholder')} value={ciHours} onChange={e=>setCiHours(e.target.value)} style={_inp}/>}
+                      </>);
+                    })()}
                   </>) : (<div style={{fontSize:12,color:"#9B9B97"}}>場所を選ぶと、設置場所なども登録できます</div>)}
                 </div>
                 <button className="submit-btn" onClick={submitQuick} disabled={submitting} style={{marginTop:16,width:"100%",opacity:submitting?0.5:1}}>{submitting?t('submitting'):t('checkinBtn')}</button>
