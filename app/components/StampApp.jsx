@@ -5145,7 +5145,7 @@ const searchGeo = async (q) => {
             <div style={{background:"#fff",borderRadius:16,padding:24,width:"100%",maxWidth:360,display:"flex",flexDirection:"column",gap:12}}>
               <div style={{fontSize:16,fontWeight:700}}>{t('emailSent')}</div>
               <div style={{fontSize:13,color:"var(--text3)"}}>{otpEmail}</div>
-              <input value={otpCode} onChange={e=>setOtpCode(e.target.value)} type="number" placeholder={t('otpPlaceholder')} style={{padding:"12px 16px",borderRadius:12,border:"1.5px solid var(--gray-200)",fontSize:24,fontFamily:"inherit",textAlign:"center",letterSpacing:8,width:"100%",boxSizing:"border-box"}}/>
+              <input value={otpCode} onChange={e=>setOtpCode(e.target.value.replace(/\D/g,"").slice(0,6))} type="text" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder={t('otpPlaceholder')} style={{padding:"12px 16px",borderRadius:12,border:"1.5px solid var(--gray-200)",fontSize:otpCode?24:15,fontFamily:"inherit",textAlign:"center",letterSpacing:otpCode?8:0,width:"100%",boxSizing:"border-box"}}/>{/* OTPFIX_V1 */}
               <button onClick={async()=>{if(!otpCode)return;const{error}=await supabase.auth.verifyOtp({email:otpEmail,token:otpCode,type:'email'});if(error)showToast(t('otpError'));else{setOtpOpen(false);setOtpCode("");}}}
                 style={{padding:"14px",background:"var(--red)",color:"#fff",border:"none",borderRadius:12,fontSize:15,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>
                 {t('otpVerify')}
