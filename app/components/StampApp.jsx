@@ -211,6 +211,8 @@ const T = {
   feedAll:              { ja:"みんな", en:"Everyone", zh:"大家" },
   feedMine:             { ja:"自分", en:"Mine", zh:"我的" },
   feedMore:             { ja:"もっと見る", en:"Load more", zh:"加载更多" },
+  feedGuestMore:        { ja:"ログインして続きを見る", en:"Log in to see more", zh:"登录后查看更多" },
+  loginSheetFeed:       { ja:"続きを見るには\nログインが必要です", en:"Log in to see\nmore posts", zh:"登录后即可\n查看更多" },
   scanBtn:              { ja:"スキャン", en:"Scan", zh:"扫描" },
   scanTitle:            { ja:"スキャン", en:"Scan", zh:"扫描" },
   scanHint:             { ja:"スタンプの範囲を枠で囲んでください", en:"Frame the stamp", zh:"请框住印章" },
@@ -2335,11 +2337,11 @@ useEffect(()=>{
     let cancelled = false;
     (async()=>{
       setFeedLoading(true);
-      const { data:raw } = await supabase.from("checkins").select("*").order("created_at",{ascending:false}).limit(feedLimit+1);
+      const { data:raw } = await supabase.from("checkins").select("*").order("created_at",{ascending:false}).limit((user?feedLimit:10)+1);
       if(cancelled) return;
       const rows = raw||[];
-      setFeedHasMore(rows.length>feedLimit);
-      const data = rows.slice(0,feedLimit).filter(d=>!blockedIds.includes(d.user_id));
+      setFeedHasMore(rows.length>(user?feedLimit:10));
+      const data = rows.slice(0,user?feedLimit:10).filter(d=>!blockedIds.includes(d.user_id));
       const userIds = [...new Set(data.map(d=>d.user_id).filter(Boolean))];
       let pmap = {};
       if(userIds.length>0){
@@ -2361,7 +2363,7 @@ useEffect(()=>{
       setFeedLoading(false);
     })();
     return ()=>{ cancelled = true; };
-  },[tab, feedTab, feedLimit, blockedIds]);
+  },[tab, feedTab, feedLimit, blockedIds, user]);
 
   const loadCheckins = async (userId) => {
     const { data, error } = await supabase
@@ -3021,8 +3023,8 @@ const searchGeo = async (q) => {
                 })}
                 {feedHasMore && (
                   <div style={{textAlign:"center",padding:"16px"}}>
-                    <button onClick={()=>setFeedLimit(n=>n+30)} disabled={feedLoading}
-                      style={{background:"none",border:"1px solid var(--gray-100)",borderRadius:999,padding:"8px 20px",fontSize:13,color:"var(--text2)",cursor:"pointer",fontFamily:"inherit"}}>{t('feedMore')}</button>
+                    <button onClick={()=>{ if(!requireLogin("feed")) return; setFeedLimit(n=>n+30); }} disabled={feedLoading}
+                      style={{background:"none",border:"1px solid var(--gray-100)",borderRadius:999,padding:"8px 20px",fontSize:13,color:"var(--text2)",cursor:"pointer",fontFamily:"inherit"}}>{user?t('feedMore'):t('feedGuestMore')}</button>
                   </div>
                 )}
               </div>
@@ -4754,7 +4756,7 @@ const searchGeo = async (q) => {
           <div className="modal-backdrop" style={{zIndex:1200}} onClick={()=>setLoginSheet(null)}>
             <div className="modal-sheet" style={{padding:"14px 20px 30px"}} onClick={e=>e.stopPropagation()}>
               <div style={{width:36,height:4,borderRadius:2,background:"var(--gray-200)",margin:"0 auto 16px"}}/>
-              <div style={{fontSize:17,fontWeight:700,textAlign:"center",whiteSpace:"pre-line",color:"var(--text)",lineHeight:1.5}}>{t(loginSheet==="save"?'loginSheetSave':'loginSheetCheckin')}</div>
+              <div style={{fontSize:17,fontWeight:700,textAlign:"center",whiteSpace:"pre-line",color:"var(--text)",lineHeight:1.5}}>{t(loginSheet==="save"?'loginSheetSave':loginSheet==="feed"?'loginSheetFeed':'loginSheetCheckin')}</div>
               <div style={{fontSize:13,color:"var(--text2)",textAlign:"center",marginTop:6}}>{t('loginSheetSub')}</div>
               <div style={{margin:"16px auto 20px",width:"fit-content",fontSize:13,lineHeight:2,color:"var(--text)"}}>
                 {['loginBenefit1','loginBenefit2','loginBenefit3'].map(k=>(
