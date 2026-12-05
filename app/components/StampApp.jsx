@@ -2084,6 +2084,7 @@ export default function App() {
     arcDir.current=dx<0?"l":"r"; setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
   const [qcSpot, setQcSpot] = useState(null);
   const [qcInfoEditFor, setQcInfoEditFor] = useState(""); /* QCINFO_V2 */
+  useEffect(()=>{ setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcInfoEditFor(""); },[qcSpot?.id, qcSpot?.name]); /* QCINFO_V3 */
   const [qcAuto, setQcAuto] = useState(false);
   const [qcFull, setQcFull] = useState(false);
   const [qcDy, setQcDy] = useState(0);
