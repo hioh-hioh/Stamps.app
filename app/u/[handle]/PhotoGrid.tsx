@@ -7,6 +7,18 @@ type P = { id: string | number; url: string; alt: string };
 // THUMB_V1
 const thumb = (u: string) => (/\/object\/public\/photos\/(checkins|photos)\//.test(u) && !/_t\.jpg(\?.*)?$/.test(u)) ? u.replace(/\.[A-Za-z0-9]+(\?.*)?$/, "_t.jpg") : u;
 
+function ZoomImg({ url, alt }: { url: string; alt: string }) { // IMGSPEED_V1
+  const [src, setSrc] = useState(thumb(url));
+  useEffect(() => {
+    let off = false;
+    const im = new Image();
+    im.onload = () => { if (!off) setSrc(url); };
+    im.src = url;
+    return () => { off = true; };
+  }, [url]);
+  return <img src={src} alt={alt} draggable={false} onError={(e) => { e.currentTarget.onerror = null; setSrc(url); }} style={{ maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", userSelect: "none" }} />;
+}
+
 export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideGrid = false, openIndex = null, onClose }: { photos: P[]; cols?: number; gap?: number; radius?: number; hideGrid?: boolean; openIndex?: number | null; onClose?: () => void }) { // SHAREMY_V1
   const [idx, setIdx] = useState<number | null>(null);
   const [dx, setDx] = useState(0);
@@ -60,7 +72,7 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
       <div style={{ display: hideGrid ? "none" : "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap }}>
         {photos.map((x, i) => (
           <div key={x.id} onClick={() => { if (embedded) { postOpen(x.id); return; } setDx(0); setIdx(i); }} style={{ aspectRatio: "1 / 1", borderRadius: radius, overflow: "hidden", background: "#fff", cursor: "pointer" }}>
-            <img src={thumb(x.url)} alt={x.alt} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = x.url; }} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={thumb(x.url)} alt={x.alt} loading={i < 12 ? "eager" : "lazy"} decoding="async" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = x.url; }} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         ))}
       </div>
@@ -83,7 +95,7 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
             {photos.map((x, i) => (
               <div key={x.id} style={{ width: w, flexShrink: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 14 }}>
                 {Math.abs(i - idx) <= 2 && (
-                  <img src={x.url} alt={x.alt} draggable={false} style={{ maxWidth: "100%", maxHeight: "80vh", objectFit: "contain", userSelect: "none" }} />
+                  <ZoomImg url={x.url} alt={x.alt} />
                 )}
                 {x.alt && <div style={{ color: "#222", fontSize: 15, fontWeight: 700, padding: "0 16px", textAlign: "center" }}>{x.alt}</div>}
               </div>

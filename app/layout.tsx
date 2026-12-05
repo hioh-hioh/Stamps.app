@@ -69,6 +69,7 @@ export default function RootLayout({
       translate="no"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased notranslate`}
     >
+      <head>{process.env.NEXT_PUBLIC_SUPABASE_URL && <link rel="preconnect" href={process.env.NEXT_PUBLIC_SUPABASE_URL} crossOrigin="" />}</head>
       <body className="min-h-full flex flex-col">
         <Script
           src="https://www.googletagmanager.com/gtag/js?id=G-HCEPBT9KVB"
