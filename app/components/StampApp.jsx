@@ -2083,6 +2083,7 @@ export default function App() {
     const n=dx<0?i+1:i-1; if(n<0||n>=seq.length) return;
     arcDir.current=dx<0?"l":"r"; setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
   const [qcSpot, setQcSpot] = useState(null);
+  const [qcInfoEditFor, setQcInfoEditFor] = useState(""); /* QCINFO_V2 */
   const [qcAuto, setQcAuto] = useState(false);
   const [qcFull, setQcFull] = useState(false);
   const [qcDy, setQcDy] = useState(0);
@@ -2514,7 +2515,7 @@ const searchGeo = async (q) => {
     el.classList.add("closing"); if(bk) bk.classList.add("closing");
     setTimeout(closeQuickNow,230);
   };
-  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcDy(0); setQcFull(false); };
+  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcInfoEditFor(""); setQcDy(0); setQcFull(false); };
   const openPlacePicker = (target) => { setPickFor(target); setSpotSearch(""); setGeoResults([]); setNewCiOpen(true); };
   const assignPlace = async (id, spot) => {
     const patch = { spot_name: spot.name, spot_id: String(spot.id||""), category: spot.category||"", area: spot.area||"", lat: spot.lat ?? null, lng: spot.lng ?? null };
@@ -4386,6 +4387,18 @@ const searchGeo = async (q) => {
                       const _lo=["改札内","改札外","駅員に依頼"], _ho=["終日","9:00-17:00","10:00-18:00"];
                       const _locVis=locInput||(!!ciLocation&&!_lo.includes(ciLocation));
                       const _hoVis=hoursInput||(!!ciHours&&!_ho.includes(ciHours));
+  const _sc2=(typeof window!=="undefined"&&window.__spotsCache?.[qcSpot?.name])||{};
+  const _hv=qcSpot?.hours||_sc2.hours||"";
+  const _lr=qcSpot?.location||_sc2.location||"";
+  const _lv=(_lr&&_lr!==qcSpot?.address&&_lr!==qcSpot?.formatted_address)?_lr:"";
+  const _key=String(qcSpot?.id||qcSpot?.name||"");
+  if((_hv||_lv)&&qcInfoEditFor!==_key){
+    return (<>
+      {_hv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",marginTop:2,color:"#9B9B97"}}><Ic.Clock/></span><span>{_hv}</span></div>}
+      {_lv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",marginTop:2,color:"#9B9B97"}}><Ic.Pin/></span><span>{_lv}</span></div>}
+      <button onClick={()=>{setCiHours(_hv);setCiLocation(_lv);setQcInfoEditFor(_key);}} style={{marginTop:4,padding:0,background:"none",border:"none",color:"#9B9B97",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>情報を修正する</button>
+    </>);
+  }
                       return (<>
                         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                           {_lo.map(o=>(<button key={o} onClick={()=>setCiLocation(ciLocation===o?"":o)} style={_chip(ciLocation===o)}>{o}</button>))}
