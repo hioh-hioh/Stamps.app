@@ -1197,11 +1197,12 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 
 /* New checkin search overlay *//* Map nearby search overlay */
 .nearby-overlay{
-  position:absolute;top:0;left:0;right:0;bottom:0;background:var(--white);
+  position:absolute;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.18);
   z-index:240;
   display:none;
-  flex-direction:column
+  flex-direction:column;justify-content:flex-end /* MAPSEARCH_V1 */
 }
+.nearby-sheet{height:86%;background:var(--white);border-radius:20px 20px 0 0;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 -6px 24px rgba(0,0,0,.14);animation:qcUp .3s cubic-bezier(.2,.8,.2,1)}
 .nearby-overlay.open{display:flex}
 .nearby-search-top{
   padding:16px 16px 8px;
@@ -2631,6 +2632,42 @@ const searchGeo = async (q) => {
   const [loginSheet, setLoginSheet] = useState(null);
   useEffect(()=>{ if(user) setLoginSheet(null); },[user]);
   const trackEv = (name, params) => { try{ window.gtag && window.gtag("event", name, params||{}); }catch(e){} };
+  const [nearbyPlaces, setNearbyPlaces] = useState([]);
+  useEffect(()=>{
+    if(!nearbyOpen || !userLocation) return;
+    let off=false;
+    (async()=>{
+      try{
+        const r = await fetch(`/api/places/nearby?lat=${userLocation.lat}&lng=${userLocation.lng}`);
+        const d = await r.json();
+        if(!off) setNearbyPlaces(d.places||[]);
+      }catch(e){ if(!off) setNearbyPlaces([]); }
+    })();
+    return ()=>{ off=true; };
+  },[nearbyOpen, userLocation?.lat, userLocation?.lng]);
+  const pickNearbyPlace = async (pl) => {
+    try{
+      const res = await fetch(`/api/places/details?place_id=${pl.place_id}`);
+      const data = await res.json();
+      const result = data.result;
+      if(!result) return;
+      const spot = {
+        id: pl.place_id,
+        name: pl.name || result.name,
+        address: result.formatted_address || "",
+        lat: result.geometry.location.lat,
+        lng: result.geometry.location.lng,
+        category: result.types?.[0] || "place",
+        area: result.address_components?.find(c=>c.types?.includes("locality"))?.long_name || "",
+        checkins: 0, hours: "", location: result.formatted_address || "", reviews: [], comment: "",
+      };
+      const { data: _ex } = await supabase.from("spots").select("*").eq("id", spot.id).maybeSingle();
+      if(_ex){ Object.assign(spot, _ex); } else { await supabase.from("spots").upsert(spot, { onConflict: "id" }); }
+      setNearbyOpen(false); setNearbySearch(""); setNearbyGeoResults([]);
+      if(window.__mapboxFlyTo) window.__mapboxFlyTo(spot.lng, spot.lat);
+      setSelSpot(spot); setTab("map");
+    }catch(e){}
+  };
   const requireLogin = (reason) => {
     if(user) return true;
     trackEv("login_prompt_shown", {reason});
@@ -3344,7 +3381,7 @@ const searchGeo = async (q) => {
 </div>
 
             {/* search */}
-            <div className="sbar" style={{position:"absolute",top:isNative?56:16,left:16,right:16}}
+            <div className="sbar" style={{position:"absolute",top:isNative?72:32,left:16,right:16}}
               onClick={()=>{
                 setNearbyOpen(true);
                 setLocLoading(true);
@@ -3362,7 +3399,7 @@ const searchGeo = async (q) => {
             
 
             {/* Filter bar */}
-            <div className="map-filter-bar" style={{top:isNative?112:72}}>
+            <div className="map-filter-bar" style={{top:isNative?128:88}}>
               <button className={`map-filter-btn ${mapFilter==="all"?"on":""}`}
                 onClick={()=>{setMapFilter("all");setShowSaved(false);}}>
                 {t('filterAll')}
@@ -4205,12 +4242,12 @@ const searchGeo = async (q) => {
 
 
         {/* ════ NEARBY SEARCH OVERLAY ════ */}
-        <div className={`nearby-overlay ${nearbyOpen?"open":""}`}>
-          <div className="nearby-search-top" style={{paddingTop:isNative?52:16}}>
-            <button className="nearby-back" onClick={()=>{setNearbyOpen(false);setNearbySearch("");}}>
-              <Ic.Back/> {t('backToMap')}
-            </button>
-            <div className="nearby-search-input">
+        <div className={`nearby-overlay ${nearbyOpen?"open":""}`} onClick={()=>{setNearbyOpen(false);setNearbySearch("");}}>
+          <div className="nearby-sheet" onClick={e=>e.stopPropagation()}>
+          <div className="nearby-search-top" style={{paddingTop:10}}>
+            <div style={{width:36,height:4,borderRadius:2,background:"var(--gray-200)",margin:"0 auto 10px"}}/>
+            <div style={{display:"flex",alignItems:"center",gap:10}}>
+            <div className="nearby-search-input" style={{flex:1}}>
               <Ic.Search/>
               <input
                 placeholder={t('searchPlaceholderStation')}
@@ -4230,6 +4267,8 @@ const searchGeo = async (q) => {
                 }}
                 autoFocus
               />
+            </div>
+            <button onClick={()=>{setNearbyOpen(false);setNearbySearch("");}} style={{background:"none",border:"none",color:"var(--accent, #2D7FF9)",fontSize:14,cursor:"pointer",fontFamily:"inherit",padding:0,flexShrink:0}}>{t('cancel')}</button>
             </div>
           </div>
           <div className="nearby-list">
@@ -4274,6 +4313,25 @@ const searchGeo = async (q) => {
             ) : (
               locLoading ? (
                 <div style={{padding:"40px 16px",textAlign:"center",color:"var(--text3)",fontSize:13}}>{t('gettingLocation')}</div>
+              ) : nearbyPlaces.length>0 ? (
+                <>
+                  <div className="nearby-section-label" style={{textTransform:"none",letterSpacing:0}}>近くの場所</div>
+                  {nearbyPlaces.map(pl=>{
+                    const reg = dbSpots.find(x=>String(x.id)===String(pl.place_id));
+                    const cnt = reg?.checkins||0;
+                    const d = userLocation && pl.lat!=null ? calcDist(userLocation.lat,userLocation.lng,pl.lat,pl.lng) : null;
+                    return (
+                      <div key={pl.place_id} className="nearby-item" onClick={()=>{
+                        if(reg){ setNearbyOpen(false); setNearbySearch(""); if(window.__mapboxFlyTo) window.__mapboxFlyTo(reg.lng, reg.lat); setSelSpot(reg); setTab("map"); }
+                        else pickNearbyPlace(pl);
+                      }}>
+                        <div className="nearby-icon" style={{color:"var(--text3)"}}><Ic.Pin/></div>
+                        <div className="nearby-info"><h4>{pl.name}</h4><p style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{pl.address}</p></div>
+                        <div className="nearby-dist">{d!=null && fmtDist(d)}{cnt>0 && <span>スタンプ {cnt}</span>}</div>
+                      </div>
+                    );
+                  })}
+                </>
               ) : (()=>{
                 const filtered = dbSpots
                   .map(s=>({...s, dist: userLocation ? calcDist(userLocation.lat,userLocation.lng,s.lat,s.lng) : null}))
@@ -4310,6 +4368,7 @@ const searchGeo = async (q) => {
                 </>;
               })()
             )}
+          </div>
           </div>
         </div>
 

@@ -45,9 +45,30 @@ export async function GET(request) {
     },
   })).filter(p => p.place_id);
 
-  if (lat && lng) {
-    predictions.sort((a, b) => (a.distance_meters ?? Infinity) - (b.distance_meters ?? Infinity));
-  }
+  let merged = predictions;
+  try {
+    const tb = { textQuery: q, languageCode: "ja", regionCode: "JP", pageSize: 10 };
+    if (lat && lng) {
+      tb.locationBias = { circle: { center: { latitude: parseFloat(lat), longitude: parseFloat(lng) }, radius: 50000.0 } };
+    }
+    const tr = await fetch("https://places.googleapis.com/v1/places:searchText", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Goog-Api-Key": key,
+        "X-Goog-FieldMask": "places.id,places.displayName,places.formattedAddress",
+      },
+      body: JSON.stringify(tb),
+    });
+    const td = await tr.json();
+    const seen = new Set(predictions.map(p => p.place_id));
+    const extra = (td.places || []).filter(p => p.id && !seen.has(p.id)).map(p => ({
+      place_id: p.id,
+      description: (p.displayName?.text || "") + " " + (p.formattedAddress || ""),
+      structured_formatting: { main_text: p.displayName?.text || "", secondary_text: (p.formattedAddress || "").replace(/^日本、(〒[0-9-]+\s*)?/, "") },
+    }));
+    merged = predictions.concat(extra).slice(0, 12);
+  } catch (e) {}
 
-  return Response.json({ predictions });
+  return Response.json({ predictions: merged });
 }
