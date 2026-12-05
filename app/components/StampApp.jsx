@@ -2091,6 +2091,10 @@ export default function App() {
     arcDir.current=dx<0?"l":"r"; setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
   const [qcSpot, setQcSpot] = useState(null);
   const [qcInfoEditFor, setQcInfoEditFor] = useState(""); /* QCINFO_V2 */
+  const [qcSearching, setQcSearching] = useState(false); /* QCSEARCH_V1 */
+  const [qcQ, setQcQ] = useState("");
+  const [qcRes, setQcRes] = useState([]);
+  const [qcLoad, setQcLoad] = useState(false);
   useEffect(()=>{ setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcInfoEditFor(""); },[qcSpot?.id, qcSpot?.name]); /* QCINFO_V3 */
   const [qcAuto, setQcAuto] = useState(false);
   const [qcFull, setQcFull] = useState(false);
@@ -2526,7 +2530,7 @@ const searchGeo = async (q) => {
     el.classList.add("closing"); if(bk) bk.classList.add("closing");
     setTimeout(closeQuickNow,230);
   };
-  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcInfoEditFor(""); setQcDy(0); setQcFull(false); };
+  const closeQuickNow = () => { setQcOpen(false); setQcSpot(null); setQcAuto(false); setCiPhotos([]); setCiText(""); setCiHours(""); setCiLocation(""); setHoursInput(false); setLocInput(false); setQcInfoEditFor(""); setQcSearching(false); setQcDy(0); setQcFull(false); };
   const openPlacePicker = (target) => { setPickFor(target); setSpotSearch(""); setGeoResults([]); setNewCiOpen(true); };
   const assignPlace = async (id, spot) => {
     const patch = { spot_name: spot.name, spot_id: String(spot.id||""), category: spot.category||"", area: spot.area||"", lat: spot.lat ?? null, lng: spot.lng ?? null };
@@ -2643,7 +2647,7 @@ const searchGeo = async (q) => {
   const trackEv = (name, params) => { try{ window.gtag && window.gtag("event", name, params||{}); }catch(e){} };
   const [nearbyPlaces, setNearbyPlaces] = useState([]);
   useEffect(()=>{
-    if(!nearbyOpen || !userLocation) return;
+    if((!nearbyOpen && !qcSearching) || !userLocation) return;
     let off=false;
     (async()=>{
       try{
@@ -2653,7 +2657,48 @@ const searchGeo = async (q) => {
       }catch(e){ if(!off) setNearbyPlaces([]); }
     })();
     return ()=>{ off=true; };
-  },[nearbyOpen, userLocation?.lat, userLocation?.lng]);
+  },[nearbyOpen, qcSearching, userLocation?.lat, userLocation?.lng]);
+  const openQcSearch = () => {
+    setQcQ(""); setQcRes([]); setQcSearching(true);
+    if(!userLocation && typeof navigator!=="undefined" && navigator.geolocation){
+      navigator.geolocation.getCurrentPosition(pos=>setUserLocation({lat:pos.coords.latitude,lng:pos.coords.longitude}),()=>{});
+    }
+  };
+  const qcSearchRun = async (q) => {
+    setQcQ(q);
+    if(q.trim().length<2){ setQcRes([]); return; }
+    setQcLoad(true);
+    try{
+      const locParam = userLocation ? "&lat="+userLocation.lat+"&lng="+userLocation.lng : "";
+      const r = await fetch("/api/places?q="+encodeURIComponent(q)+locParam);
+      const d = await r.json();
+      setQcRes(d.predictions||[]);
+    }catch(e){ setQcRes([]); }
+    finally{ setQcLoad(false); }
+  };
+  const qcPickPlace = async (pl) => {
+    try{
+      const reg = dbSpots.find(x=>String(x.id)===String(pl.place_id));
+      if(reg){ setQcSpot(reg); setQcAuto(false); setQcFull(true); setQcSearching(false); return; }
+      const res = await fetch(`/api/places/details?place_id=${pl.place_id}`);
+      const data = await res.json();
+      const result = data.result;
+      if(!result) return;
+      const spot = {
+        id: pl.place_id,
+        name: pl.name || pl.structured_formatting?.main_text || result.name,
+        address: result.formatted_address || "",
+        lat: result.geometry.location.lat,
+        lng: result.geometry.location.lng,
+        category: result.types?.[0] || "place",
+        area: result.address_components?.find(c=>c.types?.includes("locality"))?.long_name || "",
+        checkins: 0, hours: "", location: result.formatted_address || "", reviews: [], comment: "",
+      };
+      const { data: _ex } = await supabase.from("spots").select("*").eq("id", spot.id).maybeSingle();
+      if(_ex){ Object.assign(spot, _ex); } else { await supabase.from("spots").upsert(spot, { onConflict: "id" }); }
+      setQcSpot(spot); setQcAuto(false); setQcFull(true); setQcSearching(false);
+    }catch(e){}
+  };
   const pickNearbyPlace = async (pl) => {
     try{
       const res = await fetch(`/api/places/details?place_id=${pl.place_id}`);
@@ -4407,15 +4452,60 @@ const searchGeo = async (q) => {
         {qcOpen && !newCiOpen && (
           <div style={{position:"fixed",inset:0,zIndex:1200}}> {/* QUICK_V1 QUICKFIX_V1 */}
             <div className="qc-back" onClick={closeQuick} style={{position:"absolute",inset:0,background:"rgba(0,0,0,.25)"}}/>
-            <div className="qc-sheet" style={{position:"absolute",left:0,right:0,bottom:0,maxHeight:qcFull?"92%":"66%",display:"flex",flexDirection:"column",background:"#fff",borderRadius:"22px 22px 0 0",boxShadow:"0 -6px 24px rgba(0,0,0,.18)",transform:`translateY(${Math.max(0,qcDy)}px)`,transition:qcDragging?"none":"transform .25s ease, max-height .25s ease"}}>
+            <div className="qc-sheet" style={{position:"absolute",left:0,right:0,bottom:0,maxHeight:(qcFull||qcSearching)?"92%":"66%",height:qcSearching?"92%":"auto",display:"flex",flexDirection:"column",background:"#fff",borderRadius:"22px 22px 0 0",boxShadow:"0 -6px 24px rgba(0,0,0,.18)",transform:`translateY(${Math.max(0,qcDy)}px)`,transition:qcDragging?"none":"transform .25s ease, max-height .25s ease"}}>
               <div onPointerDown={qcDown} onPointerMove={qcMove} onPointerUp={qcUp} onPointerCancel={qcUp} style={{padding:"10px 0 12px",touchAction:"none",cursor:"grab",flexShrink:0}}>
                 <div style={{width:40,height:5,borderRadius:3,background:"#D8D8D5",margin:"0 auto"}}/>
               </div>
+              {qcSearching && (
+                <div style={{position:"absolute",left:0,right:0,top:27,bottom:0,background:"#fff",zIndex:5,display:"flex",flexDirection:"column"}}>
+                  <div style={{padding:"0 16px 8px",flexShrink:0,display:"flex",alignItems:"center",gap:10}}>
+                    <div className="nearby-search-input" style={{flex:1}}>
+                      <Ic.Search/>
+                      <input placeholder={t('searchPlaceholderStation')} value={qcQ} onChange={e=>qcSearchRun(e.target.value)} autoFocus/>
+                    </div>
+                    <button onClick={()=>setQcSearching(false)} style={{background:"none",border:"none",color:"var(--accent, #2D7FF9)",fontSize:14,cursor:"pointer",fontFamily:"inherit",padding:0,flexShrink:0}}>{t('cancel')}</button>
+                  </div>
+                  <div style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"0 16px calc(env(safe-area-inset-bottom) + 24px)"}}>
+                    {qcQ.trim().length>=2 ? (
+                      <>
+                        {qcLoad && <div style={{padding:"24px 16px",textAlign:"center",color:"var(--text3)",fontSize:13}}>{t('searching')}</div>}
+                        {!qcLoad && qcRes.map(f=>(
+                          <div key={f.place_id} className="nearby-item" onClick={()=>qcPickPlace(f)}>
+                            <div className="nearby-info">
+                              <h4>{f.structured_formatting?.main_text || f.description}</h4>
+                              <p style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.structured_formatting?.secondary_text || f.description}</p>
+                            </div>
+                            {spotCount(f.place_id,f.structured_formatting?.main_text)>0 && <div className="nearby-dist" style={{fontSize:12,color:"var(--text2)",whiteSpace:"nowrap"}}>スタンプ {spotCount(f.place_id,f.structured_formatting?.main_text)}</div>}
+                          </div>
+                        ))}
+                        {!qcLoad && qcRes.length===0 && <div style={{padding:"32px 16px",textAlign:"center",color:"var(--text3)",fontSize:13}}>{t('notFound')}</div>}
+                      </>
+                    ) : (
+                      nearbyPlaces.length>0 ? (
+                        <>
+                          <div className="nearby-section-label" style={{textTransform:"none",letterSpacing:0}}>近くの場所</div>
+                          {nearbyPlaces.map(pl=>{
+                            const d = userLocation && pl.lat!=null ? calcDist(userLocation.lat,userLocation.lng,pl.lat,pl.lng) : null;
+                            const cnt = spotCount(pl.place_id, pl.name);
+                            return (
+                              <div key={pl.place_id} className="nearby-item" onClick={()=>qcPickPlace(pl)}>
+                                <div className="nearby-icon" style={{color:"var(--text3)"}}><Ic.Pin/></div>
+                                <div className="nearby-info"><h4>{pl.name}</h4><p style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{pl.address}</p></div>
+                                <div className="nearby-dist">{d!=null && fmtDist(d)}{cnt>0 && <span>スタンプ {cnt}</span>}</div>
+                              </div>
+                            );
+                          })}
+                        </>
+                      ) : (<div style={{padding:"32px 16px",textAlign:"center",color:"var(--text3)",fontSize:13}}>{userLocation ? t('searching') : t('gettingLocation')}</div>)
+                    )}
+                  </div>
+                </div>
+              )}
               <div style={{flex:1,minHeight:0,overflowY:"auto",WebkitOverflowScrolling:"touch",overscrollBehavior:"contain",padding:"0 16px calc(env(safe-area-inset-bottom) + 24px)"}}>
                 {/* 場所 */}
                 {qcSpot ? (
                   <>
-                  <div onClick={()=>openPlacePicker("quick")} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",border:"1px solid #616168",borderRadius:14,cursor:"pointer"}}>
+                  <div onClick={openQcSearch} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",border:"1px solid #616168",borderRadius:14,cursor:"pointer"}}>
                     <span style={{fontSize:15,fontWeight:700,color:"#1A1A18",minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{qcSpot.name}</span>
                     <span style={{fontSize:13,color:"#616168",flexShrink:0,marginLeft:8}}>{t('qcChange')}</span>
                   </div>
@@ -4423,7 +4513,7 @@ const searchGeo = async (q) => {
                   </>
                 ) : (
                   <>
-                  <div onClick={()=>openPlacePicker("quick")} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",border:"1px solid #EBEBEB",borderRadius:14,cursor:"pointer"}}>
+                  <div onClick={openQcSearch} style={{display:"flex",justifyContent:"space-between",alignItems:"center",padding:"14px 16px",border:"1px solid #EBEBEB",borderRadius:14,cursor:"pointer"}}>
                     <span style={{fontSize:15,color:"#9B9B97"}}>{t('qcPlacePh')}</span><span style={{color:"#9B9B97"}}>›</span>
                   </div>
                   {(()=>{
