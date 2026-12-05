@@ -4188,10 +4188,10 @@ const searchGeo = async (q) => {
               <div className="arc-sub">{selArc.sub}</div>
               <div className="arc-date">{selArc.date}</div>
               {selArc.limited && (
-                <div style={{display:"flex",alignItems:"center",gap:6,marginTop:6}}>
+                <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4,marginTop:6}}> {/* LIMITEDSTACK_V1 */}
                   {isEnded(selArc.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
                   {selArc.eventName && <span style={{fontSize:12,color:"var(--text)",fontWeight:600}}>{selArc.eventName}</span>}
-                  {selArc.dateFrom && <span style={{fontSize:12,color:"var(--text3)"}}>{selArc.dateFrom} → {selArc.dateTo||t('tbd')}</span>}
+                  {selArc.dateFrom && <span style={{fontSize:12,color:"var(--text3)",whiteSpace:"nowrap"}}>{selArc.dateFrom} → {selArc.dateTo||t('tbd')}</span>}
                 </div>
               )}
               <p className="arc-note">{selArc.note}</p>
