@@ -1,6 +1,7 @@
 "use client";
 // SWIPE_V2
 import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom"; // LBPORTAL_V1
 
 type P = { id: string | number; url: string; alt: string };
 // THUMB_V1
@@ -61,13 +62,13 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
           </div>
         ))}
       </div>
-      {idx !== null && (
+      {idx !== null && typeof document !== "undefined" && createPortal(
         <div
           onClick={() => { if (!st.current.moved) { setIdx(null); onClose?.(); } }}
           data-zoom="1" onTouchStart={onStart}
           onTouchMove={onMove}
           onTouchEnd={onEnd}
-          style={{ position: "fixed", inset: 0, zIndex: 100, background: "#fff" /* LIGHTWHITE_V1 */, overflow: "hidden", touchAction: "pan-y" }}
+          style={{ position: "fixed", inset: 0, zIndex: 5000, background: "#fff" /* LIGHTWHITE_V1 */, overflow: "hidden", touchAction: "pan-y" }}
         >
           <div
             style={{
@@ -88,7 +89,8 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
           </div>
           <button onClick={(e) => { e.stopPropagation(); setIdx(null); onClose?.(); }} aria-label="閉じる" style={{ position: "absolute", top: "calc(16px + env(safe-area-inset-top))", right: 16, background: "none", border: "none", color: "#222", fontSize: 28, lineHeight: 1, cursor: "pointer" }}>✕</button>
           {n > 1 && <div style={{ position: "absolute", bottom: "calc(24px + env(safe-area-inset-bottom))", width: "100%", textAlign: "center", color: "#888", fontSize: 12 }}>{idx + 1} / {n}</div>}
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );
