@@ -64,7 +64,7 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
       {idx !== null && (
         <div
           onClick={() => { if (!st.current.moved) { setIdx(null); onClose?.(); } }}
-          onTouchStart={onStart}
+          data-zoom="1" onTouchStart={onStart}
           onTouchMove={onMove}
           onTouchEnd={onEnd}
           style={{ position: "fixed", inset: 0, zIndex: 100, background: "#fff" /* LIGHTWHITE_V1 */, overflow: "hidden", touchAction: "pan-y" }}
