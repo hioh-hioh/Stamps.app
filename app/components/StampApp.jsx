@@ -4241,7 +4241,7 @@ const searchGeo = async (q) => {
                     if(!result) return;
                     const spot = {
                       id: f.place_id,
-                      name: result.name,
+                      name: (f.structured_formatting?.main_text || result.name), /* SEARCHNAME_V1 */
                       address: result.formatted_address || "",
                       lat: result.geometry.location.lat,
                       lng: result.geometry.location.lng,
@@ -4421,7 +4421,7 @@ const searchGeo = async (q) => {
                 if(!result) return;
                 const spot = {
                   id: f.place_id,
-                  name: result.name,
+                  name: (f.structured_formatting?.main_text || result.name), /* SEARCHNAME_V1 */
                   address: result.formatted_address || "",
                   lat: result.geometry.location.lat,
                   lng: result.geometry.location.lng,
