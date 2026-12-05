@@ -213,6 +213,7 @@ const T = {
   feedMore:             { ja:"もっと見る", en:"Load more", zh:"加载更多" },
   feedGuestMore:        { ja:"ログインして続きを見る", en:"Log in to see more", zh:"登录后查看更多" },
   loginSheetFeed:       { ja:"続きを見るには\nログインが必要です", en:"Log in to see\nmore posts", zh:"登录后即可\n查看更多" },
+  loginSheetReport:     { ja:"通報するには\nログインが必要です", en:"Log in to\nreport a post", zh:"登录后即可\n举报" },
   scanBtn:              { ja:"スキャン", en:"Scan", zh:"扫描" },
   scanTitle:            { ja:"スキャン", en:"Scan", zh:"扫描" },
   scanHint:             { ja:"スタンプの範囲を枠で囲んでください", en:"Frame the stamp", zh:"请框住印章" },
@@ -2077,9 +2078,10 @@ export default function App() {
   const mpTe = (e) => { const sw=mpSw.current; if(sw.x==null||sw.skip) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; mpSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return; const order=["all","folders","book"]; const i=order.indexOf(mpTab); const n=dx<0?i+1:i-1; if(n<0||n>=order.length) return; setMpTab(order[n]); };
   const arcSw = useRef({x:null});
   const arcDir = useRef("n");
+  const [arcOther, setArcOther] = useState(null); /* OTHERARC_V1 */
   const arcTs = (e) => { if(e.touches.length!==1){ arcSw.current={x:null}; return; } const tt=e.touches[0]; arcSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-noswipe="1"]'))}; };
   const arcTe = (e) => { const sw=arcSw.current; if(sw.x==null||sw.skip||!selArc) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; arcSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return;
-    const base=(selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives;
+    const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives);
     const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); if(i<0) return;
     const n=dx<0?i+1:i-1; if(n<0||n>=seq.length) return;
     arcDir.current=dx<0?"l":"r"; setSelArc(seq[n]); const el=document.querySelector(".arc-overlay"); if(el&&el.scrollTo) el.scrollTo(0,0); };
@@ -2668,6 +2670,26 @@ const searchGeo = async (q) => {
       setSelSpot(spot); setTab("map");
     }catch(e){}
   };
+  useEffect(()=>{
+    const onMsg = async (e) => {
+      if(e.origin!==window.location.origin) return;
+      const d=e.data; if(!d || d.type!=="stamps_open_post" || !d.id) return;
+      const uid = viewUser?.id; if(!uid) return;
+      const { data } = await supabase.from("checkins").select("*").eq("user_id", uid).order("created_at",{ascending:false}).limit(300);
+      const pad=(n)=>String(n).padStart(2,"0");
+      const list=(data||[]).map(c=>{ const dt=c.created_at?new Date(c.created_at):null; return {
+        id:c.id, user_id:c.user_id, spot:c.spot_name||"", sub:c.spot_name?`${catLabel(c.category)}　${c.area||""}`:"",
+        date: dt?`${dt.getFullYear()}/${pad(dt.getMonth()+1)}/${pad(dt.getDate())} ${pad(dt.getHours())}:${pad(dt.getMinutes())}`:"",
+        note:c.note||"", emoji:c.emoji||"", hasImg:(c.photo_urls||[]).length>0, photos:c.photo_urls||[], color:c.color||"#E1F5EE",
+        category:c.category||"", tags:[], limited:!!c.limited, eventName:c.event_name||"", dateFrom:c.date_from||"", dateTo:c.date_to||"",
+        lat:c.lat, lng:c.lng, spot_id:c.spot_id };
+      }).filter(a=>a.photos.length>0);
+      const hit=list.find(a=>String(a.id)===String(d.id)); if(!hit) return;
+      arcDir.current="n"; setArcOther({list, uid}); setSelArc(hit);
+    };
+    window.addEventListener("message", onMsg);
+    return ()=>window.removeEventListener("message", onMsg);
+  },[viewUser?.id]);
   const requireLogin = (reason) => {
     if(user) return true;
     trackEv("login_prompt_shown", {reason});
@@ -4201,9 +4223,9 @@ const searchGeo = async (q) => {
         <div className={`arc-overlay ${selArc?"open":""}`} onTouchStart={arcTs} onTouchEnd={arcTe}>
           {selArc && <>
             <div className={`arc-hd ${isNative?"native":""}`}>
-              <button className="arc-back" onClick={()=>{ arcDir.current="n"; setSelArc(null); }}><Ic.Back/></button>
-              <h2>{selArcFolderName || t('checkinRecordsTitle')}</h2>
-              {(()=>{ const base=(selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives; const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#6B6B67",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
+              <button className="arc-back" onClick={()=>{ arcDir.current="n"; setSelArc(null); setArcOther(null); }}><Ic.Back/></button>
+              <h2>{arcOther ? (viewUser?.name||"") : (selArcFolderName || t('checkinRecordsTitle'))}</h2>
+              {(()=>{ const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives); const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#6B6B67",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
             </div>
             <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflow:"hidden",position:"relative",flex:"none"}}>
             {selArc.photos && selArc.photos.length > 0 ? (
@@ -4217,7 +4239,7 @@ const searchGeo = async (q) => {
             )}
             <div className="arc-body">
               <div style={{display:"flex",alignItems:"flex-start",justifyContent:"space-between"}}>
-                <div className="arc-spot" style={{flex:1}}>{selArc.spot||t('placeUnset')}{!selArc.spot && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:selArc.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",verticalAlign:"middle"}}>{t('placeSet')}</button>}</div>
+                <div className="arc-spot" style={{flex:1}}>{selArc.spot||t('placeUnset')}{!selArc.spot && !arcOther && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:selArc.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",verticalAlign:"middle"}}>{t('placeSet')}</button>}</div>
                 <button onClick={()=>setArcMenuOpen(true)} style={{position:"absolute",top:14,right:12,zIndex:2,background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"6px 8px"}}>
                   <svg width="20" height="4" viewBox="0 0 20 4" fill="none"><circle cx="2" cy="2" r="2" fill="currentColor"/><circle cx="10" cy="2" r="2" fill="currentColor"/><circle cx="18" cy="2" r="2" fill="currentColor"/></svg>
                 </button>
@@ -4848,7 +4870,7 @@ const searchGeo = async (q) => {
           <div className="modal-backdrop" style={{zIndex:1200}} onClick={()=>setLoginSheet(null)}>
             <div className="modal-sheet" style={{padding:"14px 20px 30px"}} onClick={e=>e.stopPropagation()}>
               <div style={{width:36,height:4,borderRadius:2,background:"var(--gray-200)",margin:"0 auto 16px"}}/>
-              <div style={{fontSize:17,fontWeight:700,textAlign:"center",whiteSpace:"pre-line",color:"var(--text)",lineHeight:1.5}}>{t(loginSheet==="save"?'loginSheetSave':loginSheet==="feed"?'loginSheetFeed':'loginSheetCheckin')}</div>
+              <div style={{fontSize:17,fontWeight:700,textAlign:"center",whiteSpace:"pre-line",color:"var(--text)",lineHeight:1.5}}>{t(loginSheet==="save"?'loginSheetSave':loginSheet==="feed"?'loginSheetFeed':loginSheet==="report"?'loginSheetReport':'loginSheetCheckin')}</div>
               <div style={{fontSize:13,color:"var(--text2)",textAlign:"center",marginTop:6}}>{t('loginSheetSub')}</div>
               <div style={{margin:"16px auto 20px",width:"fit-content",fontSize:13,lineHeight:2,color:"var(--text)"}}>
                 {['loginBenefit1','loginBenefit2','loginBenefit3'].map(k=>(
@@ -5138,7 +5160,26 @@ const searchGeo = async (q) => {
         </nav>
 
         {/* ════ TOAST ════ */}
-        {arcMenuOpen && selArc && (
+        {arcMenuOpen && selArc && arcOther && (
+          <div onClick={()=>setArcMenuOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
+            <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)"}}>
+              <button onClick={async()=>{
+                  if(!user){ setArcMenuOpen(false); requireLogin("report"); return; }
+                  await supabase.from("reports").insert({reporter_id:user.id,target_type:"checkin",target_id:String(selArc.id),reason:"user_report"});
+                  setArcMenuOpen(false); showToast(t('reportSent'));
+                }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit"}}>{t('reportPost')}</button>
+              <button onClick={async()=>{
+                  if(!user){ setArcMenuOpen(false); requireLogin("report"); return; }
+                  if(!confirm(t('confirmBlockUser'))) return;
+                  await supabase.from("blocked_users").insert({blocker_id:user.id,blocked_id:arcOther.uid});
+                  setBlockedIds(b=>[...b,arcOther.uid]);
+                  setArcMenuOpen(false); setSelArc(null); setArcOther(null); showToast(t('userBlocked'));
+                }} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--red)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('blockUser')}</button>
+              <button onClick={()=>setArcMenuOpen(false)} style={{display:"block",width:"100%",textAlign:"center",padding:"16px",fontSize:15,color:"var(--text)",background:"none",border:"none",borderTop:"1px solid var(--gray-300)",cursor:"pointer",fontFamily:"inherit"}}>{t('cancel')}</button>
+            </div>
+          </div>
+        )}
+        {arcMenuOpen && selArc && !arcOther && (
           <div onClick={()=>setArcMenuOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:9999,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
             <div onClick={e=>e.stopPropagation()} style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)"}}>
               <button onClick={()=>{

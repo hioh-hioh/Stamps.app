@@ -13,7 +13,9 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
   const [drag, setDrag] = useState(false);
   const st = useRef({ x: 0, y: 0, t: 0, lx: 0, lt: 0, v: 0, lock: "" as "" | "h" | "v", moved: false });
   const n = photos.length;
-  useEffect(() => { if (openIndex !== null && openIndex !== undefined) { setDx(0); setIdx(openIndex); } }, [openIndex]);
+  const embedded = typeof window !== "undefined" && window.parent !== window && new URLSearchParams(window.location.search).get("embed") === "1"; // OTHERARC_V1
+  const postOpen = (id: any) => { try { window.parent.postMessage({ type: "stamps_open_post", id: String(id) }, window.location.origin); } catch (e) {} };
+  useEffect(() => { if (openIndex !== null && openIndex !== undefined) { if (embedded) { postOpen(photos[openIndex]?.id); onClose?.(); return; } setDx(0); setIdx(openIndex); } }, [openIndex]);
 
   const onStart = (e: React.TouchEvent) => {
     const t = e.touches[0];
@@ -57,7 +59,7 @@ export default function PhotoGrid({ photos, cols = 3, gap = 4, radius = 8, hideG
     <>
       <div style={{ display: hideGrid ? "none" : "grid", gridTemplateColumns: `repeat(${cols}, 1fr)`, gap }}>
         {photos.map((x, i) => (
-          <div key={x.id} onClick={() => { setDx(0); setIdx(i); }} style={{ aspectRatio: "1 / 1", borderRadius: radius, overflow: "hidden", background: "#fff", cursor: "pointer" }}>
+          <div key={x.id} onClick={() => { if (embedded) { postOpen(x.id); return; } setDx(0); setIdx(i); }} style={{ aspectRatio: "1 / 1", borderRadius: radius, overflow: "hidden", background: "#fff", cursor: "pointer" }}>
             <img src={thumb(x.url)} alt={x.alt} loading="lazy" onError={(e) => { e.currentTarget.onerror = null; e.currentTarget.src = x.url; }} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           </div>
         ))}
