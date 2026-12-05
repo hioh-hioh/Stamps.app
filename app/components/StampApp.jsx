@@ -17,6 +17,10 @@ import Map from 'react-map-gl/mapbox'
 const MAP_SPOTS = [];
 
 // 2点間の距離計算（km）
+function spotCount(id,name){ /* SPOTCOUNT_V1 */
+  const m=(typeof window!=="undefined"&&window.__spotCounts)||{};
+  return (m.byId&&m.byId[id])||(m.byName&&m.byName[name])||0;
+}
 function calcDist(lat1,lng1,lat2,lng2){
   const R=6371, dLat=(lat2-lat1)*Math.PI/180, dLng=(lng2-lng1)*Math.PI/180;
   const a=Math.sin(dLat/2)**2+Math.cos(lat1*Math.PI/180)*Math.cos(lat2*Math.PI/180)*Math.sin(dLng/2)**2;
@@ -2429,12 +2433,15 @@ useEffect(()=>{
   };
   const loadSpots = async () => {
     const { data } = await supabase.from("spots").select("*");
-    const { data: ciData } = await supabase.from("checkins").select("spot_name,lat,lng,photo_urls").order("created_at",{ascending:false});
+    const { data: ciData } = await supabase.from("checkins").select("spot_id,spot_name,lat,lng,photo_urls").order("created_at",{ascending:false});
     const photoMap = {};
     (ciData||[]).forEach(c=>{
       if(!photoMap[c.spot_name] && c.photo_urls && c.photo_urls.length>0) photoMap[c.spot_name] = c.photo_urls[0];
     });
     window.__publicPhotos = photoMap;
+    const cById={}, cByName={};
+    (ciData||[]).forEach(c=>{ if(c.spot_id) cById[c.spot_id]=(cById[c.spot_id]||0)+1; if(c.spot_name) cByName[c.spot_name]=(cByName[c.spot_name]||0)+1; });
+    window.__spotCounts={byId:cById,byName:cByName};
     const spotsFromCi = (ciData||[])
       .filter(c=>c.lat&&c.lng)
       .reduce((acc,c)=>{
@@ -4326,6 +4333,7 @@ const searchGeo = async (q) => {
                       <h4>{f.structured_formatting?.main_text || f.description}</h4>
                       <p style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.structured_formatting?.secondary_text || f.description}</p>
                     </div>
+                    {spotCount(f.place_id,f.structured_formatting?.main_text)>0 && <div className="nearby-dist" style={{fontSize:12,color:"var(--text2)",whiteSpace:"nowrap"}}>スタンプ {spotCount(f.place_id,f.structured_formatting?.main_text)}</div>}
                   </div>
                 ))}
                 {!nearbyGeoLoading && nearbyGeoResults.length === 0 && (
@@ -4340,7 +4348,7 @@ const searchGeo = async (q) => {
                   <div className="nearby-section-label" style={{textTransform:"none",letterSpacing:0}}>近くの場所</div>
                   {nearbyPlaces.map(pl=>{
                     const reg = dbSpots.find(x=>String(x.id)===String(pl.place_id));
-                    const cnt = reg?.checkins||0;
+                    const cnt = spotCount(pl.place_id, pl.name);
                     const d = userLocation && pl.lat!=null ? calcDist(userLocation.lat,userLocation.lng,pl.lat,pl.lng) : null;
                     return (
                       <div key={pl.place_id} className="nearby-item" onClick={()=>{
@@ -4560,6 +4568,7 @@ const searchGeo = async (q) => {
                   <h4>{f.structured_formatting?.main_text || f.description}</h4>
                   <p style={{whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{f.structured_formatting?.secondary_text || f.description}</p>
                 </div>
+                {spotCount(f.place_id,f.structured_formatting?.main_text)>0 && <div className="nearby-dist" style={{fontSize:12,color:"var(--text2)",whiteSpace:"nowrap"}}>スタンプ {spotCount(f.place_id,f.structured_formatting?.main_text)}</div>}
               </div>
             ))}
             {!geoLoading && spotSearch.length >= 2 && geoResults.length === 0 && (
