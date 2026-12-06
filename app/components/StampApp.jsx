@@ -126,6 +126,9 @@ const T = {
   confirmBlockUser:      { ja:"このユーザーをブロックしますか？", en:"Block this user?", zh:"要屏蔽这个用户吗？" },
   userBlocked:           { ja:"ブロックしました", en:"User blocked", zh:"已屏蔽" },
   blockUser:             { ja:"ブロックする", en:"Block user", zh:"屏蔽用户" },
+  profHint:              { ja:"プロフィールを設定しよう", en:"Set up your profile", zh:"设置你的个人资料" },
+  profHintBtn:           { ja:"設定する", en:"Set up", zh:"去设置" },
+  profEditBtn:           { ja:"プロフィールを編集", en:"Edit profile", zh:"编辑资料" },
   noSpots:              { ja:"スポットがありません", en:"No spots", zh:"没有地点" },
   searchStampPlaceholder:{ ja:"Search Stamp / スタンプ検索", en:"Search Stamp", zh:"搜索印章" },
   filterAll:             { ja:"すべて", en:"All", zh:"全部" },
@@ -2248,6 +2251,8 @@ const [user, setUser] = useState(null);
     name:"", location:"", bio:"", avatar_url:"", handle:""
   });
   const [profileEditOpen, setProfileEditOpen] = useState(false);
+  const [profHintOff, setProfHintOff] = useState(true); /* PROFHINT_V1 */
+  useEffect(()=>{ try{ setProfHintOff(localStorage.getItem("stamps_prof_hint_off")==="1"); }catch(e){ setProfHintOff(false); } },[]);
   const [editDraft, setEditDraft] = useState({name:"",location:"",bio:"",avatar_url:"",handle:""});
   const [cropSrc, setCropSrc] = useState(null); // {posts:[], postIdx:0, imgIdx:0}
 const [creatorAvatar, setCreatorAvatar] = useState("");
@@ -3732,9 +3737,20 @@ const searchGeo = async (q) => {
                       ? <img src={profile.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:"50%"}}/>
                       : <Ic.User s={36}/>}
                   </div>
+                  <button onClick={()=>{setEditDraft({name:profile.name,location:profile.location,bio:profile.bio,avatar_url:profile.avatar_url||"",handle:profile.handle||""});setProfileEditOpen(true);}}
+                    style={{padding:"4px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:11,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{t('profEditBtn')}</button>
                 </div>
               </div>
             </div>
+            {(!profile.avatar_url || !profile.bio) && !profHintOff && (
+              <div style={{display:"flex",alignItems:"center",gap:10,margin:"14px 16px 0",padding:"10px 12px",border:"1px solid #D8D8D5",borderRadius:12,background:"#fff"}}>
+                <div style={{flex:1,minWidth:0,fontSize:14,fontWeight:700,color:"var(--text)"}}>{t('profHint')}</div>
+                <button onClick={()=>{setEditDraft({name:profile.name,location:profile.location,bio:profile.bio,avatar_url:profile.avatar_url||"",handle:profile.handle||""});setProfileEditOpen(true);}}
+                  style={{flexShrink:0,padding:"6px 12px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('profHintBtn')}</button>
+                <button aria-label="close" onClick={()=>{ setProfHintOff(true); try{ localStorage.setItem("stamps_prof_hint_off","1"); }catch(e){} }}
+                  style={{flexShrink:0,background:"none",border:"none",color:"var(--text3)",fontSize:18,lineHeight:1,cursor:"pointer",padding:"0 2px"}}>×</button>
+              </div>
+            )}
 
             {/* BOOK_V1 タブ */}
             <div style={{display:"flex",gap:6,padding:"16px 16px 0"}}>
