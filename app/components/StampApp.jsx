@@ -128,6 +128,7 @@ const T = {
   blockUser:             { ja:"ブロックする", en:"Block user", zh:"屏蔽用户" },
   shareBand:             { ja:"スタンプを記録・共有するアプリ", en:"Record and share your stamps", zh:"记录并分享你的印章" },
   shareBandBtn:          { ja:"入手", en:"Get", zh:"获取" },
+  shareBtnFull:          { ja:"スタンプを記録・共有するアプリ『Stamps.』をダウンロード", en:"Get Stamps. — record and share your stamps", zh:"下载「Stamps.」记录并分享印章" },
   profHint:              { ja:"プロフィールを設定しよう", en:"Set up your profile", zh:"设置你的个人资料" },
   profHintBtn:           { ja:"設定する", en:"Set up", zh:"去设置" },
   profEditBtn:           { ja:"プロフィールを編集", en:"Edit profile", zh:"编辑资料" },
@@ -4081,8 +4082,7 @@ const searchGeo = async (q) => {
                   <Ic.Back/>
                 </button>
                 {shareLanding && !isNative && (<>
-                  <span style={{flex:1,minWidth:0,marginRight:10,fontSize:14,fontWeight:700,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t('shareBand')}</span>
-                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flexShrink:0,padding:"8px 18px",borderRadius:999,background:"#616168",color:"#fff",fontSize:14,fontWeight:700,textDecoration:"none"}}>{t('shareBandBtn')}</a>
+                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flex:1,minWidth:0,display:"block",textAlign:"center",padding:"10px 14px",borderRadius:12,background:"#EBEBEB",color:"#1A1A18",fontSize:13,fontWeight:700,lineHeight:1.4,textDecoration:"none"}}>{t('shareBtnFull')}</a> {/* SHARELANDING_V4 */}
                 </>)}
               </div>
               {viewUser.id && userFrameOk!==viewUser.id && (
