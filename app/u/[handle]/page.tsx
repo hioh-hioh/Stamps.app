@@ -2,6 +2,7 @@ import { createClient } from "@supabase/supabase-js";
 import type { Metadata } from "next";
 import { cache } from "react";
 import ShareProfile from "./ShareProfile"; // SHARE_V1 SHAREMY_V1
+import StampApp from "../../components/StampApp"; // SHARELANDING_V1
 
 export const dynamic = "force-dynamic";
 
@@ -60,6 +61,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
       </main>
     );
   }
+
+  const App: any = StampApp; // SHARELANDING_V2
+  if (!embed) return <App initialUserId={p.id} />;
 
   return (
     <main style={{ ...wrap, width: "100%", boxSizing: "border-box", padding: "0 0 120px" }}>

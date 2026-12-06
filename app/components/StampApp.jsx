@@ -126,6 +126,8 @@ const T = {
   confirmBlockUser:      { ja:"このユーザーをブロックしますか？", en:"Block this user?", zh:"要屏蔽这个用户吗？" },
   userBlocked:           { ja:"ブロックしました", en:"User blocked", zh:"已屏蔽" },
   blockUser:             { ja:"ブロックする", en:"Block user", zh:"屏蔽用户" },
+  shareBand:             { ja:"スタンプを記録・共有するアプリ", en:"Record and share your stamps", zh:"记录并分享你的印章" },
+  shareBandBtn:          { ja:"入手", en:"Get", zh:"获取" },
   profHint:              { ja:"プロフィールを設定しよう", en:"Set up your profile", zh:"设置你的个人资料" },
   profHintBtn:           { ja:"設定する", en:"Set up", zh:"去设置" },
   profEditBtn:           { ja:"プロフィールを編集", en:"Edit profile", zh:"编辑资料" },
@@ -2057,7 +2059,7 @@ function BookView({ archives, thumb, thumbErr, onOpen, t }){
     </div>
   );
 }
-export default function App() {
+export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const isNative = Capacitor.getPlatform() !== 'web';
   const [tab, setTab]             = useState("map");
   const [selSpot, setSelSpot]     = useState(null);
@@ -2142,6 +2144,8 @@ export default function App() {
   const [archivesReady, setArchivesReady] = useState(false); // CITIP_V1
   const [spotCheckins, setSpotCheckins] = useState([]);
   const [viewUser, setViewUser] = useState(null);
+  const [shareLanding, setShareLanding] = useState(!!initialUserId);
+  useEffect(()=>{ if(initialUserId){ openUserProfile(initialUserId); } },[]); // eslint-disable-line
   const [viewUserPosts, setViewUserPosts] = useState([]);
   const [catSel, setCatSel]       = useState("All");
   const [searchQ, setSearchQ]     = useState("");
@@ -4074,6 +4078,10 @@ const searchGeo = async (q) => {
                 <button className="ov-back" style={{position:"static",background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}} onClick={()=>setOverlay(selSpot?"detail":null)}>
                   <Ic.Back/>
                 </button>
+                {shareLanding && !isNative && (<>
+                  <span style={{flex:1,minWidth:0,margin:"0 10px",fontSize:12,color:"var(--text3)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t('shareBand')}</span>
+                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flexShrink:0,padding:"4px 12px",borderRadius:999,border:"1px solid #D8D8D5",color:"#616168",fontSize:12,fontWeight:700,textDecoration:"none"}}>{t('shareBandBtn')}</a>
+                </>)}
               </div>
               {viewUser.id && userFrameOk!==viewUser.id && (
                 <div style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,background:"#fff",padding:"8px 16px",overflow:"hidden"}}>
