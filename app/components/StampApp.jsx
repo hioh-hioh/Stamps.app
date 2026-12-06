@@ -3905,8 +3905,8 @@ const searchGeo = async (q) => {
                         setCiPhotos(ps=>[...ps,resized]);
                       }}/>
                   </label>
-                  <label className="mbtn" style={{cursor:"pointer",width:"auto",padding:"0 14px",gap:6,display:"flex",alignItems:"center",color:"#616168",border:"1.5px solid #616168",background:"#fff",fontSize:13,fontWeight:700}}>
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>{t('scanBtn')}
+                  <label className="mbtn" aria-label={t('scanBtn')} title={t('scanBtn')} style={{cursor:"pointer"}}> {/* SCANICON_V1 */}
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>
                     <input ref={scanInputRef} type="file" accept="image/*" style={{display:"none"}}
                       onChange={e=>{ const f=e.target.files[0]; e.target.value=""; if(f) setScanSrc(URL.createObjectURL(f)); }}/>
                   </label>
@@ -4600,8 +4600,8 @@ const searchGeo = async (q) => {
                       <Ic.Camera/>
                       <input type="file" accept="image/*" capture="environment" style={{display:"none"}} onChange={async e=>{ const f=e.target.files[0]; if(!f) return; e.target.value=""; const r=await resizeImage(f); setCiPhotos(ps=>[...ps,r]); }}/>
                     </label>
-                    <label className="mbtn" style={{cursor:"pointer",width:"auto",padding:"0 14px",gap:6,display:"flex",alignItems:"center",color:"#616168",border:"1.5px solid #616168",background:"#fff",fontSize:13,fontWeight:700}}>
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>{t('scanBtn')}
+                    <label className="mbtn" aria-label={t('scanBtn')} title={t('scanBtn')} style={{cursor:"pointer"}}> {/* SCANICON_V1 */}
+                      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8V5a1 1 0 011-1h3M16 4h3a1 1 0 011 1v3M20 16v3a1 1 0 01-1 1h-3M8 20H5a1 1 0 01-1-1v-3"/><circle cx="12" cy="12" r="3.5"/></svg>
                       <input ref={scanInputRef2} type="file" accept="image/*" style={{display:"none"}} onChange={e=>{ const f=e.target.files[0]; e.target.value=""; if(f) setScanSrc(URL.createObjectURL(f)); }}/>
                     </label>
                   </div>
