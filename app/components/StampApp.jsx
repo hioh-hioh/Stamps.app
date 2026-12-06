@@ -4082,11 +4082,11 @@ const searchGeo = async (q) => {
                   <Ic.Back/>
                 </button>
                 {shareLanding && !isNative && (<>
-                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flex:1,minWidth:0,display:"block",textAlign:"center",padding:"10px 14px",borderRadius:12,background:"#EBEBEB",color:"#1A1A18",fontSize:13,fontWeight:700,lineHeight:1.4,textDecoration:"none"}}>{t('shareBtnFull')}</a> {/* SHARELANDING_V4 */}
+                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flex:1,minWidth:0,display:"block",textAlign:"center",padding:"8px 10px",borderRadius:12,background:"#EBEBEB",color:"#1A1A18",fontSize:"clamp(10px,2.8vw,12px)",fontWeight:700,lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"clip",textDecoration:"none"}}>{t('shareBtnFull')}</a> {/* SHARELANDING_V5 */}
                 </>)}
               </div>
               {viewUser.id && userFrameOk!==viewUser.id && (
-                <div style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,background:"#fff",padding:"8px 16px",overflow:"hidden"}}>
+                <div style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:(shareLanding?66:52),background:"#fff",padding:"8px 16px",overflow:"hidden"}}>
                   <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:15}}>
                     <div style={{minWidth:0}}>
                       <div style={{fontSize:16,fontWeight:700,color:"var(--text)",minHeight:20}}>{viewUser.name||""}</div>
@@ -4099,7 +4099,7 @@ const searchGeo = async (q) => {
                   <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,marginTop:12}}>{Array.from({length:25}).map((_,i)=>(<div key={i} style={{aspectRatio:"1",background:"#F4F4F2"}}/>))}</div>
                 </div>
               )}
-              {viewUser.id && <iframe key={viewUser.id} src={`/u/${viewUser.id}?embed=1`} title="user" onLoad={()=>setUserFrameOk(viewUser.id)} style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:52,width:"100%",height:`calc(100% - ${isNative?100:52}px)`,border:"none",background:"#fff",opacity:userFrameOk===viewUser.id?1:0}}/>} {/* USERPAGE_V1 */}
+              {viewUser.id && <iframe key={viewUser.id} src={`/u/${viewUser.id}?embed=1`} title="user" onLoad={()=>setUserFrameOk(viewUser.id)} style={{position:"absolute",left:0,right:0,bottom:0,top:isNative?100:(shareLanding?66:52),width:"100%",height:`calc(100% - ${isNative?100:52}px)`,border:"none",background:"#fff",opacity:userFrameOk===viewUser.id?1:0}}/>} {/* USERPAGE_V1 */}
               <div className="ov-body" style={{paddingTop:8,display:"none"}}>
                 <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:8,marginBottom:20}}>
                   <div style={{width:80,height:80,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",display:"flex",alignItems:"center",justifyContent:"center"}}>
