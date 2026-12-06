@@ -36,6 +36,7 @@ function BottomSheet({ onClose, cancel, children }){ /* BOTTOMSHEET_V1 */
       </div>
     </div>, document.body);
 }
+/* DTEDIT_V1 */const _dtv=(d)=>{ const m=String(d||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); const pd=(n)=>String(n).padStart(2,"0"); return m?`${m[1]}-${pd(m[2])}-${pd(m[3])}T${pd(m[4]%24)}:${m[5]}`:""; };
 function spotCount(id,name){ /* SPOTCOUNT_V1 */
   const m=(typeof window!=="undefined"&&window.__spotCounts)||{};
   return (m.byId&&m.byId[id])||(m.byName&&m.byName[name])||0;
@@ -3270,7 +3271,7 @@ const searchGeo = async (q) => {
                                     {timelineMenu===item.id && (
                                       <BottomSheet onClose={()=>setTimelineMenu(null)} cancel={t('cancel')}>
                                         <button onClick={()=>{
-                                          setEditingCheckin({id:item.id,spot_id:item.spot_id||selSpot?.id,note:item.note,photos:item.photos||[]});
+                                          setEditingCheckin({id:item.id,spot_id:item.spot_id||selSpot?.id,note:item.note,photos:item.photos||[],dtEdit:true}); setEditDt(_dtv(item.date));
                                           setEditNote(item.note||"");
                                           setEditPhotos(item.photos||[]);
                                           setEditLimited(item.limited||false);
@@ -4218,7 +4219,7 @@ const searchGeo = async (q) => {
                                 <BottomSheet onClose={()=>setTimelineMenu(null)} cancel={t('cancel')}>
                                   {archives.some(a=>a.id===post.id) ? (
                                     <button onClick={()=>{
-                                      setEditingCheckin({id:post.id,spot_id:selSpot?.id,note:post.note,photos:post.photos||[]});
+                                      setEditingCheckin({id:post.id,spot_id:selSpot?.id,note:post.note,photos:post.photos||[],dtEdit:true}); setEditDt(_dtv(post.date));
                                       setEditNote(post.note||"");
                                       setEditPhotos(post.photos||[]);
                                       setEditLimited(post.limited||false);
