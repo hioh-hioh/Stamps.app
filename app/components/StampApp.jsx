@@ -126,6 +126,9 @@ const T = {
   confirmBlockUser:      { ja:"このユーザーをブロックしますか？", en:"Block this user?", zh:"要屏蔽这个用户吗？" },
   userBlocked:           { ja:"ブロックしました", en:"User blocked", zh:"已屏蔽" },
   blockUser:             { ja:"ブロックする", en:"Block user", zh:"屏蔽用户" },
+  emptyMpTitle:          { ja:"最初のスタンプを残そう", en:"Leave your first stamp", zh:"留下第一个印章" },
+  emptyMpSub:            { ja:"写真を撮って、場所と一緒に記録できます", en:"Take a photo and save it with the place.", zh:"拍张照片，连同地点一起记录。" },
+  emptyMpBtn:            { ja:"チェックイン", en:"Check in", zh:"打卡" },
   shareBand:             { ja:"スタンプを記録・共有するアプリ", en:"Record and share your stamps", zh:"记录并分享你的印章" },
   shareBandBtn:          { ja:"入手", en:"Get", zh:"获取" },
   shareBtnFull:          { ja:"スタンプを記録・共有するアプリ『Stamps.』をダウンロード", en:"Get Stamps. — record and share your stamps", zh:"下载「Stamps.」记录并分享印章" },
@@ -3765,6 +3768,16 @@ const searchGeo = async (q) => {
                 <button key={k} onClick={()=>setMpTab(k)} style={{padding:"8px 16px",borderRadius:999,border:"none",background:mpTab===k?"#616168":"#EBEBEB",color:mpTab===k?"#fff":"#1A1A18",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{l}</button>
               ))}
             </div>
+            {mpTab==="all" && archivesReady && archives.length===0 && ( /* EMPTYMP_V1 */
+              <div style={{margin:"22px 16px 120px",border:"1px dashed #B8B8B4",borderRadius:16,padding:"28px 16px",textAlign:"center"}}>
+                <div style={{width:52,height:52,borderRadius:"50%",border:"1.5px dashed #888780",margin:"0 auto 10px",display:"flex",alignItems:"center",justifyContent:"center",color:"#888780"}}>
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 21h14M6 17h12l-1-5a3 3 0 0 0-3-3h-4a3 3 0 0 0-3 3z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg>
+                </div>
+                <div style={{fontSize:15,fontWeight:700,color:"var(--text)"}}>{t('emptyMpTitle')}</div>
+                <div style={{fontSize:12,color:"var(--text3)",margin:"4px 0 14px"}}>{t('emptyMpSub')}</div>
+                <button onClick={()=>openQuick()} style={{background:"#E8452A",color:"#fff",border:"none",borderRadius:999,padding:"10px 26px",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('emptyMpBtn')}</button>
+              </div>
+            )}
             {mpTab==="all" && (
               <div style={{display:"grid",gridTemplateColumns:"repeat(5,1fr)",gap:2,padding:"20px 16px 120px"}}> {/* MARGIN_V1 */}
                 {archives.filter(e=>e.photos&&e.photos.length>0).map(e=>(
