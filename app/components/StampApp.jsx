@@ -2145,7 +2145,9 @@ export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const [spotCheckins, setSpotCheckins] = useState([]);
   const [viewUser, setViewUser] = useState(null);
   const [shareLanding, setShareLanding] = useState(!!initialUserId);
+  const landedRef = useRef(false); /* SHARELANDING_V3 */
   useEffect(()=>{ if(initialUserId){ openUserProfile(initialUserId); } },[]); // eslint-disable-line
+  useEffect(()=>{ if(overlay==="user"){ landedRef.current=true; } else if(landedRef.current){ setShareLanding(false); } },[overlay]);
   const [viewUserPosts, setViewUserPosts] = useState([]);
   const [catSel, setCatSel]       = useState("All");
   const [searchQ, setSearchQ]     = useState("");
@@ -4075,12 +4077,12 @@ const searchGeo = async (q) => {
           {viewUser && overlay==="user" && (
             <>
               <div style={{display:"flex",alignItems:"center",padding:`${isNative?64:14}px 16px 12px`,position:"sticky",top:0,background:"var(--white)",zIndex:10}}>
-                <button className="ov-back" style={{position:"static",background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}} onClick={()=>setOverlay(selSpot?"detail":null)}>
+                <button className="ov-back" style={{position:"static",background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:(shareLanding&&!isNative)?"none":"flex",padding:0}} onClick={()=>setOverlay(selSpot?"detail":null)}>
                   <Ic.Back/>
                 </button>
                 {shareLanding && !isNative && (<>
-                  <span style={{flex:1,minWidth:0,margin:"0 10px",fontSize:12,color:"var(--text3)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t('shareBand')}</span>
-                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flexShrink:0,padding:"4px 12px",borderRadius:999,border:"1px solid #D8D8D5",color:"#616168",fontSize:12,fontWeight:700,textDecoration:"none"}}>{t('shareBandBtn')}</a>
+                  <span style={{flex:1,minWidth:0,marginRight:10,fontSize:14,fontWeight:700,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{t('shareBand')}</span>
+                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flexShrink:0,padding:"8px 18px",borderRadius:999,background:"#616168",color:"#fff",fontSize:14,fontWeight:700,textDecoration:"none"}}>{t('shareBandBtn')}</a>
                 </>)}
               </div>
               {viewUser.id && userFrameOk!==viewUser.id && (
