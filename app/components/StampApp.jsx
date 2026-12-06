@@ -4214,9 +4214,9 @@ const searchGeo = async (q) => {
                           )}
                           {user && (
                             <div style={{position:"relative"}} onClick={e=>e.stopPropagation()}>
-                              <button onClick={()=>setTimelineMenu(m=>m===post.id?null:post.id)}
+                              <button onClick={()=>setTimelineMenu(m=>m==="sd:"+post.id?null:"sd:"+post.id)}
                                 style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",fontSize:16,padding:"0 4px"}}>•••</button>
-                              {timelineMenu===post.id && (
+                              {timelineMenu==="sd:"+post.id && ( /* SHEETDUP_V1 */
                                 <BottomSheet onClose={()=>setTimelineMenu(null)} cancel={t('cancel')}>
                                   {archives.some(a=>a.id===post.id) ? (
                                     <button onClick={()=>{
