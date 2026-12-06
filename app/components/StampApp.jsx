@@ -2104,7 +2104,6 @@ export default function App() {
   const arcSw = useRef({x:null});
   const arcDir = useRef("n");
   const [arcOther, setArcOther] = useState(null); /* OTHERARC_V1 */
-  useEffect(()=>{ if(!selArc) setArcOther(null); },[selArc]); /* ARCOWN_V1 */
   const arcTs = (e) => { if(e.touches.length!==1){ arcSw.current={x:null}; return; } const tt=e.touches[0]; arcSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-noswipe="1"]'))}; };
   const arcTe = (e) => { const sw=arcSw.current; if(sw.x==null||sw.skip||!selArc) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; arcSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return;
     const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives);
@@ -2134,6 +2133,7 @@ export default function App() {
   const [checkins, setCheckins]   = useState(0);
   const [viewMode, setViewMode]   = useState("grid"); // "grid"|"list"
   const [selArc, setSelArc]       = useState(null);
+  useEffect(()=>{ if(!selArc) setArcOther(null); },[selArc]); /* ARCOWN_V2 */
   const [selGroup, setSelGroup]   = useState(null); // {title, items[]}
   const [archives, setArchives]   = useState([]);
   const [archivesReady, setArchivesReady] = useState(false); // CITIP_V1
