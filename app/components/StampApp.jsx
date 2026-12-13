@@ -4288,7 +4288,7 @@ const searchGeo = async (q) => {
                       <style>{".sd-strip::-webkit-scrollbar{display:none}"}</style> {/* SDSTRIP_V1 */}
                       <div key={photos[0]} className="sd-strip" ref={el=>{ if(el && !el.dataset.init){ el.dataset.init="1"; setDetailPhotoIdx(0); } }}
                         onScroll={e=>{ const el=e.currentTarget; const w=(el.children[0]?.offsetWidth||1)+8; const i=Math.max(0,Math.min(photos.length-1,Math.round(el.scrollLeft/w))); if(i!==(detailPhotoIdx||0)) setDetailPhotoIdx(i); }}
-                        style={{display:"flex",gap:8,overflowX:"auto",scrollSnapType:"x mandatory",scrollPaddingLeft:16,margin:"0 -16px",padding:"0 16px",scrollbarWidth:"none",WebkitOverflowScrolling:"touch"}}>
+                        style={{display:"flex",gap:8,justifyContent:photos.length===1?"center":"flex-start" /* SDCENTER_V1 */,overflowX:"auto",scrollSnapType:"x mandatory",scrollPaddingLeft:16,margin:"0 -16px",padding:"0 16px",scrollbarWidth:"none",WebkitOverflowScrolling:"touch"}}>
                         {photoEntries.map((en,i)=>(
                           <div key={i} style={{position:"relative",flex:"0 0 62%",aspectRatio:"1 / 1",scrollSnapAlign:"start",borderRadius:8,overflow:"hidden",background:"var(--gray-100)"}}>
                             <img src={en.url} style={{width:"100%",height:"100%",objectFit:"cover",display:"block",cursor:"pointer"}}
