@@ -4210,34 +4210,33 @@ const searchGeo = async (q) => {
                   const photoEntries = spotPosts.flatMap(a=>(a.photos||[]).filter(Boolean).map(url=>({url, limited:a.limited, eventName:a.eventName||"", dateFrom:a.dateFrom, dateTo:a.dateTo, note:a.note, user:a.user})));
                   if(photoEntries.length===0) return null;
                   const photos = photoEntries.map(e=>e.url);
-                  const current = photoEntries[detailPhotoIdx||0];
                   return (
                     <div style={{width:"100%",marginBottom:16}}>
-                      <div style={{position:"relative"}}>
-                        <img src={current.url} style={{width:"100%",height:280,borderRadius:8,objectFit:"cover",display:"block",cursor:"pointer",background:"var(--gray-100)"}}
-                          onTouchStart={e=>{e.currentTarget._startX=e.touches[0].clientX;}}
-                          onTouchEnd={e=>{
-                            const diff = e.changedTouches[0].clientX - e.currentTarget._startX;
-                            const idx = detailPhotoIdx||0;
-                            if(diff > 50 && idx>0) setDetailPhotoIdx(idx-1);
-                            if(diff < -50 && idx<photos.length-1) setDetailPhotoIdx(idx+1);
-                          }}
-                          onClick={()=>setPhotoViewer({posts:photoEntries.map((e,i)=>({id:`detail-${i}`,hasImg:true,photos:[e.url],color:"#000",note:e.note,user:e.user})),postIdx:detailPhotoIdx||0,imgIdx:0})}/>
-                        {current.limited && (
-                          <>
-                            <div style={{position:"absolute",bottom:0,left:0,right:0,height:80,borderRadius:"0 0 8px 8px",background:"linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 100%)",pointerEvents:"none"}}/>
-                            <div style={{position:"absolute",left:12,bottom:12,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4}}>
-                              {isEnded(current.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
-                              {current.eventName && <span style={{fontSize:12,color:"#fff",fontWeight:600}}>{current.eventName}</span>}
-                              {current.dateFrom && <span style={{fontSize:12,color:"#fff"}}>{current.dateFrom} → {current.dateTo||t('tbd')}</span>}
-                            </div>
-                          </>
-                        )}
+                      <style>{".sd-strip::-webkit-scrollbar{display:none}"}</style> {/* SDSTRIP_V1 */}
+                      <div key={photos[0]} className="sd-strip" ref={el=>{ if(el && !el.dataset.init){ el.dataset.init="1"; setDetailPhotoIdx(0); } }}
+                        onScroll={e=>{ const el=e.currentTarget; const w=(el.children[0]?.offsetWidth||1)+8; const i=Math.max(0,Math.min(photos.length-1,Math.round(el.scrollLeft/w))); if(i!==(detailPhotoIdx||0)) setDetailPhotoIdx(i); }}
+                        style={{display:"flex",gap:8,overflowX:"auto",scrollSnapType:"x mandatory",scrollPaddingLeft:16,margin:"0 -16px",padding:"0 16px",scrollbarWidth:"none",WebkitOverflowScrolling:"touch"}}>
+                        {photoEntries.map((en,i)=>(
+                          <div key={i} style={{position:"relative",flex:"0 0 62%",aspectRatio:"1 / 1",scrollSnapAlign:"start",borderRadius:8,overflow:"hidden",background:"var(--gray-100)"}}>
+                            <img src={en.url} style={{width:"100%",height:"100%",objectFit:"cover",display:"block",cursor:"pointer"}}
+                              onClick={()=>setPhotoViewer({posts:photoEntries.map((e,j)=>({id:`detail-${j}`,hasImg:true,photos:[e.url],color:"#000",note:e.note,user:e.user})),postIdx:i,imgIdx:0})}/>
+                            {en.limited && (
+                              <>
+                                <div style={{position:"absolute",bottom:0,left:0,right:0,height:80,background:"linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 100%)",pointerEvents:"none"}}/>
+                                <div style={{position:"absolute",left:12,bottom:12,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4,pointerEvents:"none"}}>
+                                  {isEnded(en.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
+                                  {en.eventName && <span style={{fontSize:12,color:"#fff",fontWeight:600}}>{en.eventName}</span>}
+                                  {en.dateFrom && <span style={{fontSize:12,color:"#fff"}}>{en.dateFrom} → {en.dateTo||t('tbd')}</span>}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        ))}
                       </div>
                       {photos.length>1 && (
                         <div style={{display:"flex",justifyContent:"center",gap:6,marginTop:8}}>
                           {photos.map((_,i)=>(
-                            <button key={i} onClick={()=>setDetailPhotoIdx(i)}
+                            <button key={i} onClick={e=>{ setDetailPhotoIdx(i); const el=e.currentTarget.parentElement.parentElement.querySelector(".sd-strip"); if(el&&el.children[0]) el.scrollTo({left:i*(el.children[0].offsetWidth+8),behavior:"smooth"}); }}
                               style={{width:6,height:6,borderRadius:"50%",border:"none",cursor:"pointer",
                                 background:(detailPhotoIdx||0)===i?"var(--red)":"var(--border)",padding:0}}/>
                           ))}
