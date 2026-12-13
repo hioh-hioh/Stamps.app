@@ -51,7 +51,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
   const embed = (await searchParams)?.embed === "1";
   const { p, posts, folders } = await load(handle);
 
-  const wrap: React.CSSProperties = { maxWidth: 520, margin: "0 auto", padding: "56px 16px 120px", fontFamily: "-apple-system, 'Hiragino Sans', sans-serif", color: "#1A1A18" };
+  const wrap: React.CSSProperties = { maxWidth: 520, margin: "0 auto", padding: "56px 16px 120px", fontFamily: "'Gowun Batang', -apple-system, 'Hiragino Sans', sans-serif", color: "#1A1A18" }; // GOWUN_V1
 
   if (!p) {
     return (
@@ -67,6 +67,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
 
   return (
     <main style={{ ...wrap, width: "100%", boxSizing: "border-box", padding: "0 0 120px" }}>
+      <style>{"@import url('https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&display=swap');"}</style>
       <ShareProfile p={p} posts={posts} folders={folders} embed={embed} />
 
       {!embed && (
