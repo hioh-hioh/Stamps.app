@@ -264,6 +264,19 @@ const T = {
   myPageTitle:          { ja:"マイページ", en:"My Page", zh:"我的页面" },
   menuContactUs:         { ja:"お問い合わせ", en:"Contact Us", zh:"联系我们" },
   menuReportBug:         { ja:"不具合を報告", en:"Report Bug", zh:"报告问题" },
+  menuFeedback:          { ja:"ご意見・使いにくい点を送る", en:"Send feedback", zh:"发送意见反馈" }, // FEEDBACK_V1
+  fbTitle:               { ja:"ご意見を送る", en:"Send feedback", zh:"发送意见" },
+  fbLead:                { ja:"使いにくいところ、困ったこと、こうなったらいいなを教えてください。", en:"Tell us what's hard to use, what went wrong, or what you'd like to see.", zh:"请告诉我们不好用的地方、遇到的问题或希望的改进。" },
+  fbCat1:                { ja:"使いにくい", en:"Hard to use", zh:"不好用" },
+  fbCat2:                { ja:"不具合", en:"Bug", zh:"问题" },
+  fbCat3:                { ja:"こうしてほしい", en:"Request", zh:"希望改进" },
+  fbCat4:                { ja:"その他", en:"Other", zh:"其他" },
+  fbPlaceholder:         { ja:"どの画面で、どこが使いにくかったですか？", en:"Which screen, and what was hard to use?", zh:"在哪个页面，哪里不好用？" },
+  fbNote:                { ja:"アカウントと端末の情報が、あわせて送られます。", en:"Your account and device info are sent with this.", zh:"账号和设备信息会一并发送。" },
+  fbSend:                { ja:"送信", en:"Send", zh:"发送" },
+  fbThanks:              { ja:"送信しました。ありがとうございます", en:"Sent. Thank you!", zh:"已发送，谢谢！" },
+  fbFail:                { ja:"送信できませんでした。もう一度お試しください", en:"Couldn't send. Please try again.", zh:"发送失败，请重试" },
+  fbEmpty:               { ja:"内容を入力してください", en:"Enter your feedback", zh:"请输入内容" },
   menuAbout:             { ja:"Stamps.について", en:"About Stamps.", zh:"关于 Stamps." },
   menuPrivacy:           { ja:"プライバシーポリシー", en:"Privacy Policy", zh:"隐私政策" },
   menuLogout:            { ja:"ログアウト", en:"Log out", zh:"退出登录" },
@@ -2388,6 +2401,23 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [toastOn, setToastOn]     = useState(false);
   const [celebrate, setCelebrate] = useState(null); /* CELEBRATE_V1 */
   const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
+  const [fbOpen, setFbOpen] = useState(false); /* FEEDBACK_V1 */
+  const [fbCat, setFbCat] = useState(0);
+  const [fbText, setFbText] = useState("");
+  const [fbSending, setFbSending] = useState(false);
+  const sendFeedback = async () => {
+    if(fbSending) return;
+    if(!fbText.trim()){ showToast(t('fbEmpty')); return; }
+    setFbSending(true);
+    try{
+      const FB=["使いにくい","不具合","こうしてほしい","その他"];
+      const info=[`user_id: ${user?.id||"未ログイン"}`,`name: ${profile.name||""}`,`handle: ${profile.handle||""}`,`app: ${isNative?"iOS app":"web"}`,`UA: ${navigator.userAgent}`].join("\n");
+      const res = await fetch("/api/contact",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({purpose:"ご意見（アプリ内）／"+FB[fbCat],name:profile.name||"",email:"",message:fbText.trim()+"\n\n---\n"+info})});
+      if(res.ok){ showToast(t('fbThanks'),"ok"); setFbOpen(false); setFbText(""); setFbCat(0); }
+      else showToast(t('fbFail'));
+    }catch(e){ showToast(t('fbFail')); }
+    setFbSending(false);
+  };
   const [otpEmail, setOtpEmail]   = useState("");
   const [menuOpen, setMenuOpen]   = useState(false);
   const [selArcFolderName, setSelArcFolderName] = useState("");
@@ -5520,6 +5550,7 @@ const searchGeo = async (q) => {
               <div>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{width:6,height:6,borderRadius:"50%",background:"var(--red)"}}/><span style={{fontSize:14,fontWeight:700}}>{t('menuSupport')}</span></div>
                 <div style={{border:"1px solid var(--gray-200)",borderRadius:12,overflow:"hidden"}}>
+                  <button onClick={()=>{ setMenuOpen(false); setFbOpen(true); }} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 16px",fontSize:14,color:"var(--text)",background:"none",border:"none",borderBottom:"1px solid var(--gray-100)",cursor:"pointer",fontFamily:"inherit"}}>{t('menuFeedback')}</button>
                   <a href="/contact" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuContactUs')}</a>
                   <a href="/contact?purpose=bug" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none"}}>{t('menuReportBug')}</a>
                 </div>
@@ -5577,6 +5608,22 @@ const searchGeo = async (q) => {
               <button onClick={()=>{setOtpOpen(false);setOtpCode("");}} style={{padding:"10px",background:"none",border:"none",color:"var(--text3)",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>{t('cancel')}</button>
             </div>
           </div>
+        )}
+        {fbOpen && (
+          <BottomSheet onClose={()=>setFbOpen(false)}>
+            <div style={{padding:"8px 16px 22px"}}>
+              <div style={{fontSize:17,fontWeight:700,color:"var(--text)"}}>{t('fbTitle')}</div>
+              <div style={{fontSize:13,color:"var(--text2)",marginTop:4,lineHeight:1.6}}>{t('fbLead')}</div>
+              <div style={{display:"flex",flexWrap:"wrap",gap:8,marginTop:16}}>
+                {["fbCat1","fbCat2","fbCat3","fbCat4"].map((k,i)=>(
+                  <button key={k} onClick={()=>setFbCat(i)} style={{padding:"8px 14px",borderRadius:999,fontSize:13,fontFamily:"inherit",cursor:"pointer",background:"#fff",color:"var(--text)",border:i===fbCat?"1.5px solid var(--text)":"1px solid #D8D8D5",fontWeight:i===fbCat?700:400}}>{t(k)}</button>
+                ))}
+              </div>
+              <textarea value={fbText} onChange={e=>setFbText(e.target.value)} placeholder={t('fbPlaceholder')} style={{width:"100%",height:120,marginTop:14,padding:"12px 14px",borderRadius:10,border:"1px solid #D8D8D5",fontSize:16,fontFamily:"inherit",boxSizing:"border-box",resize:"none",outline:"none",background:"#fff",color:"var(--text)"}}/>
+              <div style={{fontSize:12,color:"var(--text3)",marginTop:10,lineHeight:1.6}}>{t('fbNote')}</div>
+              <button onClick={sendFeedback} style={{display:"block",width:"100%",marginTop:16,padding:14,borderRadius:12,border:"none",background:"#E8452A",color:"#fff",fontSize:15,fontWeight:700,fontFamily:"inherit",cursor:"pointer",opacity:fbSending?0.6:1}}>{t('fbSend')}</button>
+            </div>
+          </BottomSheet>
         )}
         {cropIdx!==null && ciPhotos[cropIdx] && <PhotoCropper src={ciPhotos[cropIdx].url} isNative={isNative} onCancel={()=>setCropIdx(null)} onDone={r=>{ setCiPhotos(ps=>ps.map((x,j)=>j===cropIdx?r:x)); setCropIdx(null); }}/>}
         {celebrate && <CheckinCelebrate data={celebrate} onClose={()=>setCelebrate(null)}/>}
