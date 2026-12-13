@@ -2252,6 +2252,7 @@ export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const [qcDy, setQcDy] = useState(0);
   const [qcDragging, setQcDragging] = useState(false);
   const [pickFor, setPickFor] = useState(null);
+  const [placeConfirm, setPlaceConfirm] = useState(null); /* PLACECONFIRM_V1 */
   const qcDrag = useRef(null);
   const scanInputRef2 = useRef(null);
   const [savedSpots, setSavedSpots] = useState([]);
@@ -2753,7 +2754,7 @@ const searchGeo = async (q) => {
   };
   const handlePickSpot = (spot) => {
     if(pickFor==="quick"){ setQcSpot(spot); setQcAuto(false); setQcFull(true); setPickFor(null); return; }
-    if(pickFor && pickFor.later){ const id=pickFor.later; setPickFor(null); assignPlace(id, spot); return; }
+    if(pickFor && pickFor.later){ const id=pickFor.later; setPickFor(null); const cur=archives.find(x=>x.id===id); setPlaceConfirm({id, spot, from:(cur&&cur.spot)||""}); return; }
     openForm(spot);
   };
   const submitQuick = async () => {
@@ -4848,6 +4849,21 @@ const searchGeo = async (q) => {
               document.body)}
           </div>
         )}
+        {placeConfirm && createPortal(
+          <div onClick={()=>setPlaceConfirm(null)} style={{position:"fixed",inset:0,zIndex:10080,background:"rgba(0,0,0,0.45)",display:"flex",alignItems:"center",justifyContent:"center",padding:20}}>
+            <div onClick={e=>e.stopPropagation()} style={{background:"#FCFCFC",borderRadius:20,width:"100%",maxWidth:320,padding:"22px 20px 18px",fontFamily:"inherit"}}>
+              <p style={{margin:"0 0 4px",fontSize:17,fontWeight:700,color:"#1A1A18",textAlign:"center"}}>場所を変更しますか？</p>
+              <p style={{margin:"0 0 16px",fontSize:12,color:"#616168",textAlign:"center",lineHeight:1.5}}>この投稿の場所が書き換わります</p>
+              <div style={{border:"1px dashed #B8B8BE",borderRadius:8,padding:"12px 14px",marginBottom:18}}>
+                <p style={{margin:0,fontSize:11,color:"#616168"}}>いまの場所</p>
+                <p style={{margin:"2px 0 10px",fontSize:14,color:"#1A1A18"}}>{placeConfirm.from||"（未設定）"}</p>
+                <p style={{margin:0,fontSize:11,color:"#616168"}}>変更後</p>
+                <p style={{margin:"2px 0 0",fontSize:14,fontWeight:700,color:"#1A1A18"}}>{placeConfirm.spot.name}</p>
+              </div>
+              <button onClick={()=>{ const c=placeConfirm; setPlaceConfirm(null); assignPlace(c.id, c.spot); }} style={{width:"100%",height:46,border:"none",borderRadius:8,background:"#E8452A",color:"#fff",fontSize:15,fontWeight:700,marginBottom:8,fontFamily:"inherit"}}>変更する</button>
+              <button onClick={()=>setPlaceConfirm(null)} style={{width:"100%",height:46,border:"none",borderRadius:8,background:"#616168",color:"#fff",fontSize:15,fontWeight:700,fontFamily:"inherit"}}>やめる</button>
+            </div>
+          </div>, document.body)}
         <div className={`new-ci-overlay ${newCiOpen?"open":""} ${pickFor&&pickFor.later?"pick-top":""}`}>
           <div className={`new-ci-hd ${isNative?"native":""}`}>
             <button className="arc-back" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})}><Ic.Back/></button>
