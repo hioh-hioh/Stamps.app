@@ -72,6 +72,77 @@ function CheckinCelebrate({ data, onClose }){ /* CELEBRATE_V1 CELEBRATE_V2 */
       {pieces.filter(q=>!q.back).map(piece)}
     </div>, document.body);
 }
+function PhotoCropper({ src, isNative, onCancel, onDone }){ /* CROP_V1 */
+  const RATIOS=[{n:"1:1",r:1},{n:"4:5",r:4/5},{n:"3:4",r:3/4},{n:"元のまま",r:0}];
+  const [ri,setRi]=useState(0);
+  const [nat,setNat]=useState(null);
+  const [box,setBox]=useState({w:0,h:0});
+  const [tf,setTf]=useState({s:1,x:0,y:0});
+  const areaRef=useRef(null), imgRef=useRef(null), ptrs=useRef(new Map()), lastD=useRef(null);
+  useEffect(()=>{ const im=new Image(); im.onload=()=>{ imgRef.current=im; setNat({w:im.naturalWidth,h:im.naturalHeight}); }; im.src=src; },[src]);
+  useEffect(()=>{ const el=areaRef.current; if(!el) return; const m=()=>setBox({w:el.clientWidth,h:el.clientHeight}); m(); window.addEventListener("resize",m); return ()=>window.removeEventListener("resize",m); },[]);
+  const ratio = nat ? (RATIOS[ri].r || nat.w/nat.h) : 1;
+  const maxW=Math.max(0,box.w-40), maxH=Math.max(0,box.h-40);
+  let fw=maxW, fh=fw/ratio; if(fh>maxH){ fh=maxH; fw=fh*ratio; }
+  const minS = nat ? Math.max(fw/nat.w, fh/nat.h) : 1;
+  const clamp=(s,x,y)=>{
+    if(!nat) return {s,x,y};
+    s=Math.max(minS,Math.min(minS*5,s));
+    const mx=Math.max(0,(nat.w*s-fw)/2), my=Math.max(0,(nat.h*s-fh)/2);
+    return {s,x:Math.max(-mx,Math.min(mx,x)),y:Math.max(-my,Math.min(my,y))};
+  };
+  useEffect(()=>{ if(nat && fw>0) setTf({s:minS,x:0,y:0}); },[nat,ri,box.w,box.h]);
+  const down=(e)=>{ try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} ptrs.current.set(e.pointerId,{x:e.clientX,y:e.clientY}); lastD.current=null; };
+  const move=(e)=>{
+    const m=ptrs.current; if(!m.has(e.pointerId)) return;
+    const prev=m.get(e.pointerId); m.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const pts=[...m.values()];
+    if(pts.length===1){ const dx=e.clientX-prev.x, dy=e.clientY-prev.y; setTf(t=>clamp(t.s,t.x+dx,t.y+dy)); }
+    else if(pts.length>=2){ const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y); if(lastD.current&&d>0){ const k=d/lastD.current; setTf(t=>clamp(t.s*k,t.x,t.y)); } lastD.current=d; }
+  };
+  const up=(e)=>{ ptrs.current.delete(e.pointerId); lastD.current=null; };
+  const wheel=(e)=>{ const k=1-e.deltaY*0.002; setTf(t=>clamp(t.s*k,t.x,t.y)); };
+  const done=()=>{
+    if(!nat||!imgRef.current||fw<=0) return;
+    const s=tf.s, sw=fw/s, sh=fh/s;
+    const sx=nat.w/2+(-fw/2-tf.x)/s, sy=nat.h/2+(-fh/2-tf.y)/s;
+    const k=Math.min(1,1280/Math.max(sw,sh));
+    const cw=Math.max(1,Math.round(sw*k)), ch=Math.max(1,Math.round(sh*k));
+    const c=document.createElement("canvas"); c.width=cw; c.height=ch;
+    c.getContext("2d").drawImage(imgRef.current,sx,sy,sw,sh,0,0,cw,ch);
+    c.toBlob(b=>{ if(!b) return; onDone({url:c.toDataURL("image/jpeg",0.8),file:new File([b],"crop.jpg",{type:"image/jpeg"})}); },"image/jpeg",0.8);
+  };
+  if(typeof document==="undefined") return null;
+  const ln="rgba(26,26,24,0.35)";
+  const grid=(dir)=>`linear-gradient(${dir},transparent calc(33.33% - 0.5px),${ln} calc(33.33% - 0.5px),${ln} calc(33.33% + 0.5px),transparent calc(33.33% + 0.5px),transparent calc(66.66% - 0.5px),${ln} calc(66.66% - 0.5px),${ln} calc(66.66% + 0.5px),transparent calc(66.66% + 0.5px))`;
+  return createPortal(
+    <div style={{position:"fixed",inset:0,zIndex:10070,background:"#fff",display:"flex",flexDirection:"column"}}>
+      <div style={{flex:"none",display:"flex",alignItems:"center",justifyContent:"space-between",padding:`${isNative?64:14}px 16px 12px`}}>
+        <button onClick={onCancel} style={{background:"none",border:"none",fontSize:14,color:"#616168",cursor:"pointer",fontFamily:"inherit",padding:0}}>キャンセル</button>
+        <span style={{fontSize:15,fontWeight:700,color:"#1A1A18"}}>写真を調整</span>
+        <button onClick={done} style={{background:"#E8452A",color:"#fff",border:"none",borderRadius:999,padding:"7px 16px",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>完了</button>
+      </div>
+      <div ref={areaRef} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}
+        style={{flex:1,minHeight:0,position:"relative",overflow:"hidden",background:"#EBEBEB",touchAction:"none"}}>
+        {nat && box.w>0 && (
+          <img src={src} alt="" draggable={false} style={{position:"absolute",maxWidth:"none",userSelect:"none",pointerEvents:"none",left:box.w/2+tf.x-nat.w*tf.s/2,top:box.h/2+tf.y-nat.h*tf.s/2,width:nat.w*tf.s,height:nat.h*tf.s}}/>
+        )}
+        {nat && box.w>0 && (
+          <div style={{position:"absolute",pointerEvents:"none",left:(box.w-fw)/2,top:(box.h-fh)/2,width:fw,height:fh,border:"1.5px solid #1A1A18",boxSizing:"border-box",boxShadow:"0 0 0 999px rgba(255,255,255,0.78)",backgroundImage:grid("to right")+","+grid("to bottom")}}/>
+        )}
+      </div>
+      <div style={{flex:"none",padding:"14px 16px calc(env(safe-area-inset-bottom) + 16px)"}}>
+        <div style={{display:"flex",gap:8,justifyContent:"center"}}>
+          {RATIOS.map((x,i)=>(
+            <button key={x.n} onClick={()=>setRi(i)} style={{padding:"8px 14px",borderRadius:999,fontSize:13,fontFamily:"inherit",cursor:"pointer",background:"#fff",color:"#1A1A18",border:i===ri?"1.5px solid #1A1A18":"1px solid #D8D8D5",fontWeight:i===ri?700:400}}>{x.n}</button>
+          ))}
+        </div>
+        <div style={{textAlign:"center",marginTop:12}}>
+          <button onClick={()=>setTf({s:minS,x:0,y:0})} style={{background:"none",border:"none",fontSize:13,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>リセット</button>
+        </div>
+      </div>
+    </div>, document.body);
+}
 function spotCount(id,name){ /* SPOTCOUNT_V1 */
   const m=(typeof window!=="undefined"&&window.__spotCounts)||{};
   return (m.byId&&m.byId[id])||(m.byName&&m.byName[name])||0;
@@ -2316,6 +2387,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [toast, setToast]         = useState({msg:"",type:""});
   const [toastOn, setToastOn]     = useState(false);
   const [celebrate, setCelebrate] = useState(null); /* CELEBRATE_V1 */
+  const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
   const [otpEmail, setOtpEmail]   = useState("");
   const [menuOpen, setMenuOpen]   = useState(false);
   const [selArcFolderName, setSelArcFolderName] = useState("");
@@ -3946,6 +4018,7 @@ const searchGeo = async (q) => {
                       <div key={i} style={{position:"relative"}}>
                         <img src={p.url} style={{width:90,height:70,borderRadius:8,objectFit:"cover",display:"block"}}/>
                         <button className="prev-rm" onClick={()=>setCiPhotos(ps=>ps.filter((_,pi)=>pi!==i))}>×</button>
+                        <button aria-label="切り取り" onClick={()=>setCropIdx(i)} style={{position:"absolute",right:4,bottom:4,width:24,height:24,borderRadius:"50%",border:"none",background:"rgba(0,0,0,0.55)",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",padding:0,cursor:"pointer"}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/></svg></button>
                       </div>
                     ))}
                   </div>
@@ -4657,6 +4730,7 @@ const searchGeo = async (q) => {
                         <div key={i} style={{position:"relative"}}>
                           <img src={p.url} style={{width:72,height:72,borderRadius:8,objectFit:"cover",display:"block"}}/>
                           <button className="prev-rm" onClick={()=>setCiPhotos(ps=>ps.filter((_,pi)=>pi!==i))}>×</button>
+                        <button aria-label="切り取り" onClick={()=>setCropIdx(i)} style={{position:"absolute",right:4,bottom:4,width:24,height:24,borderRadius:"50%",border:"none",background:"rgba(0,0,0,0.55)",color:"#fff",display:"flex",alignItems:"center",justifyContent:"center",padding:0,cursor:"pointer"}}><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M6 2v14a2 2 0 002 2h14M2 6h14a2 2 0 012 2v14"/></svg></button>
                         </div>
                       ))}
                     </div>
@@ -5504,6 +5578,7 @@ const searchGeo = async (q) => {
             </div>
           </div>
         )}
+        {cropIdx!==null && ciPhotos[cropIdx] && <PhotoCropper src={ciPhotos[cropIdx].url} isNative={isNative} onCancel={()=>setCropIdx(null)} onDone={r=>{ setCiPhotos(ps=>ps.map((x,j)=>j===cropIdx?r:x)); setCropIdx(null); }}/>}
         {celebrate && <CheckinCelebrate data={celebrate} onClose={()=>setCelebrate(null)}/>}
         <div className={`toast ${toastOn?"show":""} ${toast.type}`}>{toast.msg}</div>
       </div>
