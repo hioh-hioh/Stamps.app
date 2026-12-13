@@ -810,6 +810,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .bsheet-card{animation:bsheetIn .28s cubic-bezier(.2,.8,.2,1)}
 @keyframes bsheetOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(24px) scale(.97)}}
 .bsheet-card.closing{animation:bsheetOut .2s ease-in forwards}
+.bsheet-strip::-webkit-scrollbar{display:none}
 .bsheet-card{
   width:361px;
   background:#FCFCFC;
@@ -2362,8 +2363,9 @@ const [user, setUser] = useState(null);
     setTimeout(()=>{ doClose(); el.classList.remove("closing"); }, 220);
   };
   const closeSheet = () => {
-    const el = document.querySelector(".bsheet-card");
-    if(el) el.classList.add("closing");
+    const els = Array.from(document.querySelectorAll(".bsheet-card"));
+    els.forEach(el=>el.classList.add("closing"));
+    const el = els[0];
     setTimeout(()=>{ if(el && el.isConnected && el.classList.contains("closing")) setSelSpot(null); }, 200);
   };
   const [pvDrag, setPvDrag] = useState(0);
@@ -2407,6 +2409,19 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [fbText, setFbText] = useState("");
   const [fbSending, setFbSending] = useState(false);
   const [editCropQ, setEditCropQ] = useState([]); /* EDITPHOTO_V1 */
+  const [sheetList, setSheetList] = useState([]); /* MAPCARDS_V1 */
+  const nearSpots = (sel) => {
+    if(!(sel && sel.lat && sel.lng)) return [sel];
+    const f = dbSpots.filter(x=>x.lat&&x.lng&&x.id!==sel.id&&x.name!==sel.name).filter(x=>{
+      if(mapFilter==="saved") return isSaved(x);
+      if(mapFilter==="checkedin") return isCheckedIn(x);
+      if(mapFilter==="updated") return isStampUpdated(x);
+      return true;
+    });
+    f.sort((a,b)=>calcDist(sel.lat,sel.lng,a.lat,a.lng)-calcDist(sel.lat,sel.lng,b.lat,b.lng));
+    return [sel,...f.slice(0,9)];
+  };
+  useEffect(()=>{ if(selSpot && !sheetList.find(x=>x.id===selSpot.id)) setSheetList(nearSpots(selSpot)); },[selSpot]);
   const sendFeedback = async () => {
     if(fbSending) return;
     if(!fbText.trim()){ showToast(t('fbEmpty')); return; }
@@ -3626,7 +3641,7 @@ const searchGeo = async (q) => {
         {tab==="map" && (
           <div className="map-screen">
             <div className="map-canvas">
-  <MapView userLocation={userLocation} spots={dbSpots} route={routeInfo && routeInfo.coords ? routeInfo.coords : null}>
+  <MapView userLocation={userLocation} spots={dbSpots} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(selSpot) closeSheet(); }}>
     {[...MAP_SPOTS, ...dbSpots.filter(s=>s.lat&&s.lng&&!MAP_SPOTS.find(m=>m.name===s.name)), ...archives
         .filter(a => a.lat && a.lng && !MAP_SPOTS.find(s=>s.name===a.spot) && !dbSpots.find(s=>s.lat&&s.lng&&s.name===a.spot))
         .map(a=>({id:"arc-"+a.id, name:a.spot, lat:a.lat, lng:a.lng, category:a.category||"", area:"", checkins:0, hours:"", location:"", reviews:[], comment:a.note||"", stampUpdatedAt:null, stampUpdatedBy:null}))
@@ -3733,28 +3748,25 @@ const searchGeo = async (q) => {
             {/* bottom sheet */}
             <div className={`bsheet ${selSpot?"":"hidden"}`}>
               {selSpot && (()=>{
-                const spotPosts = spotCheckins.filter(a=>a.hasImg);
-                const allPhotoPosts = [
-                  {id:"mock-0", spot:selSpot.name, emoji:"", color:"var(--red-bg)", hasImg:true, note:selSpot.comment, date:""},
-                  ...spotPosts
-                ];
+                const list = sheetList.find(x=>x.id===selSpot.id) ? sheetList : [selSpot];
                 return (
-                  <div key={selSpot.id} className="bsheet-card" style={{position:"relative"}}
+                  <div key={list[0].id} className="bsheet-strip"
+                    onScroll={e=>{ const el=e.currentTarget; const cw=(el.children[0]?.offsetWidth||1)+10; const i=Math.max(0,Math.min(list.length-1,Math.round(el.scrollLeft/cw))); const nx=list[i]; if(nx && nx.id!==selSpot.id){ setSelSpot(nx); if(window.__mapboxFlyTo && nx.lng && nx.lat) window.__mapboxFlyTo(nx.lng,nx.lat); } }}
+                    style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",width:"calc(100% + 32px)",margin:"0 -16px",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none",WebkitOverflowScrolling:"touch"}}>
+                    {list.map(sp=>{
+                      const spotPosts = sp.id===selSpot.id ? spotCheckins.filter(a=>a.hasImg) : [];
+                      return (
+<div key={sp.id} className="bsheet-card" style={{position:"relative",flex:"0 0 calc(100% - 48px)",width:"auto",scrollSnapAlign:"start"}}
   onTouchStart={e=>{e.currentTarget._startY=e.touches[0].clientY;}}
   onTouchEnd={e=>{
     const diff = e.changedTouches[0].clientY - e.currentTarget._startY;
     if(diff > 60) closeSheet();
   }}>
-                   {/* closeボタン */}
-<button onClick={closeSheet}
-  style={{position:"absolute",top:12,right:12,
-    background:"none",border:"none",cursor:"pointer",
-    color:"var(--text3)",fontSize:18,lineHeight:1,
-    width:24,height:24,display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                   
                   {/* 保存ボタン（×と同じ高さ） */}
-                  <button onClick={()=>toggleSave(selSpot)} title={isSaved(selSpot)?t('filterSaved'):t('saveAction')}
-                    style={{position:"absolute",top:12,right:40,width:24,height:24,padding:0,background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill={isSaved(selSpot)?"#616168":"none"} stroke={isSaved(selSpot)?"#616168":"var(--text3)"} strokeWidth="2">
+                  <button onClick={()=>toggleSave(sp)} title={isSaved(sp)?t('filterSaved'):t('saveAction')}
+                    style={{position:"absolute",top:12,right:12,width:24,height:24,padding:0,background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill={isSaved(sp)?"#616168":"none"} stroke={isSaved(sp)?"#616168":"var(--text3)"} strokeWidth="2">
                       <path d="M5 3h14a1 1 0 011 1v17l-7-3-7 3V4a1 1 0 011-1z"/>
                     </svg>
                   </button>
@@ -3762,35 +3774,38 @@ const searchGeo = async (q) => {
                     {/* サムネイル＋情報 */}
                     <div className="bsheet-top">
                       <div className="bsheet-thumb">
-                        {(spotPosts.length>0 && spotPosts[0].photos?.length>0) || window.__publicPhotos?.[selSpot.name]
-                          ? <img src={thumb((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[selSpot.name])} onError={thumbErr((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[selSpot.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/>
+                        {(spotPosts.length>0 && spotPosts[0].photos?.length>0) || window.__publicPhotos?.[sp.name]
+                          ? <img src={thumb((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[sp.name])} onError={thumbErr((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[sp.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/>
                           : <div style={{width:"100%",height:"100%",background:"var(--red-bg)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28}}></div>
                         }
                       </div>
                       <div className="bsheet-info">
-                        <h3 style={{paddingRight:56,lineHeight:1.4,wordBreak:"break-all"}}>{selSpot.name}</h3>
+                        <h3 style={{paddingRight:36,lineHeight:1.4,wordBreak:"break-all"}}>{sp.name}</h3>
                         <div style={{display:"flex",alignItems:"center",gap:8,marginTop:2}}>
-  <span style={{fontSize:12,color:"var(--text2)"}}>{catLabel(selSpot.category)}</span>
-  <span style={{fontSize:12,color:"var(--text2)"}}>{selSpot.area}</span>
+  <span style={{fontSize:12,color:"var(--text2)"}}>{catLabel(sp.category)}</span>
+  <span style={{fontSize:12,color:"var(--text2)"}}>{sp.area}</span>
 </div>
                         <div className="checkin-count" style={{display:"flex",alignItems:"center",gap:4}}>
-                          <Ic.Pin/> {userLocation && selSpot.lat && selSpot.lng ? fmtDist(calcDist(userLocation.lat,userLocation.lng,selSpot.lat,selSpot.lng)) : "—"}
+                          <Ic.Pin/> {userLocation && sp.lat && sp.lng ? fmtDist(calcDist(userLocation.lat,userLocation.lng,sp.lat,sp.lng)) : "—"}
                         </div>
-                        {selSpot.limited && (
+                        {sp.limited && (
                           <div style={{marginTop:4,display:"flex",alignItems:"center",gap:4}}>
-                            {isEnded(selSpot.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
-                            {selSpot.dateFrom && <span style={{fontSize:11,color:"var(--text3)"}}>{selSpot.dateFrom} → {selSpot.dateTo||"?"}</span>}
+                            {isEnded(sp.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
+                            {sp.dateFrom && <span style={{fontSize:11,color:"var(--text3)"}}>{sp.dateFrom} → {sp.dateTo||"?"}</span>}
                           </div>
                         )}
-                        <p className="sheet-comment">{selSpot.comment}</p>
+                        <p className="sheet-comment">{sp.comment}</p>
                         
                       </div>
                     </div>
                     <div style={{display:"flex",gap:8}}>
-                      <button onClick={()=>openForm(selSpot)} style={{flex:"1.6 1 0",minWidth:0,whiteSpace:"nowrap",padding:"9px 0",background:"var(--red)",color:"#fff",border:"none",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}> {/* UI5_V1 */}{t('checkinBtn')}</button>
-                      <button onClick={()=>openDetail(selSpot)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",padding:"7.5px 0",background:"none",color:"#616168",border:"1.5px solid #9B9B97",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('detailBtn')}</button>
-                      <button onClick={()=>startRoute(selSpot)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",padding:"7.5px 0",background:"none",color:"#616168",border:"1.5px solid #9B9B97",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('routeBtn')}</button>
+                      <button onClick={()=>openForm(sp)} style={{flex:"1.6 1 0",minWidth:0,whiteSpace:"nowrap",padding:"9px 0",background:"var(--red)",color:"#fff",border:"none",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}> {/* UI5_V1 */}{t('checkinBtn')}</button>
+                      <button onClick={()=>openDetail(sp)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",padding:"7.5px 0",background:"none",color:"#616168",border:"1.5px solid #9B9B97",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('detailBtn')}</button>
+                      <button onClick={()=>startRoute(sp)} style={{flex:"1 1 0",minWidth:0,whiteSpace:"nowrap",padding:"7.5px 0",background:"none",color:"#616168",border:"1.5px solid #9B9B97",borderRadius:10,fontSize:13,fontWeight:600,cursor:"pointer",fontFamily:"inherit"}}>{t('routeBtn')}</button>
                     </div>
+                  </div>
+                      );
+                    })}
                   </div>
                 );
               })()}
