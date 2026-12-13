@@ -3752,7 +3752,7 @@ const searchGeo = async (q) => {
                 return (
                   <div key={list[0].id} className="bsheet-strip"
                     onScroll={e=>{ const el=e.currentTarget; const cw=(el.children[0]?.offsetWidth||1)+10; const i=Math.max(0,Math.min(list.length-1,Math.round(el.scrollLeft/cw))); const nx=list[i]; if(nx && nx.id!==selSpot.id){ setSelSpot(nx); if(window.__mapboxFlyTo && nx.lng && nx.lat) window.__mapboxFlyTo(nx.lng,nx.lat); } }}
-                    style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",width:"calc(100% + 32px)",margin:"0 -16px",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none",WebkitOverflowScrolling:"touch"}}>
+                    style={{display:"flex",alignItems:"flex-end" /* MAPCARDS_V2 */,gap:10,overflowX:"auto",scrollSnapType:"x mandatory",width:"calc(100% + 32px)",margin:"0 -16px",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none",WebkitOverflowScrolling:"touch"}}>
                     {list.map(sp=>{
                       const spotPosts = sp.id===selSpot.id ? spotCheckins.filter(a=>a.hasImg) : [];
                       return (
