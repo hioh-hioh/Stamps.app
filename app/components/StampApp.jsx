@@ -78,7 +78,7 @@ function PhotoCropper({ src, isNative, onCancel, onDone }){ /* CROP_V1 */
   const [nat,setNat]=useState(null);
   const [box,setBox]=useState({w:0,h:0});
   const [tf,setTf]=useState({s:1,x:0,y:0});
-  const areaRef=useRef(null), imgRef=useRef(null), ptrs=useRef(new Map()), lastD=useRef(null);
+  const areaRef=useRef(null), imgRef=useRef(null), ptrs=useRef({}) /* CROP_V2 */, lastD=useRef(null);
   useEffect(()=>{ const im=new Image(); im.onload=()=>{ imgRef.current=im; setNat({w:im.naturalWidth,h:im.naturalHeight}); }; im.src=src; },[src]);
   useEffect(()=>{ const el=areaRef.current; if(!el) return; const m=()=>setBox({w:el.clientWidth,h:el.clientHeight}); m(); window.addEventListener("resize",m); return ()=>window.removeEventListener("resize",m); },[]);
   const ratio = nat ? (RATIOS[ri].r || nat.w/nat.h) : 1;
@@ -92,15 +92,15 @@ function PhotoCropper({ src, isNative, onCancel, onDone }){ /* CROP_V1 */
     return {s,x:Math.max(-mx,Math.min(mx,x)),y:Math.max(-my,Math.min(my,y))};
   };
   useEffect(()=>{ if(nat && fw>0) setTf({s:minS,x:0,y:0}); },[nat,ri,box.w,box.h]);
-  const down=(e)=>{ try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} ptrs.current.set(e.pointerId,{x:e.clientX,y:e.clientY}); lastD.current=null; };
+  const down=(e)=>{ try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} ptrs.current[e.pointerId]={x:e.clientX,y:e.clientY}; lastD.current=null; };
   const move=(e)=>{
-    const m=ptrs.current; if(!m.has(e.pointerId)) return;
-    const prev=m.get(e.pointerId); m.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    const pts=[...m.values()];
+    const m=ptrs.current; if(!m[e.pointerId]) return;
+    const prev=m[e.pointerId]; m[e.pointerId]={x:e.clientX,y:e.clientY};
+    const pts=Object.values(m);
     if(pts.length===1){ const dx=e.clientX-prev.x, dy=e.clientY-prev.y; setTf(t=>clamp(t.s,t.x+dx,t.y+dy)); }
     else if(pts.length>=2){ const d=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y); if(lastD.current&&d>0){ const k=d/lastD.current; setTf(t=>clamp(t.s*k,t.x,t.y)); } lastD.current=d; }
   };
-  const up=(e)=>{ ptrs.current.delete(e.pointerId); lastD.current=null; };
+  const up=(e)=>{ delete ptrs.current[e.pointerId]; lastD.current=null; };
   const wheel=(e)=>{ const k=1-e.deltaY*0.002; setTf(t=>clamp(t.s*k,t.x,t.y)); };
   const done=()=>{
     if(!nat||!imgRef.current||fw<=0) return;
