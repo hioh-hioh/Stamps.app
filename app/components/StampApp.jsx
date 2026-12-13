@@ -37,7 +37,7 @@ function BottomSheet({ onClose, cancel, children }){ /* BOTTOMSHEET_V1 */
     </div>, document.body);
 }
 /* DTEDIT_V1 */const _dtv=(d)=>{ const m=String(d||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); const pd=(n)=>String(n).padStart(2,"0"); return m?`${m[1]}-${pd(m[2])}-${pd(m[3])}T${pd(m[4]%24)}:${m[5]}`:""; };
-function CheckinCelebrate({ data, onClose }){ /* CELEBRATE_V1 */
+function CheckinCelebrate({ data, onClose }){ /* CELEBRATE_V1 CELEBRATE_V2 */
   const [out,setOut]=useState(false);
   const closing=useRef(false);
   const close=()=>{ if(closing.current) return; closing.current=true; setOut(true); setTimeout(onClose,300); };
@@ -45,44 +45,31 @@ function CheckinCelebrate({ data, onClose }){ /* CELEBRATE_V1 */
   const pieces=useMemo(()=>{
     const W=typeof window!=="undefined"?window.innerWidth:400, H=typeof window!=="undefined"?window.innerHeight:800;
     const cols=["#E8503A","#C5D8F0","#1F8A3E","#D9B89A","#F2E52E","#1A1A18"];
-    return Array.from({length:60},(_,i)=>{
+    return Array.from({length:64},(_,i)=>{
       const w=8+Math.random()*5, h=24+Math.random()*20, r0=Math.random()*360;
-      return {w,h,x:Math.random()*(W-w),c:cols[i%cols.length],r0,r1:r0+(Math.random()*180-90),dur:1800+Math.random()*1200,delay:60+Math.random()*1200,dy:H+h+60};
+      return {w,h,back:i%5<2,x:Math.random()*(W-w),c:cols[i%cols.length],r0,r1:r0+(Math.random()*180-90),dur:1800+Math.random()*1200,delay:60+Math.random()*1200,dy:H+h+60};
     });
   },[]);
   if(typeof document==="undefined") return null;
-  const d=data.created?new Date(data.created):new Date();
-  const pd=(n)=>String(n).padStart(2,"0");
-  const dateStr=`${d.getFullYear()}/${pd(d.getMonth()+1)}/${pd(d.getDate())}`;
-  const timeStr=`${pd(d.getHours())}:${pd(d.getMinutes())}`;
-  const mono="ui-monospace,SFMono-Regular,Menlo,monospace";
-  const lab={fontFamily:mono,fontSize:11,color:"#616168",letterSpacing:"0.04em"};
-  const dot="1px dotted #1A1A18";
+  const piece=(q,i)=>(
+    <div key={i} style={{position:"absolute",zIndex:q.back?0:2,left:q.x,top:-q.h-20,width:q.w,height:q.h,background:q.c,boxShadow:"0 0 0 0.5px rgba(0,0,0,0.1)",pointerEvents:"none","--r0":q.r0+"deg","--r1":q.r1+"deg","--dy":q.dy+"px",animation:`cfFall ${q.dur}ms cubic-bezier(.4,.1,.7,.6) ${q.delay}ms both`}}/>
+  );
   return createPortal(
     <div onClick={close} style={{position:"fixed",inset:0,zIndex:10060,background:"rgba(0,0,0,0.3)",display:"flex",alignItems:"center",justifyContent:"center",overflow:"hidden",opacity:out?0:1,transition:"opacity 300ms"}}>
       <style>{"@keyframes cfIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}} @keyframes cfFall{from{transform:translateY(0) rotate(var(--r0))}to{transform:translateY(var(--dy)) rotate(var(--r1))}}"}</style>
-      <div style={{width:"min(236px,76vw)",background:"#fff",borderRadius:4,padding:14,color:"#1A1A18",boxShadow:"0 0 0 0.5px rgba(0,0,0,0.1)",animation:"cfIn 220ms ease-out both"}}>
-        {data.photo ? <img src={data.photo} alt="" style={{display:"block",width:"100%",height:140,objectFit:"cover",borderRadius:2}}/> : <div style={{height:140,background:"#E4E2DC",borderRadius:2}}/>}
-        <div style={{borderTop:dot,marginTop:14,padding:"8px 0 12px"}}>
-          <div style={lab}>SPOT</div>
-          <div style={{fontSize:17,fontWeight:500,lineHeight:1.35,marginTop:3,wordBreak:"break-word"}}>{data.name||"場所未設定"}</div>
-          {data.area ? <div style={{fontSize:13,marginTop:1}}>{data.area}</div> : null}
+      {pieces.filter(q=>q.back).map(piece)}
+      <div style={{position:"relative",zIndex:1,width:"calc(100% - 56px)",maxWidth:400,background:"#fff",borderRadius:20,padding:"12px 0 4px",overflow:"hidden",animation:"cfIn 220ms ease-out both"}}>
+        {data.photo
+          ? <img src={data.photo} alt="" style={{display:"block",margin:"28px auto 0",maxWidth:"calc(100% - 28px)",height:290,objectFit:"contain",borderRadius:12}}/>
+          : <div style={{margin:"28px 14px 0",height:160,borderRadius:12,background:"#E4E2DC"}}/>}
+        <div style={{padding:"18px 16px 16px"}}>
+          <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",wordBreak:"break-word"}}>{data.name||"場所未設定"}</div>
+          {data.sub ? <div style={{fontSize:13,color:"#616168",marginTop:3}}>{data.sub}</div> : null}
+          {data.date ? <div style={{fontSize:12,color:"#8C8C86",marginTop:6}}>{data.date}</div> : null}
+          {data.note ? <p style={{fontSize:14,color:"#1A1A18",lineHeight:1.7,margin:"12px 0 0",wordBreak:"break-word",display:"-webkit-box",WebkitLineClamp:4,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{data.note}</p> : null}
         </div>
-        {data.note ? (
-          <div style={{borderTop:dot,padding:"8px 0 10px"}}>
-            <div style={lab}>NOTE</div>
-            <div style={{fontSize:13,lineHeight:1.5,marginTop:3,wordBreak:"break-word",display:"-webkit-box",WebkitLineClamp:3,WebkitBoxOrient:"vertical",overflow:"hidden"}}>{data.note}</div>
-          </div>
-        ) : null}
-        <div style={{borderTop:dot,borderBottom:dot,display:"grid",gridTemplateColumns:"1fr 1fr"}}>
-          <div style={{padding:"8px 0 10px"}}><div style={lab}>DATE</div><div style={{fontSize:13,marginTop:3}}>{dateStr}</div></div>
-          <div style={{padding:"8px 0 10px 10px",borderLeft:dot}}><div style={lab}>TIME</div><div style={{fontSize:13,marginTop:3}}>{timeStr}</div></div>
-        </div>
-        <div style={{textAlign:"center",fontSize:13,paddingTop:12}}>Check in</div>
       </div>
-      {pieces.map((q,i)=>(
-        <div key={i} style={{position:"absolute",left:q.x,top:-q.h-20,width:q.w,height:q.h,background:q.c,boxShadow:"0 0 0 0.5px rgba(0,0,0,0.1)",pointerEvents:"none","--r0":q.r0+"deg","--r1":q.r1+"deg","--dy":q.dy+"px",animation:`cfFall ${q.dur}ms cubic-bezier(.4,.1,.7,.6) ${q.delay}ms both`}}/>
-      ))}
+      {pieces.filter(q=>!q.back).map(piece)}
     </div>, document.body);
 }
 function spotCount(id,name){ /* SPOTCOUNT_V1 */
@@ -2719,7 +2706,7 @@ const searchGeo = async (q) => {
       },...a]);
       setCheckins(c=>c+1);
       trackEv("checkin_saved",{method:"quick",is_first:archives.length===0?"yes":"no"}); /* GAEV_V1 */
-      setCelebrate({photo:photoUrls[0]||"",name:data.spot_name||"",area:data.area||(sp?sp.area:"")||"",note:data.note||"",created:data.created_at});
+      setCelebrate({photo:photoUrls[0]||"",name:data.spot_name||"",sub:sp?`${catLabel(data.category)}　${data.area}`:"",date:data.created_at ? new Date(data.created_at).toLocaleString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}) : "",note:data.note||""});
     }
     closeQuick();
     if(error) showToast(t('saveFailed'),"");
@@ -3085,7 +3072,7 @@ const searchGeo = async (q) => {
       },...a]);
       setCheckins(c=>c+1);
       trackEv("checkin_saved",{method:"full",is_first:archives.length===0?"yes":"no"}); /* GAEV_V1 */
-      setCelebrate({photo:photoUrls[0]||"",name:data.spot_name||"",area:data.area||"",note:data.note||"",created:data.created_at});
+      setCelebrate({photo:photoUrls[0]||"",name:data.spot_name||"",sub:`${catLabel(data.category)}　${data.area}`,date:data.created_at ? new Date(data.created_at).toLocaleString("ja-JP",{year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit"}) : "",note:data.note||""});
     }
     setOverlay(null); setSelSpot(null); setCiPhotos([]); setCiEventName("");
     if(error) showToast(t('saveFailed'),"");
