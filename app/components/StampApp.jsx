@@ -1420,6 +1420,7 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
   display:none
 }
 .new-ci-overlay.open{display:block;animation:ciSlideUp .3s cubic-bezier(.2,.8,.2,1)}
+.new-ci-overlay.pick-top{z-index:340} /* PLACEPICK_V1 */
 .new-ci-overlay.open.closing{animation:ciSlideDown .22s ease-in forwards}
 @keyframes ciSlideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes ciSlideDown{from{transform:translateY(0);opacity:1}to{transform:translateY(40px);opacity:0}}
@@ -2732,7 +2733,7 @@ const searchGeo = async (q) => {
     if(error){ showToast(t('saveFailed')); return; }
     setArchives(a=>a.map(x=>x.id===id ? {...x, spot: spot.name, sub: `${catLabel(spot.category)}　${spot.area||""}`, category: spot.category||"", lat: spot.lat, lng: spot.lng, spot_id: String(spot.id||"")} : x));
     setFeed(f=>f.map(x=>x.id===id ? {...x, spot: spot.name, spot_id: String(spot.id||"")} : x));
-    setSelArc(a=>a && a.id===id ? {...a, spot: spot.name} : a);
+    setSelArc(a=>a && a.id===id ? {...a, spot: spot.name, sub: `${catLabel(spot.category)}　${spot.area||""}`, category: spot.category||"", lat: spot.lat, lng: spot.lng, spot_id: String(spot.id||"")} : a);
     showToast(t('placeSetDone'),"ok");
   };
   const handlePickSpot = (spot) => {
@@ -4832,7 +4833,7 @@ const searchGeo = async (q) => {
               document.body)}
           </div>
         )}
-        <div className={`new-ci-overlay ${newCiOpen?"open":""}`}>
+        <div className={`new-ci-overlay ${newCiOpen?"open":""} ${pickFor&&pickFor.later?"pick-top":""}`}>
           <div className={`new-ci-hd ${isNative?"native":""}`}>
             <button className="arc-back" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})}><Ic.Back/></button>
             <h2>{t('selectSpotTitle')}</h2>
