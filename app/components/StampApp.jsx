@@ -2522,6 +2522,14 @@ useEffect(()=>{
       return [...prev, ...extra];
     });
   };
+  /* DELSPOT_V1: チェックイン削除時、他に誰も使っていない場所のピンも消す(判定はDB関数 cleanup_orphan_spot) */
+  const delCheckinAndSpot = async (cid) => {
+    const { data: ci } = await supabase.from("checkins").select("spot_id,created_at").eq("id", cid).maybeSingle();
+    await supabase.from("checkins").delete().eq("id", cid);
+    if(ci && ci.spot_id){
+      try{ await supabase.rpc("cleanup_orphan_spot", { sid: String(ci.spot_id), ts: ci.created_at }); await loadSpots(); }catch(e){}
+    }
+  };
   const showToast = (msg, type="") => {
     setToast({msg,type}); setToastOn(true);
     setTimeout(()=>setToastOn(false), Math.min(2200+Math.max(0,String(msg).length-20)*60, 6000));
@@ -3305,7 +3313,7 @@ const searchGeo = async (q) => {
                                         <button onClick={async()=>{
                                           if(!confirm(t('confirmDeleteCheckin'))) return;
                                           const {supabase} = await import("../../lib/supabase");
-                                          await supabase.from("checkins").delete().eq("id", item.id);
+                                          await delCheckinAndSpot(item.id);
                                           setArchives(a=>a.filter(x=>x.id!==item.id));
                                           setTimelineMenu(null);
                                         }} style={{display:"block",width:"100%",padding:"16px",background:"none",border:"none",textAlign:"center",fontSize:15,color:"var(--red)",cursor:"pointer",fontFamily:"inherit"}}>削除</button>
@@ -5365,7 +5373,7 @@ const searchGeo = async (q) => {
               <button onClick={async()=>{
                   if(!confirm(t('confirmDeleteCheckinRecord'))) return;
                   const {supabase} = await import("../../lib/supabase");
-                  await supabase.from("checkins").delete().eq("id", selArc.id);
+                  await delCheckinAndSpot(selArc.id);
                   setArchives(a=>a.filter(e=>e.id!==selArc.id));
                   setArcMenuOpen(false);
                   setSelArc(null);
