@@ -2405,6 +2405,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [fbCat, setFbCat] = useState(0);
   const [fbText, setFbText] = useState("");
   const [fbSending, setFbSending] = useState(false);
+  const [editCropQ, setEditCropQ] = useState([]); /* EDITPHOTO_V1 */
   const sendFeedback = async () => {
     if(fbSending) return;
     if(!fbText.trim()){ showToast(t('fbEmpty')); return; }
@@ -5299,30 +5300,18 @@ const searchGeo = async (q) => {
                   {editPhotos.map((url,i)=>(
                     <div key={i} style={{position:"relative",width:80,height:80}}>
                       <img src={url} style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/>
-                      <button onClick={()=>setEditPhotos(p=>p.filter((_,j)=>j!==i))}
-                        style={{position:"absolute",top:-6,right:-6,width:20,height:20,borderRadius:"50%",background:"#616168",border:"none",color:"#fff",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                      {!(editingCheckin?.photos||[]).includes(url) && (
+                        <button onClick={()=>setEditPhotos(p=>p.filter((_,j)=>j!==i))}
+                          style={{position:"absolute",top:-6,right:-6,width:20,height:20,borderRadius:"50%",background:"#616168",border:"none",color:"#fff",fontSize:12,cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>×</button>
+                      )}
                     </div>
                   ))}
                   <label style={{width:80,height:80,border:"1.5px dashed var(--border)",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",fontSize:24,color:"var(--text3)"}}>
                     ＋
-                    <input type="file" accept="image/*" multiple style={{display:"none"}} onChange={async e=>{
+                    <input type="file" accept="image/*" multiple style={{display:"none"}} onChange={e=>{
                       const files = Array.from(e.target.files||[]);
-                      for(const file of files){
-                        const canvas = document.createElement("canvas");
-                        const img = new Image();
-                        img.src = URL.createObjectURL(file);
-                        await new Promise(r=>{img.onload=r;});
-                        const max=1280;
-                        let w=img.width,h=img.height;
-                        if(w>max||h>max){ if(w>h){h=Math.round(h*max/w);w=max;}else{w=Math.round(w*max/h);h=max;} }
-                        canvas.width=w; canvas.height=h;
-                        canvas.getContext("2d").drawImage(img,0,0,w,h);
-                        canvas.toBlob(async blob=>{
-                          const path=`photos/${user.id}/${Date.now()}_${file.name}`;
-                          const {data}=await supabase.storage.from("photos").upload(path,blob,{upsert:true,cacheControl:"31536000"});
-                          if(data){ await uploadThumb(path, blob); const {data:u}=supabase.storage.from("photos").getPublicUrl(path); setEditPhotos(p=>[...p,u.publicUrl]); }
-                        },"image/jpeg",0.75);
-                      }
+                      e.target.value="";
+                      if(files.length) setEditCropQ(q=>[...q,...files.map(f=>URL.createObjectURL(f))]);
                     }}/>
                   </label>
                 </div>
@@ -5625,6 +5614,16 @@ const searchGeo = async (q) => {
             </div>
           </BottomSheet>
         )}
+        {editCropQ.length>0 && <PhotoCropper key={editCropQ[0]} src={editCropQ[0]} isNative={isNative}
+          onCancel={()=>{ URL.revokeObjectURL(editCropQ[0]); setEditCropQ(q=>q.slice(1)); }}
+          onDone={async(r)=>{
+            URL.revokeObjectURL(editCropQ[0]); setEditCropQ(q=>q.slice(1));
+            try{
+              const path=`photos/${user.id}/${Date.now()}_${Math.random().toString(36).slice(2)}.jpg`;
+              const {data}=await supabase.storage.from("photos").upload(path,r.file,{upsert:true,cacheControl:"31536000"});
+              if(data){ await uploadThumb(path, r.file); const {data:u}=supabase.storage.from("photos").getPublicUrl(path); setEditPhotos(p=>[...p,u.publicUrl]); }
+            }catch(e){}
+          }}/>}
         {cropIdx!==null && ciPhotos[cropIdx] && <PhotoCropper src={ciPhotos[cropIdx].url} isNative={isNative} onCancel={()=>setCropIdx(null)} onDone={r=>{ setCiPhotos(ps=>ps.map((x,j)=>j===cropIdx?r:x)); setCropIdx(null); }}/>}
         {celebrate && <CheckinCelebrate data={celebrate} onClose={()=>setCelebrate(null)}/>}
         <div className={`toast ${toastOn?"show":""} ${toast.type}`}>{toast.msg}</div>
