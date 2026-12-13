@@ -2661,6 +2661,7 @@ const searchGeo = async (q) => {
         spot_id: data.spot_id,
       },...a]);
       setCheckins(c=>c+1);
+      trackEv("checkin_saved",{method:"quick",is_first:archives.length===0?"yes":"no"}); /* GAEV_V1 */
     }
     closeQuick();
     showToast(error?t('saveFailed'):t('checkinComplete'), error?"":"ok");
@@ -3025,6 +3026,7 @@ const searchGeo = async (q) => {
         lng: data.lng,
       },...a]);
       setCheckins(c=>c+1);
+      trackEv("checkin_saved",{method:"full",is_first:archives.length===0?"yes":"no"}); /* GAEV_V1 */
     }
     setOverlay(null); setSelSpot(null); setCiPhotos([]); setCiEventName("");
     showToast(error?t('saveFailed'):t('checkinComplete'), error?"":"ok");
@@ -4095,7 +4097,7 @@ const searchGeo = async (q) => {
                   <Ic.Back/>
                 </button>
                 {shareLanding && !isNative && (<>
-                  <a href="https://apps.apple.com/jp/app/id6811545575" style={{flex:1,minWidth:0,display:"block",textAlign:"center",padding:"8px 10px",borderRadius:12,background:"#EBEBEB",color:"#1A1A18",fontSize:"clamp(10px,2.8vw,12px)",fontWeight:700,lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"clip",textDecoration:"none"}}>{t('shareBtnFull')}</a> {/* SHARELANDING_V5 */}
+                  <a href="https://apps.apple.com/jp/app/id6811545575" onClick={()=>trackEv("share_download_click")} style={{flex:1,minWidth:0,display:"block",textAlign:"center",padding:"8px 10px",borderRadius:12,background:"#EBEBEB",color:"#1A1A18",fontSize:"clamp(10px,2.8vw,12px)",fontWeight:700,lineHeight:1.3,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"clip",textDecoration:"none"}}>{t('shareBtnFull')}</a> {/* SHARELANDING_V5 */}
                 </>)}
               </div>
               {viewUser.id && userFrameOk!==viewUser.id && (
