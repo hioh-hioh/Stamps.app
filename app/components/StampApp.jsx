@@ -3351,7 +3351,7 @@ const searchGeo = async (q) => {
                           style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
                           {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
                         </div>}
-                        {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 */}
+                        {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {isCont && <div style={{position:"absolute",left:"50%",marginLeft:-4,top:13,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
                       </div>
                       <div style={{flex:1,minWidth:0,padding:isCont?"10px 0 14px":"14px 0"}}>
                         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
