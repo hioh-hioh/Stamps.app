@@ -5562,19 +5562,19 @@ const searchGeo = async (q) => {
           <div className="fab-tip">{t('checkinTip')}</div>
         )}
 
-        <nav className="bnav">
+        <nav className="bnav" style={{touchAction:"none"}} /* NAVSLIDE_V1 */ onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchMove={e=>{ e.stopPropagation(); const tc=e.touches[0]; if(!tc) return; const el=document.elementFromPoint(tc.clientX,tc.clientY); const b=el&&el.closest?el.closest("[data-navtab]"):null; const k=b&&b.getAttribute("data-navtab"); if(k&&k!==tab) switchTab(k); }}>
           {isDesktop && <img src="/stamp_logo.png" style={{width:36,height:36,borderRadius:9,flexShrink:0,display:"block",margin:"0 auto 12px"}}/>}
           {isDesktop && <div style={{flex:1}}/>}
-          <button className={`nbtn ${tab==="home"?"active":""}`} aria-label="Timeline" onClick={()=>switchTab("home")}>
+          <button className={`nbtn ${tab==="home"?"active":""}`} aria-label="Timeline" data-navtab="home" onClick={()=>switchTab("home")}>
             <Ic.NavTimeline a={tab==="home"}/>
           </button>
-          <button className={`nbtn ${tab==="list"?"active":""}`} aria-label="List" onClick={()=>switchTab("list")}>
+          <button className={`nbtn ${tab==="list"?"active":""}`} aria-label="List" data-navtab="list" onClick={()=>switchTab("list")}>
             <Ic.NavList a={tab==="list"}/>
           </button>
-          <button className={`nbtn ${tab==="map"?"active":""}`} aria-label="Map" onClick={()=>switchTab("map")}>
+          <button className={`nbtn ${tab==="map"?"active":""}`} aria-label="Map" data-navtab="map" onClick={()=>switchTab("map")}>
             <Ic.NavMap a={tab==="map"}/>
           </button>
-          <button className={`nbtn ${tab==="mypage"?"active":""}`} aria-label="My Page" onClick={()=>switchTab("mypage")}>
+          <button className={`nbtn ${tab==="mypage"?"active":""}`} aria-label="My Page" data-navtab="mypage" onClick={()=>switchTab("mypage")}>
             <Ic.NavUser a={tab==="mypage"}/>
           </button>
           {isDesktop && <button className="nbtn" onClick={()=>setMenuOpen(true)} style={{marginTop:"auto"}}>
