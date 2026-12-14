@@ -3615,10 +3615,10 @@ const searchGeo = async (q) => {
           const renderPanel = (tag) => {
             const list = getFiltered(tag);
             return (
-              <div className="list-panel" style={{height:"100%",overflowY:"auto",padding:"16px 16px 120px",boxSizing:"border-box"}}>
+              <div className="list-panel" style={{height:"100%",overflowY:"auto",padding:`${isNative?96:68}px 16px 120px`,boxSizing:"border-box"}}>
                 {tag.id==="All" && rallyCards.length>0 && (
                   <div style={{margin:"4px -16px 22px"}}>
-                    <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>スタンプラリー</div>
+                    <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>Stamp Rally</div>
                     <div style={{height:10}}/>
                     <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                       style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
@@ -3638,9 +3638,18 @@ const searchGeo = async (q) => {
                         );
                       })}
                     </div>
-                    <div style={{padding:"18px 16px 0",fontSize:17,fontWeight:700,color:"#1A1A18"}}>スポット</div>
                   </div>
                 )}
+                <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:10}}>Spots</div> {/* LISTORDER_V1 */}
+                <div onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
+                  style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
+                {LIST_TAGS.map(tag=>(
+                  <button key={tag.id} data-listtag={tag.id} onClick={()=>setListArea(tag.id)}
+                    style={{display:"inline-block",padding:"6px 14px",borderRadius:20,border:`1px solid ${listArea===tag.id?"var(--red)":"var(--gray-200)"}`,boxShadow:"none",background:listArea===tag.id?"var(--red)":"var(--white)",color:listArea===tag.id?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>
+                    {tag.label}
+                  </button>
+                ))}
+                </div>
                 <div style={{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:12,marginBottom:8}}>{list.length.toLocaleString()} Stamps.</div>
                 {list.length===0 && <div style={{color:"var(--text3)",textAlign:"center",marginTop:40}}>{t('noSpots')}</div>}
                 {list.map(s=>{
@@ -3669,14 +3678,6 @@ const searchGeo = async (q) => {
           };
           return (
             <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-              <div style={{overflowX:"auto",whiteSpace:"nowrap",padding:`${isNative?52:20}px 16px 8px`,marginTop:40,display:"flex",gap:8,scrollbarWidth:"none",position:"sticky",top:0,background:"#fff",zIndex:10}}>
-                {LIST_TAGS.map(tag=>(
-                  <button key={tag.id} data-listtag={tag.id} onClick={()=>setListArea(tag.id)}
-                    style={{display:"inline-block",padding:"6px 14px",borderRadius:20,border:`1px solid ${listArea===tag.id?"var(--red)":"var(--gray-200)"}`,boxShadow:"none",background:listArea===tag.id?"var(--red)":"var(--white)",color:listArea===tag.id?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>
-                    {tag.label}
-                  </button>
-                ))}
-              </div>
               <div style={{flex:1,position:"relative",overflow:"hidden",touchAction:"pan-y"}}
                 onTouchStart={onListTS} onTouchMove={onListTM} onTouchEnd={onListTE} onTouchCancel={onListTE}>
                 <div ref={listTrack} style={{position:"absolute",inset:0}}>
