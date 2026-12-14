@@ -3287,7 +3287,7 @@ const searchGeo = async (q) => {
           }}
           onTouchStart={feedTS} onTouchMove={feedTM} onTouchEnd={feedTE} onTouchCancel={feedTE}>
             {/* Timeline */}
-            <div style={{position:"sticky",top:0,zIndex:10,background:"var(--white)",padding:`${isNative?56:16}px 16px 8px` /* FEEDTOPLEFT_V1 */,transform:feedBarHidden?"translateY(-110%)":"translateY(0)",transition:"transform .25s ease",pointerEvents:feedBarHidden?"none":"auto"}}>
+            <div style={{position:"sticky",top:0,zIndex:10,background:"var(--white)",padding:`${isNative?56:16}px 16px 8px`,textAlign:"right" /* FEEDTOPRIGHT_V1 */,transform:feedBarHidden?"translateY(-110%)":"translateY(0)",transition:"transform .25s ease",pointerEvents:feedBarHidden?"none":"auto"}}>
               <div className="feed-seg-track" style={{position:"relative",display:"inline-flex",background:"#F4F4F2",borderRadius:999,padding:3}}> {/* FEEDTOGGLE_V2 */}
                 <div className="feed-seg-thumb" style={{position:"absolute",top:3,bottom:3,left:3,width:"calc(50% - 3px)",background:"#fff",borderRadius:999,transform:feedTab==="all"?"translateX(0)":"translateX(100%)",transition:"transform .25s cubic-bezier(.3,.8,.3,1)"}}/>
                 {[["all",t('feedAll')],["mine",t('feedMine')]].map(([k,label])=>(
