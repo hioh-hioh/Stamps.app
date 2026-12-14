@@ -808,6 +808,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .bsheet.hidden{display:none}
 @keyframes bsheetIn{from{opacity:0;transform:translateY(24px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
 .bsheet-card{animation:bsheetIn .28s cubic-bezier(.2,.8,.2,1)}
+.bsheet.switching .bsheet-card:not(.closing){animation:none}
 @keyframes bsheetOut{from{opacity:1;transform:translateY(0) scale(1)}to{opacity:0;transform:translateY(24px) scale(.97)}}
 .bsheet-card.closing{animation:bsheetOut .2s ease-in forwards}
 .bsheet-strip::-webkit-scrollbar{display:none}
@@ -2412,6 +2413,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [fbSending, setFbSending] = useState(false);
   const [editCropQ, setEditCropQ] = useState([]); /* EDITPHOTO_V1 */
   const [sheetList, setSheetList] = useState([]); /* MAPCARDS_V1 */
+  const [sheetSwitch, setSheetSwitch] = useState(false); /* PINSWITCH_V2 */
   const nearSpots = (sel) => {
     if(!(sel && sel.lat && sel.lng)) return [sel];
     const f = dbSpots.filter(x=>x.lat&&x.lng&&x.id!==sel.id&&x.name!==sel.name).filter(x=>{
@@ -2424,6 +2426,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
     return [sel,...f.slice(0,9)];
   };
   useEffect(()=>{ if(selSpot && !sheetList.find(x=>x.id===selSpot.id)) setSheetList(nearSpots(selSpot)); },[selSpot]);
+  useEffect(()=>{ if(!selSpot) setSheetSwitch(false); },[selSpot]);
   const sendFeedback = async () => {
     if(fbSending) return;
     if(!fbText.trim()){ showToast(t('fbEmpty')); return; }
@@ -3661,7 +3664,7 @@ const searchGeo = async (q) => {
         const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : "#EB4B24";
         return (
           <MapMarker key={s.id} longitude={s.lng} latitude={s.lat} anchor={(pinLv===2||selSpot?.id===s.id)?"bottom":"center"}
-            onClick={()=>{/* PINSWITCH_V1 */setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
+            onClick={()=>{/* PINSWITCH_V1 */if(selSpot)setSheetSwitch(true);setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
             <div style={{position:"relative",cursor:"pointer"}}>
               {(pinLv<2 && selSpot?.id!==s.id)
                 ? <div style={{padding:pinLv===0?7:5}}><div style={{width:pinLv===0?9:16,height:pinLv===0?9:16,borderRadius:"50%",background:checked?"#A5EB24":pinColor,border:"1px solid #fff" /* PINTHIN_V1 */,boxSizing:"border-box",boxShadow:"0 0 2px rgba(0,0,0,0.25)"}}/></div>
@@ -3750,7 +3753,7 @@ const searchGeo = async (q) => {
 
 
             {/* bottom sheet */}
-            <div className={`bsheet ${selSpot?"":"hidden"}`}>
+            <div className={`bsheet ${selSpot?"":"hidden"} ${sheetSwitch?"switching":""}`}>
               {selSpot && (()=>{
                 const list = sheetList.find(x=>x.id===selSpot.id) ? sheetList : [selSpot];
                 return (
@@ -3853,7 +3856,7 @@ const searchGeo = async (q) => {
               {savedSpots.length===0
                 ? <div className="saved-empty">{t('savedEmptyLine1')}<br/><span style={{fontSize:11,marginTop:4,display:"block"}}>{t('savedEmptyLine2')}</span></div>
                 : savedSpots.map(s=>(
-                  <div key={s.id} className="saved-item" onClick={()=>{/* PINSWITCH_V1 */setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
+                  <div key={s.id} className="saved-item" onClick={()=>{/* PINSWITCH_V1 */if(selSpot)setSheetSwitch(true);setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
                     <div className="saved-item-icon">{window.__publicPhotos?.[s.name] ? <img src={thumb(window.__publicPhotos[s.name])} onError={thumbErr(window.__publicPhotos[s.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/> : null}</div>
                     <div className="saved-item-info">
                       <h4>{s.name}</h4>
