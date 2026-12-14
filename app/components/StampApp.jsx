@@ -2201,6 +2201,7 @@ export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const [hoursInput, setHoursInput] = useState(false);
   const [locInput, setLocInput] = useState(false);
   const [rallyInput, setRallyInput] = useState(false);
+  const [pinLv, setPinLv] = useState(1); /* PINZOOM_V1 */
   const [infoEdit, setInfoEdit] = useState(false);
   const [editPeriodOpen, setEditPeriodOpen] = useState(false);
   const [eventSuggestions, setEventSuggestions] = useState([]);
@@ -3642,7 +3643,7 @@ const searchGeo = async (q) => {
         {tab==="map" && (
           <div className="map-screen">
             <div className="map-canvas">
-  <MapView userLocation={userLocation} spots={dbSpots} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(selSpot) closeSheet(); }}>
+  <MapView userLocation={userLocation} spots={dbSpots} onZoomLevel={(z)=>{ const lv=z<12?0:z<14?1:2; setPinLv(p=>p===lv?p:lv); }} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(selSpot) closeSheet(); }}>
     {[...MAP_SPOTS, ...dbSpots.filter(s=>s.lat&&s.lng&&!MAP_SPOTS.find(m=>m.name===s.name)), ...archives
         .filter(a => a.lat && a.lng && !MAP_SPOTS.find(s=>s.name===a.spot) && !dbSpots.find(s=>s.lat&&s.lng&&s.name===a.spot))
         .map(a=>({id:"arc-"+a.id, name:a.spot, lat:a.lat, lng:a.lng, category:a.category||"", area:"", checkins:0, hours:"", location:"", reviews:[], comment:a.note||"", stampUpdatedAt:null, stampUpdatedBy:null}))
@@ -3659,10 +3660,12 @@ const searchGeo = async (q) => {
         const checked = isCheckedIn(s);
         const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : "#EB4B24";
         return (
-          <MapMarker key={s.id} longitude={s.lng} latitude={s.lat} anchor="bottom"
+          <MapMarker key={s.id} longitude={s.lng} latitude={s.lat} anchor={(pinLv===2||selSpot?.id===s.id)?"bottom":"center"}
             onClick={()=>{setSelSpot(s);setShowSaved(false);}}>
             <div style={{position:"relative",cursor:"pointer"}}>
-              {checked ? <CheckedPinSVG width={selSpot?.id===s.id?36:27} height={selSpot?.id===s.id?43:32}/> : <PinSVG color={pinColor} width={selSpot?.id===s.id?36:24} height={selSpot?.id===s.id?43:29}/>}
+              {(pinLv<2 && selSpot?.id!==s.id)
+                ? <div style={{padding:pinLv===0?7:5}}><div style={{width:pinLv===0?9:16,height:pinLv===0?9:16,borderRadius:"50%",background:checked?"#A5EB24":pinColor,border:"2px solid #fff",boxSizing:"border-box",boxShadow:"0 1px 3px rgba(0,0,0,0.3)"}}/></div>
+                : (checked ? <CheckedPinSVG width={selSpot?.id===s.id?36:27} height={selSpot?.id===s.id?43:32}/> : <PinSVG color={pinColor} width={selSpot?.id===s.id?36:24} height={selSpot?.id===s.id?43:29}/>)}
             </div>
           </MapMarker>
         );

@@ -74,7 +74,7 @@ function RouteLine({ route }) {
   );
 }
 
-export default function MapView({ children, userLocation, spots, route, onMapClick }) { /* MAPCARDS_V1 */
+export default function MapView({ children, userLocation, spots, route, onMapClick, onZoomLevel }) { /* MAPCARDS_V1 PINZOOM_V1 */
   return (
     <Map
       mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
@@ -85,6 +85,7 @@ export default function MapView({ children, userLocation, spots, route, onMapCli
       }}
       style={{ width: '100%', height: '100%' }}
       onClick={onMapClick}
+      onZoom={onZoomLevel ? (e) => onZoomLevel(e.viewState.zoom) : undefined}
       mapStyle="mapbox://styles/kthhtm/cmptvkv4f006501su5hqm3cp2"
     >
       <FlyToRegistrar />
