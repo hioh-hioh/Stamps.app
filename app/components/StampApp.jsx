@@ -3652,7 +3652,7 @@ const searchGeo = async (q) => {
                     <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                       style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
                       {rallyCards.map((r,i)=>{
-                        const cols=["#E4DDD2","#D5DCE9","#E6D8D6","#DDD7E4","#DAD3C7"]; /* RALLYLIST_V3 */ const tx="#1A1A18", tx2="#444";
+                        const cols=["#E4DDD2","#D5DCE9","#E6D8D6"]; /* RALLYLIST_V3 RALLYLIST_V4 */ const tx="#1A1A18", tx2="#444";
                         return (
                           <div key={r.name} onClick={()=>{ setRallyOpen(r.name); setRallyPosts(null);
                               supabase.from("checkins").select("id,user_id,spot_id,spot_name,photo_urls,created_at").eq("event_name",r.name).order("created_at",{ascending:false}).limit(300)
