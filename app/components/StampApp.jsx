@@ -3643,7 +3643,7 @@ const searchGeo = async (q) => {
         {tab==="map" && (
           <div className="map-screen">
             <div className="map-canvas">
-  <MapView userLocation={userLocation} spots={dbSpots} onZoomLevel={(z)=>{ const lv=z<12?0:z<14?1:2; setPinLv(p=>p===lv?p:lv); }} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(selSpot) closeSheet(); }}>
+  <MapView userLocation={userLocation} spots={dbSpots} onZoomLevel={(z)=>{ const lv=z<12?0:z<14?1:2; setPinLv(p=>p===lv?p:lv); }} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.isConnected===false) return; /* PINTAP_V1 */ if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(selSpot) closeSheet(); }}>
     {[...MAP_SPOTS, ...dbSpots.filter(s=>s.lat&&s.lng&&!MAP_SPOTS.find(m=>m.name===s.name)), ...archives
         .filter(a => a.lat && a.lng && !MAP_SPOTS.find(s=>s.name===a.spot) && !dbSpots.find(s=>s.lat&&s.lng&&s.name===a.spot))
         .map(a=>({id:"arc-"+a.id, name:a.spot, lat:a.lat, lng:a.lng, category:a.category||"", area:"", checkins:0, hours:"", location:"", reviews:[], comment:a.note||"", stampUpdatedAt:null, stampUpdatedBy:null}))
