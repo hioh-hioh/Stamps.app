@@ -1158,6 +1158,14 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
   flex-direction:column
 }
 .profile-edit-overlay.open{display:flex}
+/* PROFSHEET_V1 */
+@keyframes peUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.profile-edit-overlay{position:fixed;top:auto;left:0;right:0;bottom:0;height:85dvh;max-width:480px;margin:0 auto;z-index:10050;border-radius:16px 16px 0 0;overflow:hidden}
+.profile-edit-overlay.open{animation:peUp .25s ease-out}
+.profile-edit-overlay::before{content:"";width:36px;height:4px;border-radius:2px;background:#D8D8D5;margin:8px auto 0;flex-shrink:0}
+.profile-edit-overlay .pe-hd,.profile-edit-overlay .pe-hd.native{padding:12px 16px}
+.profile-edit-overlay .pe-hd .arc-back{display:none}
+.profile-edit-overlay .pe-body{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .pe-hd{
   display:flex;align-items:center;gap:12px;
   padding:16px;border-bottom:1px solid var(--border);
@@ -2415,9 +2423,9 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [pageSheet, setPageSheet] = useState(null); /* PAGESHEET_V1 */
   useEffect(()=>{ /* SHEETUNIFY_V1 modal-sheet swipe-down */
     let st=null;
-    const ts=(e)=>{ const sh=e.target.closest&&e.target.closest(".modal-sheet"); if(!sh||e.target.closest("textarea,input")){ st=null; return; } let el=e.target, sc=sh.scrollTop>0; while(!sc&&el&&el!==sh){ if(el.scrollHeight>el.clientHeight+1&&el.scrollTop>0) sc=true; el=el.parentElement; } st=sc?null:{y:e.touches[0].clientY,sh,dy:0}; };
+    const ts=(e)=>{ const sh=e.target.closest&&e.target.closest(".modal-sheet,.profile-edit-overlay"); if(!sh||e.target.closest("textarea,input")){ st=null; return; } let el=e.target, sc=sh.scrollTop>0; while(!sc&&el&&el!==sh){ if(el.scrollHeight>el.clientHeight+1&&el.scrollTop>0) sc=true; el=el.parentElement; } st=sc?null:{y:e.touches[0].clientY,sh,dy:0}; };
     const tm=(e)=>{ if(!st) return; const d=e.touches[0].clientY-st.y; st.dy=d>0?d:0; st.sh.style.transition="none"; st.sh.style.transform=`translateY(${st.dy}px)`; };
-    const te=()=>{ if(!st) return; const {sh,dy}=st; st=null; sh.style.transition="transform .2s"; sh.style.transform=""; if(dy>70){ const bd=sh.closest(".modal-backdrop"); if(bd) bd.click(); } };
+    const te=()=>{ if(!st) return; const {sh,dy}=st; st=null; sh.style.transition="transform .2s"; sh.style.transform=""; if(dy>70){ const bd=sh.closest(".modal-backdrop")||document.querySelector("[data-sheet-bd]"); if(bd) bd.click(); } };
     document.addEventListener("touchstart",ts,{passive:true});
     document.addEventListener("touchmove",tm,{passive:true});
     document.addEventListener("touchend",te);
@@ -5017,6 +5025,7 @@ const searchGeo = async (q) => {
 
 
         {/* ════ PROFILE EDIT OVERLAY ════ */}
+        {profileEditOpen && <div data-sheet-bd="1" onClick={()=>setProfileEditOpen(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:10049}}/>}
         <div className={`profile-edit-overlay ${profileEditOpen?"open":""}`}>
           <div className={`pe-hd ${isNative?"native":""}`}>
             <button className="arc-back" onClick={()=>setProfileEditOpen(false)}><Ic.Back/></button>
