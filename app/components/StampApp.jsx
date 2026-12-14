@@ -3619,22 +3619,21 @@ const searchGeo = async (q) => {
                 {tag.id==="All" && rallyCards.length>0 && (
                   <div style={{margin:"4px -16px 22px"}}>
                     <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>スタンプラリー</div>
-                    <div style={{padding:"0 16px",fontSize:12,color:"#616168",margin:"2px 0 10px"}}>みんなで押したスタンプ</div>
+                    <div style={{height:10}}/>
                     <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                       style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
                       {rallyCards.map((r,i)=>{
-                        const cols=["#E4E4E7","#F6EBB0","#DDEBD9","#F0DCD3","#DCE6F5"];
+                        const cols=["#E8503A","#C5D8F0","#1F8A3E","#F2E52E","#D9B89A"]; /* RALLYLIST_V2 */ const dkc=[true,false,true,false,false][i%cols.length]; const tx=dkc?"#fff":"#1A1A18", tx2=dkc?"rgba(255,255,255,0.85)":"#444";
                         return (
                           <div key={r.name} onClick={()=>{ setRallyOpen(r.name); setRallyPosts(null);
                               supabase.from("checkins").select("id,user_id,spot_id,spot_name,photo_urls,created_at").eq("event_name",r.name).order("created_at",{ascending:false}).limit(300)
                                 .then(({data})=>setRallyPosts((data||[]).filter(x=>!blockedIds.includes(x.user_id)))); }}
-                            style={{flex:"0 0 62%",scrollSnapAlign:"start",background:cols[i%cols.length],borderRadius:16,padding:14,boxSizing:"border-box",cursor:"pointer"}}>
-                            <div style={{aspectRatio:"1/1",background:"rgba(255,255,255,0.7)",borderRadius:12,overflow:"hidden",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center"}}>
-                              {r.cover ? <img src={thumb(r.cover)} onError={thumbErr(r.cover)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{fontSize:12,color:"#616168"}}>Stamps.</span>}
+                            style={{flex:"0 0 150px",width:150,minWidth:0,overflow:"hidden",scrollSnapAlign:"start",background:cols[i%cols.length],borderRadius:14,padding:12,boxSizing:"border-box",cursor:"pointer"}}>
+                            <div style={{position:"relative",height:76,background:"rgba(255,255,255,0.45)",borderRadius:10,overflow:"hidden",marginBottom:10}}>
+                              {r.cover ? <img src={thumb(r.cover)} onError={thumbErr(r.cover)} loading="lazy" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:tx2}}>Stamps.</span>}
                             </div>
-                            <div style={{fontSize:15,fontWeight:700,color:"#1A1A18",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.name}</div>
-                            <div style={{fontSize:12,color:"#616168",margin:"2px 0 10px"}}>{r.ended?"終了":"開催中"}</div>
-                            <div style={{background:"rgba(0,0,0,0.06)",borderRadius:20,padding:"7px 12px",fontSize:12,color:"#1A1A18",display:"inline-block"}}>{r.spots} スタンプ ・ {r.users}人</div>
+                            <div style={{fontSize:14,fontWeight:700,color:tx,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.name}</div>
+                            <div style={{fontSize:12,color:tx2,marginTop:2}}>{r.ended?"終了":"開催中"}</div>
                           </div>
                         );
                       })}
@@ -5716,7 +5715,7 @@ const searchGeo = async (q) => {
               <button onClick={()=>setRallyOpen(null)} style={{border:"none",background:"transparent",fontSize:26,lineHeight:1,padding:"4px 10px",color:"#1A1A18"}}>‹</button>
               <div style={{minWidth:0}}>
                 <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{rallyOpen}</div>
-                <div style={{fontSize:12,color:"#616168"}}>みんなで押したスタンプ</div>
+                
               </div>
             </div>
             <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"4px 12px calc(env(safe-area-inset-bottom) + 24px)"}}>
