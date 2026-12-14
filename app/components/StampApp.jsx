@@ -1232,6 +1232,7 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .arc-overlay.open{display:flex;flex-direction:column;padding-bottom:110px;box-sizing:border-box}
 .arc-overlay .arc-hd{flex:none}
 .arc-overlay .arc-hd{background:#EBEBEB;border-bottom:none}
+.arc-overlay .arc-back{width:36px;height:36px;border-radius:50%;background:#fff;align-items:center;justify-content:center;flex-shrink:0} /* ARCCLOSE_V1 */
 @keyframes arcInL{from{transform:translateX(48px);opacity:0}to{transform:none;opacity:1}}
 @keyframes arcInR{from{transform:translateX(-48px);opacity:0}to{transform:none;opacity:1}}
 .arc-card.arc-in-l{animation:arcInL .22s ease-out}
@@ -4589,11 +4590,11 @@ const searchGeo = async (q) => {
         </div>
 
         {/* ════ ARCHIVE DETAIL ════ */}
-        <div className={`arc-overlay ${selArc?"open":""}`} onTouchStart={arcTs} onTouchEnd={arcTe}>
+        <div className={`arc-overlay ${selArc?"open":""}`} onTouchStart={arcTs} onTouchEnd={arcTe} onClick={e=>{ /* ARCCLOSE_V1 */ if(!selArc) return; if(e.target===e.currentTarget || (e.target.closest && e.target.closest(".arc-hd") && !e.target.closest("button"))){ arcDir.current="n"; setSelArc(null); setArcOther(null); } }}>
           {selArc && <>
             <div className={`arc-hd ${isNative?"native":""}`}>
               <button className="arc-back" onClick={()=>{ arcDir.current="n"; setSelArc(null); setArcOther(null); }}><Ic.Back/></button>
-              <h2>{arcOther ? (viewUser?.name||"") : (selArcFolderName || t('checkinRecordsTitle'))}</h2>
+              <h2>{arcOther ? (viewUser?.name||"") : (selArcFolderName==="All" ? "" : (selArcFolderName || t('checkinRecordsTitle')))}</h2>
               {(()=>{ const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives); const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#616168",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
             </div>
             <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflow:"hidden",position:"relative",flex:"none"}}>
