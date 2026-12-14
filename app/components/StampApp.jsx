@@ -3307,8 +3307,8 @@ const searchGeo = async (q) => {
           }}
           onTouchStart={feedTS} onTouchMove={feedTM} onTouchEnd={feedTE} onTouchCancel={feedTE}>
             {/* Timeline */}
-            <div style={{position:"sticky",top:0,zIndex:10,background:"var(--white)",padding:`${isNative?66:26}px 16px 8px`,display:"flex",alignItems:"center",justifyContent:"space-between" /* FEEDTOPRIGHT_V1 FEEDTOGGLE_V3 FEEDLOGO_V1 */,transform:feedBarHidden?"translateY(-110%)":"translateY(0)",transition:"transform .25s ease",pointerEvents:feedBarHidden?"none":"auto"}}>
-              <span style={{fontSize:22,fontWeight:700,letterSpacing:"-.03em" /* LOGOKERN_V1 */,color:"#1A1A18"}}>Stamps.</span>
+            <div style={{position:"sticky",top:0,zIndex:10,background:"var(--white)",padding:`${isNative?66:26}px 16px 18px`,display:"flex",alignItems:"center",justifyContent:"space-between" /* FEEDTOPRIGHT_V1 FEEDTOGGLE_V3 FEEDLOGO_V1 */,transform:feedBarHidden?"translateY(-110%)":"translateY(0)",transition:"transform .25s ease",pointerEvents:feedBarHidden?"none":"auto"}}>
+              <span style={{fontSize:22,fontWeight:700,letterSpacing:"-.015em" /* LOGOKERN_V1 MARGINS2_V1 */,color:"#1A1A18"}}>Stamps.</span>
               <div className="feed-seg-track" style={{position:"relative",display:"inline-flex",background:"#F4F4F2",borderRadius:999,padding:3}}> {/* FEEDTOGGLE_V2 */}
                 <div className="feed-seg-thumb" style={{position:"absolute",top:3,bottom:3,left:3,width:"calc(50% - 3px)",background:"#fff",borderRadius:999,transform:feedTab==="all"?"translateX(0)":"translateX(100%)",transition:"transform .25s cubic-bezier(.3,.8,.3,1)"}}/>
                 {[["all",t('feedAll')],["mine",t('feedMine')]].map(([k,label])=>(
@@ -3669,7 +3669,7 @@ const searchGeo = async (q) => {
                 {rallyCards.length>0 && (
                   <div style={{margin:"4px -16px 22px"}}>
                     <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>Stamp Rally</div>
-                    <div style={{height:10}}/>
+                    <div style={{height:16}}/>
                     <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                       style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
                       {rallyCards.map((r,i)=>{
@@ -3691,7 +3691,7 @@ const searchGeo = async (q) => {
                   </div>
                 )}
                 {rallyCards.length>0 && <div style={{height:20}}/>}
-                <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:10}}>Spots</div> {/* LISTORDER_V1 */}
+                <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:16}}>Spots</div> {/* LISTORDER_V1 */}
                 <div onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                   style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
                 {LIST_TAGS.map(tag=>(
