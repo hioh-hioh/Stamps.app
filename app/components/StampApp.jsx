@@ -7,7 +7,7 @@ import { landPath } from "./japanLand"; // ATLASMAP_V1
 import { KeyImg } from "./keyWhite"; // ATLASMAP_V7
 import { supabase } from '../../lib/supabase'
 import { SocialLogin } from '@capgo/capacitor-social-login'
-import { Capacitor } from '@capacitor/core'
+import { Capacitor, registerPlugin } from '@capacitor/core'
 import MapView from './MapView'
 import AppDownloadPopup from './AppDownloadPopup'
 import Map from 'react-map-gl/mapbox'
@@ -38,10 +38,12 @@ function BottomSheet({ onClose, cancel, children }){ /* BOTTOMSHEET_V1 */
     </div>, document.body);
 }
 /* DTEDIT_V1 */const _dtv=(d)=>{ const m=String(d||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); const pd=(n)=>String(n).padStart(2,"0"); return m?`${m[1]}-${pd(m[2])}-${pd(m[3])}T${pd(m[4]%24)}:${m[5]}`:""; };
+const HapticsNative = registerPlugin('Haptics'); /* HAPTIC_V1 */
 function CheckinCelebrate({ data, onClose }){ /* CELEBRATE_V1 CELEBRATE_V2 */
   const [out,setOut]=useState(false);
   const closing=useRef(false);
   const close=()=>{ if(closing.current) return; closing.current=true; setOut(true); setTimeout(onClose,300); };
+  useEffect(()=>{ try{ Promise.resolve(HapticsNative.impact({style:'MEDIUM'})).catch(()=>{}); }catch(e){} },[]);
   useEffect(()=>{ const tm=setTimeout(close,3500); return ()=>clearTimeout(tm); },[]);
   const pieces=useMemo(()=>{
     const W=typeof window!=="undefined"?window.innerWidth:400, H=typeof window!=="undefined"?window.innerHeight:800;
@@ -638,6 +640,8 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   transition:transform .15s
 }
 .bookmark-btn:active{transform:scale(.85)}
+@keyframes bmPop{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}} /* SAVEPOP_V1 */
+.bm-pop{animation:bmPop .4s cubic-bezier(.3,1.4,.5,1);transform-box:fill-box;transform-origin:center}
 .map-filter-bar{
   position:absolute;top:72px;left:0;right:0;
   display:flex;gap:6px;z-index:20;
@@ -2421,6 +2425,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
   const [fbOpen, setFbOpen] = useState(false); /* FEEDBACK_V1 */
   const [pageSheet, setPageSheet] = useState(null); /* PAGESHEET_V1 */
+  const [bmPop, setBmPop] = useState(null); /* SAVEPOP_V1 */
   useEffect(()=>{ /* SHEETUNIFY_V1 modal-sheet swipe-down */
     let st=null;
     const ts=(e)=>{ const sh=e.target.closest&&e.target.closest(".modal-sheet,.profile-edit-overlay"); if(!sh||e.target.closest("textarea,input")){ st=null; return; } let el=e.target, sc=sh.scrollTop>0; while(!sc&&el&&el!==sh){ if(el.scrollHeight>el.clientHeight+1&&el.scrollTop>0) sc=true; el=el.parentElement; } st=sc?null:{y:e.touches[0].clientY,sh,dy:0}; };
@@ -3260,6 +3265,7 @@ const searchGeo = async (q) => {
   const toggleSave = async (spot) => {
     if(!requireLogin("save")) return;
     const already = savedSpots.some(x=>x.id===spot.id);
+    if(!already){ setBmPop(String(spot.id)); setTimeout(()=>setBmPop(null),450); try{ Promise.resolve(HapticsNative.impact({style:'LIGHT'})).catch(()=>{}); }catch(e){} }
     setSaveCounts(c=>({...c,[String(spot.id)]:Math.max(0,(c[String(spot.id)]||0)+(already?-1:1))}));
     setSavedSpots(s=>
       already ? s.filter(x=>x.id!==spot.id) : [...s, spot]
@@ -3377,7 +3383,7 @@ const searchGeo = async (q) => {
                               return (
                                 <button aria-label={t('saveAction')} onClick={()=>toggleSave(matchSpot)}
                                   style={{background:"none",border:"none",padding:4,margin:"-4px 0 -4px 0",cursor:"pointer",display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
-                                  <svg width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                  <svg className={bmPop===String(matchSpot.id)?"bm-pop":""} width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
                                   {(saveCounts[String(matchSpot.id)]||0)>0 && <span style={{fontSize:12,fontWeight:600,color:col}}>{saveCounts[String(matchSpot.id)]}</span>}
                                 </button>
                               );
@@ -3840,7 +3846,7 @@ const searchGeo = async (q) => {
                   {/* 保存ボタン（×と同じ高さ） */}
                   <button onClick={()=>toggleSave(sp)} title={isSaved(sp)?t('filterSaved'):t('saveAction')}
                     style={{position:"absolute",top:12,right:12,width:24,height:24,padding:0,background:"none",border:"none",cursor:"pointer",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill={isSaved(sp)?"#616168":"none"} stroke={isSaved(sp)?"#616168":"var(--text3)"} strokeWidth="2">
+                    <svg className={bmPop===String(sp.id)?"bm-pop":""} width="20" height="20" viewBox="0 0 24 24" fill={isSaved(sp)?"#616168":"none"} stroke={isSaved(sp)?"#616168":"var(--text3)"} strokeWidth="2">
                       <path d="M5 3h14a1 1 0 011 1v17l-7-3-7 3V4a1 1 0 011-1z"/>
                     </svg>
                   </button>
@@ -4557,7 +4563,7 @@ const searchGeo = async (q) => {
                   <button className="submit-btn" style={{flex:1,margin:0}} onClick={()=>setOverlay("form")}>{t('checkinHere')}</button>
                   <button className="bookmark-btn" onClick={()=>toggleSave(selSpot)}
                     style={{flexShrink:0,width:44,height:44,borderRadius:12,border:"1px solid var(--border)",background:"#fff",display:"flex",alignItems:"center",justifyContent:"center"}}>
-                    <BookmarkSVG active={isSaved(selSpot)} size={20}/>
+                    <span className={bmPop===String(selSpot.id)?"bm-pop":""} style={{display:"flex"}}><BookmarkSVG active={isSaved(selSpot)} size={20}/></span>
                   </button>
                 </div>
                 <button onClick={()=>{setShowSpotEdit(true);setCiHours(selSpot.hours||"");setCiLocation(selSpot.location||"");setOverlay("form");}}
