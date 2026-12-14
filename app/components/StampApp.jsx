@@ -3612,45 +3612,10 @@ const searchGeo = async (q) => {
               listBusy.current = false;
             }, 270);
           };
-          const renderPanel = (tag) => {
+          const renderPanel = (tag) => { /* LISTSPLIT_V1 */
             const list = getFiltered(tag);
             return (
-              <div className="list-panel" style={{height:"100%",overflowY:"auto",padding:`${isNative?96:68}px 16px 120px`,boxSizing:"border-box"}}>
-                {tag.id==="All" && rallyCards.length>0 && (
-                  <div style={{margin:"4px -16px 22px"}}>
-                    <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>Stamp Rally</div>
-                    <div style={{height:10}}/>
-                    <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
-                      style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
-                      {rallyCards.map((r,i)=>{
-                        const cols=["#E4DDD2","#D5DCE9","#E6D8D6","#DDD7E4","#DAD3C7"]; /* RALLYLIST_V3 */ const tx="#1A1A18", tx2="#444";
-                        return (
-                          <div key={r.name} onClick={()=>{ setRallyOpen(r.name); setRallyPosts(null);
-                              supabase.from("checkins").select("id,user_id,spot_id,spot_name,photo_urls,created_at").eq("event_name",r.name).order("created_at",{ascending:false}).limit(300)
-                                .then(({data})=>setRallyPosts((data||[]).filter(x=>!blockedIds.includes(x.user_id)))); }}
-                            style={{flex:"0 0 150px",width:150,minWidth:0,overflow:"hidden",scrollSnapAlign:"start",background:cols[i%cols.length],borderRadius:14,padding:12,boxSizing:"border-box",cursor:"pointer"}}>
-                            <div style={{position:"relative",height:76,background:"rgba(255,255,255,0.45)",borderRadius:10,overflow:"hidden",marginBottom:10}}>
-                              {r.cover ? <img src={thumb(r.cover)} onError={thumbErr(r.cover)} loading="lazy" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:tx2}}>Stamps.</span>}
-                            </div>
-                            <div style={{fontSize:14,fontWeight:700,color:tx,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.name}</div>
-                            <div style={{fontSize:12,color:tx2,marginTop:2}}>{r.ended?"終了":"開催中"}</div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-                {tag.id==="All" && rallyCards.length>0 && <div style={{height:20}}/>} {/* NOBAND_V1 */}
-                <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:10}}>Spots</div> {/* LISTORDER_V1 */}
-                <div onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
-                  style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
-                {LIST_TAGS.map(tag=>(
-                  <button key={tag.id} data-listtag={tag.id} onClick={()=>setListArea(tag.id)}
-                    style={{display:"inline-block",padding:"6px 14px",borderRadius:20,border:`1px solid ${listArea===tag.id?"#1A1A18":"var(--gray-200)"}`,boxShadow:"none",background:listArea===tag.id?"#1A1A18":"var(--white)" /* CHIPBLACK_V1 */,color:listArea===tag.id?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>
-                    {tag.label}
-                  </button>
-                ))}
-                </div>
+              <div key={tag.id}>
                 <div style={{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:12,marginBottom:8}}>{list.length.toLocaleString()} Stamps.</div>
                 {list.length===0 && <div style={{color:"var(--text3)",textAlign:"center",marginTop:40}}>{t('noSpots')}</div>}
                 {list.map(s=>{
@@ -3679,12 +3644,45 @@ const searchGeo = async (q) => {
           };
           return (
             <div style={{display:"flex",flexDirection:"column",height:"100%",overflow:"hidden"}}>
-              <div style={{flex:1,position:"relative",overflow:"hidden",touchAction:"pan-y"}}
-                onTouchStart={onListTS} onTouchMove={onListTM} onTouchEnd={onListTE} onTouchCancel={onListTE}>
-                <div ref={listTrack} style={{position:"absolute",inset:0}}>
-                  {listDragging && prevTag && <div style={{position:"absolute",inset:0,transform:"translateX(-100%)"}}>{renderPanel(prevTag)}</div>}
-                  <div key={activeTag.id} style={{position:"absolute",inset:0}}>{renderPanel(activeTag)}</div>
-                  {listDragging && nextTag && <div style={{position:"absolute",inset:0,transform:"translateX(100%)"}}>{renderPanel(nextTag)}</div>}
+              <div className="list-panel" style={{flex:1,minHeight:0,overflowY:"auto",padding:`${isNative?96:68}px 16px 120px`,boxSizing:"border-box"}}>
+                {rallyCards.length>0 && (
+                  <div style={{margin:"4px -16px 22px"}}>
+                    <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>Stamp Rally</div>
+                    <div style={{height:10}}/>
+                    <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
+                      style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
+                      {rallyCards.map((r,i)=>{
+                        const cols=["#E4DDD2","#D5DCE9","#E6D8D6","#DDD7E4","#DAD3C7"]; /* RALLYLIST_V3 */ const tx="#1A1A18", tx2="#444";
+                        return (
+                          <div key={r.name} onClick={()=>{ setRallyOpen(r.name); setRallyPosts(null);
+                              supabase.from("checkins").select("id,user_id,spot_id,spot_name,photo_urls,created_at").eq("event_name",r.name).order("created_at",{ascending:false}).limit(300)
+                                .then(({data})=>setRallyPosts((data||[]).filter(x=>!blockedIds.includes(x.user_id)))); }}
+                            style={{flex:"0 0 150px",width:150,minWidth:0,overflow:"hidden",scrollSnapAlign:"start",background:cols[i%cols.length],borderRadius:14,padding:12,boxSizing:"border-box",cursor:"pointer"}}>
+                            <div style={{position:"relative",height:76,background:"rgba(255,255,255,0.45)",borderRadius:10,overflow:"hidden",marginBottom:10}}>
+                              {r.cover ? <img src={thumb(r.cover)} onError={thumbErr(r.cover)} loading="lazy" style={{position:"absolute",inset:0,width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{position:"absolute",inset:0,display:"flex",alignItems:"center",justifyContent:"center",fontSize:12,color:tx2}}>Stamps.</span>}
+                            </div>
+                            <div style={{fontSize:14,fontWeight:700,color:tx,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.name}</div>
+                            <div style={{fontSize:12,color:tx2,marginTop:2}}>{r.ended?"終了":"開催中"}</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+                {rallyCards.length>0 && <div style={{height:20}}/>}
+                <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:10}}>Spots</div> {/* LISTORDER_V1 */}
+                <div onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
+                  style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
+                {LIST_TAGS.map(tag=>(
+                  <button key={tag.id} data-listtag={tag.id} onClick={()=>setListArea(tag.id)}
+                    style={{display:"inline-block",padding:"6px 14px",borderRadius:20,border:`1px solid ${listArea===tag.id?"#1A1A18":"var(--gray-200)"}`,boxShadow:"none",background:listArea===tag.id?"#1A1A18":"var(--white)" /* CHIPBLACK_V1 */,color:listArea===tag.id?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>
+                    {tag.label}
+                  </button>
+                ))}
+                </div>
+                <div style={{touchAction:"pan-y",overflow:"hidden"}}
+                  onTouchStart={onListTS} onTouchMove={onListTM} onTouchEnd={onListTE} onTouchCancel={onListTE}>
+                  <div ref={listTrack}>{renderPanel(activeTag)}</div>
                 </div>
               </div>
             </div>
