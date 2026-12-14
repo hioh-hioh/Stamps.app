@@ -3961,7 +3961,7 @@ const searchGeo = async (q) => {
                   <div className="prof-bio" style={{marginTop:12}}>{profile.bio}</div>
                   <div style={{fontSize:11,color:"var(--text3)",marginTop:14}}>Post: {archives.filter(a=>a.photos?.length>0).length}　Checkin: {archives.length}</div>
                   <button onClick={()=>{setEditDraft({name:profile.name,location:profile.location,bio:profile.bio,avatar_url:profile.avatar_url||"",handle:profile.handle||""});setProfileEditOpen(true);}}
-                    style={{marginTop:12,padding:"6px 14px",borderRadius:8,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>{t('profEditBtn')}</button> {/* PROFBTN_V1 */}
+                    style={{marginTop:12,padding:"6px 12px",borderRadius:8,border:"none",background:"#F4F4F2",color:"#616168",fontSize:11,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap" /* PROFBTN_V2 */}}>{t('profEditBtn')}</button> {/* PROFBTN_V1 */}
                 </div>
                 <div style={{display:"flex",flexDirection:"column",alignItems:"center",gap:6,alignSelf:"flex-start",marginTop:4}}>
                   <div className="avatar" style={{width:62,height:62}}>
