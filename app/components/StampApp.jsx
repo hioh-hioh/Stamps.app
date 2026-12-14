@@ -3346,12 +3346,12 @@ const searchGeo = async (q) => {
                   const hasNext = _fi<feed.length-1 && _link(item, feed[_fi+1]);
                   return (
                     <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)"}}>
-                      <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14}}>
+                      <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14,position:"relative"}}>
                         {!isCont && <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
                           style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
                           {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
                         </div>}
-                        {(isCont||hasNext) && <div style={{width:2,borderRadius:1,background:"#E4E4E1",marginTop:isCont?0:6,flex:hasNext?1:"none",height:hasNext?"auto":24}}/>}
+                        {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 */}
                       </div>
                       <div style={{flex:1,minWidth:0,padding:isCont?"10px 0 14px":"14px 0"}}>
                         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
