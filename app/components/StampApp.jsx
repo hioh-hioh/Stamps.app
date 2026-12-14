@@ -2202,6 +2202,9 @@ export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const [hoursInput, setHoursInput] = useState(false);
   const [locInput, setLocInput] = useState(false);
   const [rallyInput, setRallyInput] = useState(false);
+  const [rallyCards, setRallyCards] = useState([]); /* RALLYLIST_V1 */
+  const [rallyOpen, setRallyOpen] = useState(null);
+  const [rallyPosts, setRallyPosts] = useState(null);
   const [pinLv, setPinLv] = useState(1); /* PINZOOM_V1 */
   const [infoEdit, setInfoEdit] = useState(false);
   const [editPeriodOpen, setEditPeriodOpen] = useState(false);
@@ -2469,6 +2472,24 @@ const [listDragging, setListDragging] = useState(false);
 const listTouch = useRef(null);
 const listTrack = useRef(null);
 const listBusy = useRef(false);
+useEffect(()=>{ /* RALLYLIST_V1 */
+  supabase.from("checkins").select("event_name,date_to,spot_id,spot_name,user_id,photo_urls,created_at").not("event_name","is",null).order("created_at",{ascending:false}).limit(2000)
+    .then(({data})=>{
+      const today = new Date().toISOString().slice(0,10);
+      const g = {};
+      (data||[]).forEach(d=>{
+        if(!d.event_name) return;
+        const r = g[d.event_name] || (g[d.event_name] = {name:d.event_name,spots:new Set(),users:new Set(),cover:"",to:"",latest:d.created_at||""});
+        r.spots.add(String(d.spot_id||d.spot_name||d.created_at));
+        if(d.user_id) r.users.add(d.user_id);
+        if(!r.cover && d.photo_urls && d.photo_urls[0]) r.cover = d.photo_urls[0];
+        if(d.date_to && d.date_to > r.to) r.to = d.date_to;
+      });
+      const arr = Object.values(g).map(r=>({name:r.name,spots:r.spots.size,users:r.users.size,cover:r.cover,ended:!!r.to&&r.to<today,latest:r.latest}));
+      arr.sort((a,b)=>(Number(a.ended)-Number(b.ended))||(b.latest>a.latest?1:-1));
+      setRallyCards(arr);
+    });
+},[]);
 useEffect(()=>{
   const el = document.querySelector('[data-listtag="'+catSel+'"]');
   if(el && el.scrollIntoView) el.scrollIntoView({inline:"center",block:"nearest",behavior:"smooth"});
@@ -3595,6 +3616,32 @@ const searchGeo = async (q) => {
             const list = getFiltered(tag);
             return (
               <div className="list-panel" style={{height:"100%",overflowY:"auto",padding:"16px 16px 120px",boxSizing:"border-box"}}>
+                {tag.id==="All" && rallyCards.length>0 && (
+                  <div style={{margin:"4px -16px 22px"}}>
+                    <div style={{padding:"0 16px",fontSize:17,fontWeight:700,color:"#1A1A18"}}>スタンプラリー</div>
+                    <div style={{padding:"0 16px",fontSize:12,color:"#616168",margin:"2px 0 10px"}}>みんなで押したスタンプ</div>
+                    <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
+                      style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
+                      {rallyCards.map((r,i)=>{
+                        const cols=["#E4E4E7","#F6EBB0","#DDEBD9","#F0DCD3","#DCE6F5"];
+                        return (
+                          <div key={r.name} onClick={()=>{ setRallyOpen(r.name); setRallyPosts(null);
+                              supabase.from("checkins").select("id,user_id,spot_id,spot_name,photo_urls,created_at").eq("event_name",r.name).order("created_at",{ascending:false}).limit(300)
+                                .then(({data})=>setRallyPosts((data||[]).filter(x=>!blockedIds.includes(x.user_id)))); }}
+                            style={{flex:"0 0 62%",scrollSnapAlign:"start",background:cols[i%cols.length],borderRadius:16,padding:14,boxSizing:"border-box",cursor:"pointer"}}>
+                            <div style={{aspectRatio:"1/1",background:"rgba(255,255,255,0.7)",borderRadius:12,overflow:"hidden",marginBottom:12,display:"flex",alignItems:"center",justifyContent:"center"}}>
+                              {r.cover ? <img src={thumb(r.cover)} onError={thumbErr(r.cover)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <span style={{fontSize:12,color:"#616168"}}>Stamps.</span>}
+                            </div>
+                            <div style={{fontSize:15,fontWeight:700,color:"#1A1A18",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{r.name}</div>
+                            <div style={{fontSize:12,color:"#616168",margin:"2px 0 10px"}}>{r.ended?"終了":"開催中"}</div>
+                            <div style={{background:"rgba(0,0,0,0.06)",borderRadius:20,padding:"7px 12px",fontSize:12,color:"#1A1A18",display:"inline-block"}}>{r.spots} スタンプ ・ {r.users}人</div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div style={{padding:"18px 16px 0",fontSize:17,fontWeight:700,color:"#1A1A18"}}>スポット</div>
+                  </div>
+                )}
                 <div style={{fontSize:13,fontWeight:700,color:"var(--text)",marginTop:12,marginBottom:8}}>{list.length.toLocaleString()} Stamps.</div>
                 {list.length===0 && <div style={{color:"var(--text3)",textAlign:"center",marginTop:40}}>{t('noSpots')}</div>}
                 {list.map(s=>{
@@ -5663,6 +5710,33 @@ const searchGeo = async (q) => {
             }catch(e){}
           }}/>}
         {cropIdx!==null && ciPhotos[cropIdx] && <PhotoCropper src={ciPhotos[cropIdx].url} isNative={isNative} onCancel={()=>setCropIdx(null)} onDone={r=>{ setCiPhotos(ps=>ps.map((x,j)=>j===cropIdx?r:x)); setCropIdx(null); }}/>}
+        {rallyOpen && createPortal(
+          <div style={{position:"fixed",inset:0,zIndex:1001,background:"#fff",display:"flex",flexDirection:"column"}}>
+            <div style={{display:"flex",alignItems:"center",gap:8,padding:"calc(env(safe-area-inset-top) + 12px) 12px 10px"}}>
+              <button onClick={()=>setRallyOpen(null)} style={{border:"none",background:"transparent",fontSize:26,lineHeight:1,padding:"4px 10px",color:"#1A1A18"}}>‹</button>
+              <div style={{minWidth:0}}>
+                <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{rallyOpen}</div>
+                <div style={{fontSize:12,color:"#616168"}}>みんなで押したスタンプ</div>
+              </div>
+            </div>
+            <div style={{flex:1,overflowY:"auto",WebkitOverflowScrolling:"touch",padding:"4px 12px calc(env(safe-area-inset-bottom) + 24px)"}}>
+              {rallyPosts===null && <div style={{textAlign:"center",color:"#616168",marginTop:40,fontSize:13}}>読み込み中…</div>}
+              {rallyPosts && rallyPosts.length===0 && <div style={{textAlign:"center",color:"#616168",marginTop:40,fontSize:13}}>まだスタンプがありません</div>}
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:6}}>
+                {(rallyPosts||[]).map(x=>{
+                  const ph = x.photo_urls && x.photo_urls[0];
+                  const sp = x.spot_id ? dbSpots.find(d=>String(d.id)===String(x.spot_id)) : null;
+                  return (
+                    <div key={x.id} onClick={()=>{ if(sp){ setRallyOpen(null); setSelSpot(sp); setOverlay("detail"); } }}
+                      style={{position:"relative",aspectRatio:"1/1",borderRadius:8,overflow:"hidden",background:"#EFEFEF",cursor:sp?"pointer":"default"}}>
+                      {ph && <img src={thumb(ph)} onError={thumbErr(ph)} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover"}}/>}
+                      <div style={{position:"absolute",left:0,right:0,bottom:0,padding:"14px 6px 5px",background:ph?"linear-gradient(transparent,rgba(0,0,0,0.55))":"transparent",color:ph?"#fff":"#1A1A18",fontSize:10,fontWeight:700,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{x.spot_name||""}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>, document.body)}
         {celebrate && <CheckinCelebrate data={celebrate} onClose={()=>setCelebrate(null)}/>}
         <div className={`toast ${toastOn?"show":""} ${toast.type}`}>{toast.msg}</div>
       </div>
