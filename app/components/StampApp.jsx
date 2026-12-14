@@ -3623,7 +3623,7 @@ const searchGeo = async (q) => {
                     <div className="bsheet-strip" onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                       style={{display:"flex",gap:10,overflowX:"auto",scrollSnapType:"x mandatory",padding:"0 16px",scrollPaddingLeft:16,scrollbarWidth:"none"}}>
                       {rallyCards.map((r,i)=>{
-                        const cols=["#E8503A","#C5D8F0","#1F8A3E","#F2E52E","#D9B89A"]; /* RALLYLIST_V2 */ const dkc=[true,false,true,false,false][i%cols.length]; const tx=dkc?"#fff":"#1A1A18", tx2=dkc?"rgba(255,255,255,0.85)":"#444";
+                        const cols=["#E4DDD2","#D5DCE9","#E6D8D6","#DDD7E4","#DAD3C7"]; /* RALLYLIST_V3 */ const tx="#1A1A18", tx2="#444";
                         return (
                           <div key={r.name} onClick={()=>{ setRallyOpen(r.name); setRallyPosts(null);
                               supabase.from("checkins").select("id,user_id,spot_id,spot_name,photo_urls,created_at").eq("event_name",r.name).order("created_at",{ascending:false}).limit(300)
@@ -3640,6 +3640,7 @@ const searchGeo = async (q) => {
                     </div>
                   </div>
                 )}
+                {tag.id==="All" && rallyCards.length>0 && <div style={{height:8,background:"#F1F1EF",margin:"0 -16px 22px"}}/>}
                 <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:10}}>Spots</div> {/* LISTORDER_V1 */}
                 <div onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                   style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
