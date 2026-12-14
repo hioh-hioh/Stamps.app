@@ -573,6 +573,8 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 }
 .nbtn.active{color:var(--red);background:rgba(255,255,255,.7)}
 .nbtn-icon{width:24px;height:24px;margin-bottom:4px}
+.bnav .nbtn{justify-content:center;min-height:53px} /* NAVNOLABEL_V1 */
+.bnav .nbtn-icon{margin-bottom:0}
 .list-panel{scrollbar-width:none;-ms-overflow-style:none}
 .list-panel::-webkit-scrollbar{display:none}
 
@@ -5561,17 +5563,17 @@ const searchGeo = async (q) => {
         <nav className="bnav">
           {isDesktop && <img src="/stamp_logo.png" style={{width:36,height:36,borderRadius:9,flexShrink:0,display:"block",margin:"0 auto 12px"}}/>}
           {isDesktop && <div style={{flex:1}}/>}
-          <button className={`nbtn ${tab==="home"?"active":""}`} onClick={()=>switchTab("home")}>
-            <Ic.NavTimeline a={tab==="home"}/> Timeline
+          <button className={`nbtn ${tab==="home"?"active":""}`} aria-label="Timeline" onClick={()=>switchTab("home")}>
+            <Ic.NavTimeline a={tab==="home"}/>
           </button>
-          <button className={`nbtn ${tab==="list"?"active":""}`} onClick={()=>switchTab("list")}>
-            <Ic.NavList a={tab==="list"}/> List
+          <button className={`nbtn ${tab==="list"?"active":""}`} aria-label="List" onClick={()=>switchTab("list")}>
+            <Ic.NavList a={tab==="list"}/>
           </button>
-          <button className={`nbtn ${tab==="map"?"active":""}`} onClick={()=>switchTab("map")}>
-            <Ic.NavMap a={tab==="map"}/> Map
+          <button className={`nbtn ${tab==="map"?"active":""}`} aria-label="Map" onClick={()=>switchTab("map")}>
+            <Ic.NavMap a={tab==="map"}/>
           </button>
-          <button className={`nbtn ${tab==="mypage"?"active":""}`} onClick={()=>switchTab("mypage")}>
-            <Ic.NavUser a={tab==="mypage"}/> My Page
+          <button className={`nbtn ${tab==="mypage"?"active":""}`} aria-label="My Page" onClick={()=>switchTab("mypage")}>
+            <Ic.NavUser a={tab==="mypage"}/>
           </button>
           {isDesktop && <button className="nbtn" onClick={()=>setMenuOpen(true)} style={{marginTop:"auto"}}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
