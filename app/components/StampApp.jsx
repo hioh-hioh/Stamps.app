@@ -2411,6 +2411,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [celebrate, setCelebrate] = useState(null); /* CELEBRATE_V1 */
   const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
   const [fbOpen, setFbOpen] = useState(false); /* FEEDBACK_V1 */
+  const [pageSheet, setPageSheet] = useState(null); /* PAGESHEET_V1 */
   const [fbCat, setFbCat] = useState(0);
   const [fbText, setFbText] = useState("");
   const [fbSending, setFbSending] = useState(false);
@@ -5624,16 +5625,16 @@ const searchGeo = async (q) => {
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{width:6,height:6,borderRadius:"50%",background:"var(--red)"}}/><span style={{fontSize:14,fontWeight:700}}>{t('menuSupport')}</span></div>
                 <div style={{border:"1px solid var(--gray-200)",borderRadius:12,overflow:"hidden"}}>
                   <button onClick={()=>{ setMenuOpen(false); setFbOpen(true); }} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 16px",fontSize:14,color:"var(--text)",background:"none",border:"none",borderBottom:"1px solid var(--gray-100)",cursor:"pointer",fontFamily:"inherit"}}>{t('menuFeedback')}</button>
-                  <a href="/contact" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuContactUs')}</a>
-                  <a href="/contact?purpose=bug" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none"}}>{t('menuReportBug')}</a>
+                  <button onClick={()=>setPageSheet("/contact")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuContactUs')}</button>
+                  <button onClick={()=>setPageSheet("/contact?purpose=bug")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none"}}>{t('menuReportBug')}</button>
                 </div>
               </div>
               <div>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{width:6,height:6,borderRadius:"50%",background:"var(--red)"}}/><span style={{fontSize:14,fontWeight:700}}>{t('menuAboutSection')}</span></div>
                 <div style={{border:"1px solid var(--gray-200)",borderRadius:12,overflow:"hidden"}}>
-                  <a href="/about" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuAbout')}</a>
-                  <a href="/terms" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuTerms')}</a>
-                  <a href="/privacy" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuPrivacy')}</a>
+                  <button onClick={()=>setPageSheet("/about")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuAbout')}</button>
+                  <button onClick={()=>setPageSheet("/terms")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuTerms')}</button>
+                  <button onClick={()=>setPageSheet("/privacy")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuPrivacy')}</button>
                   <div style={{padding:"14px 16px",fontSize:14,color:"var(--text3)"}}>{t('menuVersion')} 1.0.0</div>
                 </div>
               </div>
@@ -5681,6 +5682,13 @@ const searchGeo = async (q) => {
               <button onClick={()=>{setOtpOpen(false);setOtpCode("");}} style={{padding:"10px",background:"none",border:"none",color:"var(--text3)",fontSize:13,cursor:"pointer",fontFamily:"inherit"}}>{t('cancel')}</button>
             </div>
           </div>
+        )}
+        {pageSheet && (
+          <BottomSheet onClose={()=>setPageSheet(null)}>
+            <div style={{height:"calc(85dvh - 16px)",overflow:"hidden"}}>
+              <iframe key={pageSheet} src={pageSheet} title="page" onLoad={e=>{try{const d=e.target.contentDocument;const h=d.querySelector('div[style*="sticky"]');if(h)h.style.display="none";const st=d.createElement("style");st.textContent="*{animation:none!important}";d.head.appendChild(st);}catch(_){}}} style={{width:"100%",height:"100%",border:"none",display:"block"}}/>
+            </div>
+          </BottomSheet>
         )}
         {fbOpen && (
           <BottomSheet onClose={()=>setFbOpen(false)}>
