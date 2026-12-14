@@ -3640,7 +3640,7 @@ const searchGeo = async (q) => {
                     </div>
                   </div>
                 )}
-                {tag.id==="All" && rallyCards.length>0 && <div style={{height:8,background:"#F1F1EF",margin:"0 -16px 22px"}}/>}
+                {tag.id==="All" && rallyCards.length>0 && <div style={{height:20}}/>} {/* NOBAND_V1 */}
                 <div style={{fontSize:17,fontWeight:700,color:"#1A1A18",marginBottom:10}}>Spots</div> {/* LISTORDER_V1 */}
                 <div onTouchStart={e=>e.stopPropagation()} onTouchMove={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()}
                   style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
