@@ -104,7 +104,7 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
           <div style={{ flex: 1, minWidth: 0, paddingBottom: 4 }}>
             <div style={{ fontSize: 20, fontWeight: 700, color: "#1A1A18" }}>{p.name}</div>
             {p.handle && <div style={{ fontSize: 13, color: "#9B9B97", marginTop: 2 }}>@{p.handle}</div>}
-            {p.bio && <div style={{ fontSize: 13, color: "#6B6B67", marginTop: 12, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{p.bio}</div>}
+            {p.bio && <div style={{ fontSize: 13, color: "#616168", marginTop: 12, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>{p.bio}</div>}
             <div style={{ fontSize: 11, color: "#9B9B97", marginTop: 14 }}>Post: {photoPosts.length}　Checkin: {posts.length}</div>
           </div>
           <div style={{ alignSelf: "flex-start", marginTop: 4 }}>

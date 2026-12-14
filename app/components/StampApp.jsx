@@ -506,8 +506,8 @@ const S = `
 :root{
   --red:#E8452A; --red-dark:#C43520; --red-bg:#FEF0ED;
   --gray-50:#F7F7F5; --gray-100:#EBEBEB; --gray-200:#D8D8D5; --gray-400:#9B9B97;
-  --gray-600:#6B6B67; --gray-800:#2C2C2A;
-  --white:#FFFFFF; --text:#1A1A18; --text2:#6B6B67; --text3:#9B9B97;
+  --gray-600:#616168; --gray-800:#2C2C2A;
+  --white:#FFFFFF; --text:#1A1A18; --text2:#616168; --text3:#9B9B97;
   --border:#E0DFDB;
   --r-sm:8px; --r-md:12px; --r-lg:16px;
   --sh-sm:0 1px 4px rgba(0,0,0,.06);
@@ -618,12 +618,12 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   padding:3px 8px;border-radius:20px;
   background:#FFF8E1;color:#F57F17;
   font-size:11px;font-weight:700;
-  border:1px solid #EB4B24
+  border:1px solid #E8452A
 }
 .pin-update-dot{
   position:absolute;top:-3px;right:-3px;
   width:10px;height:10px;border-radius:50%;
-  background:#EB4B24;border:2px solid #fff;
+  background:#E8452A;border:2px solid #fff;
   z-index:2
 }
 .map-filter-btn-update{
@@ -652,7 +652,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   box-shadow:var(--sh-sm);transition:all .15s;white-space:nowrap;
   display:flex;align-items:center;gap:4px;font-weight:500
 }
-.map-filter-btn.on{background:var(--red);color:#fff}
+.map-filter-btn.on{background:#616168;color:#fff} /* COLORS_V1 */
 .saved-panel{
   position:absolute;bottom:68px;left:0;right:0;
   background:var(--white);
@@ -736,7 +736,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   background:none;cursor:pointer;color:var(--text2);white-space:nowrap;
   transition:all .15s;flex-shrink:0;font-weight:400
 }
-.cat-pill.on{background:var(--red);color:#fff;padding:4px 12px 6px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:500}
+.cat-pill.on{background:#616168;color:#fff;padding:4px 12px 6px;display:flex;align-items:center;justify-content:center;text-align:center;font-weight:500}
 
 /* Masonry-style 2-col grid — Figma: frame width 361px, centered */
 .masonry-wrap{
@@ -1045,7 +1045,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   color:var(--text3);border-bottom:2px solid transparent;
   transition:all .15s;font-family:inherit;padding:0
 }
-.vtab.on{color:#5D5D5D;border-bottom-color:#5D5D5D}
+.vtab.on{color:#616168;border-bottom-color:#616168}
 
 /* Grid view */
 .photo-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px;padding:0 16px}
@@ -1504,7 +1504,7 @@ function MapBg({ h = 700 }) {
 // ICONS
 // ══════════════════════════════════════════════
 // ピンSVGコンポーネント
-const PinSVG = ({ color = "#EB4B24", width = 24, height = 29 }) => (
+const PinSVG = ({ color = "#E8452A", width = 24, height = 29 }) => (
   <svg width={width} height={height} viewBox="0 0 36 43" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path d="M18 0C27.9411 0 36 8.05887 36 18C36 23.1107 33.8698 27.7235 30.4492 31H30.5L27.0996 34.0479C24.5371 36.3453 22.1635 38.8451 20.001 41.5225C18.9715 42.7971 17.0285 42.7971 15.999 41.5225C13.8365 38.8451 11.4629 36.3453 8.90039 34.0479L5.5 31H5.55078C2.13023 27.7235 0 23.1107 0 18C0 8.05887 8.05887 0 18 0Z" fill={color}/>
     <mask id="mask0_pin" style={{maskType:"alpha"}} maskUnits="userSpaceOnUse" x="10" y="10" width="16" height="16">
@@ -1564,7 +1564,7 @@ const Ic = {
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <mask id="mg1" style={{maskType:"alpha"}} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#D9D9D9"/></mask>
       <g mask="url(#mg1)">
-        <path d="M13 13H21V19C21 19.55 20.8042 20.0208 20.4125 20.4125C20.0208 20.8042 19.55 21 19 21H13V13ZM13 11V3H19C19.55 3 20.0208 3.19583 20.4125 3.5875C20.8042 3.97917 21 4.45 21 5V11H13ZM11 11H3V5C3 4.45 3.19583 3.97917 3.5875 3.5875C3.97917 3.19583 4.45 3 5 3H11V11ZM11 13V21H5C4.45 21 3.97917 20.8042 3.5875 20.4125C3.19583 20.0208 3 19.55 3 19V13H11Z" fill={active?"#5D5D5D":"#C9C9C9"}/>
+        <path d="M13 13H21V19C21 19.55 20.8042 20.0208 20.4125 20.4125C20.0208 20.8042 19.55 21 19 21H13V13ZM13 11V3H19C19.55 3 20.0208 3.19583 20.4125 3.5875C20.8042 3.97917 21 4.45 21 5V11H13ZM11 11H3V5C3 4.45 3.19583 3.97917 3.5875 3.5875C3.97917 3.19583 4.45 3 5 3H11V11ZM11 13V21H5C4.45 21 3.97917 20.8042 3.5875 20.4125C3.19583 20.0208 3 19.55 3 19V13H11Z" fill={active?"#616168":"#C9C9C9"}/>
       </g>
     </svg>
   ),
@@ -1572,7 +1572,7 @@ const Ic = {
     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
       <mask id="ml1" style={{maskType:"alpha"}} maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24"><rect width="24" height="24" fill="#D9D9D9"/></mask>
       <g mask="url(#ml1)">
-        <path d="M9 20H20C20.55 20 21.0208 19.8042 21.4125 19.4125C21.8042 19.0208 22 18.55 22 18V16H9V20ZM2 8H7V4H4C3.45 4 2.97917 4.19583 2.5875 4.5875C2.19583 4.97917 2 5.45 2 6V8ZM2 14H7V10H2V14ZM4 20H7V16H2V18C2 18.55 2.19583 19.0208 2.5875 19.4125C2.97917 19.8042 3.45 20 4 20ZM9 14H22V10H9V14ZM9 8H22V6C22 5.45 21.8042 4.97917 21.4125 4.5875C21.0208 4.19583 20.55 4 20 4H9V8Z" fill={active?"#5D5D5D":"#C9C9C9"}/>
+        <path d="M9 20H20C20.55 20 21.0208 19.8042 21.4125 19.4125C21.8042 19.0208 22 18.55 22 18V16H9V20ZM2 8H7V4H4C3.45 4 2.97917 4.19583 2.5875 4.5875C2.19583 4.97917 2 5.45 2 6V8ZM2 14H7V10H2V14ZM4 20H7V16H2V18C2 18.55 2.19583 19.0208 2.5875 19.4125C2.97917 19.8042 3.45 20 4 20ZM9 14H22V10H9V14ZM9 8H22V6C22 5.45 21.8042 4.97917 21.4125 4.5875C21.0208 4.19583 20.55 4 20 4H9V8Z" fill={active?"#616168":"#C9C9C9"}/>
       </g>
     </svg>
   ),
@@ -1589,7 +1589,7 @@ const Ic = {
         <rect width="24" height="24" fill="#D9D9D9"/>
       </mask>
       <g mask="url(#mask0_list)">
-        <path d="M8.7125 16.7125C8.90417 16.5208 9 16.2833 9 16C9 15.7167 8.90417 15.4792 8.7125 15.2875C8.52083 15.0958 8.28333 15 8 15C7.71667 15 7.47917 15.0958 7.2875 15.2875C7.09583 15.4792 7 15.7167 7 16C7 16.2833 7.09583 16.5208 7.2875 16.7125C7.47917 16.9042 7.71667 17 8 17C8.28333 17 8.52083 16.9042 8.7125 16.7125ZM8.7125 12.7125C8.90417 12.5208 9 12.2833 9 12C9 11.7167 8.90417 11.4792 8.7125 11.2875C8.52083 11.0958 8.28333 11 8 11C7.71667 11 7.47917 11.0958 7.2875 11.2875C7.09583 11.4792 7 11.7167 7 12C7 12.2833 7.09583 12.5208 7.2875 12.7125C7.47917 12.9042 7.71667 13 8 13C8.28333 13 8.52083 12.9042 8.7125 12.7125ZM8.7125 8.7125C8.90417 8.52083 9 8.28333 9 8C9 7.71667 8.90417 7.47917 8.7125 7.2875C8.52083 7.09583 8.28333 7 8 7C7.71667 7 7.47917 7.09583 7.2875 7.2875C7.09583 7.47917 7 7.71667 7 8C7 8.28333 7.09583 8.52083 7.2875 8.7125C7.47917 8.90417 7.71667 9 8 9C8.28333 9 8.52083 8.90417 8.7125 8.7125ZM11 17H17V15H11V17ZM11 13H17V11H11V13ZM11 9H17V7H11V9ZM5 21C4.45 21 3.97917 20.8042 3.5875 20.4125C3.19583 20.0208 3 19.55 3 19V5C3 4.45 3.19583 3.97917 3.5875 3.5875C3.97917 3.19583 4.45 3 5 3H19C19.55 3 20.0208 3.19583 20.4125 3.5875C20.8042 3.97917 21 4.45 21 5V19C21 19.55 20.8042 20.0208 20.4125 20.4125C20.0208 20.8042 19.55 21 19 21H5Z" fill={a?"#EB4B24":"#808080"}/>
+        <path d="M8.7125 16.7125C8.90417 16.5208 9 16.2833 9 16C9 15.7167 8.90417 15.4792 8.7125 15.2875C8.52083 15.0958 8.28333 15 8 15C7.71667 15 7.47917 15.0958 7.2875 15.2875C7.09583 15.4792 7 15.7167 7 16C7 16.2833 7.09583 16.5208 7.2875 16.7125C7.47917 16.9042 7.71667 17 8 17C8.28333 17 8.52083 16.9042 8.7125 16.7125ZM8.7125 12.7125C8.90417 12.5208 9 12.2833 9 12C9 11.7167 8.90417 11.4792 8.7125 11.2875C8.52083 11.0958 8.28333 11 8 11C7.71667 11 7.47917 11.0958 7.2875 11.2875C7.09583 11.4792 7 11.7167 7 12C7 12.2833 7.09583 12.5208 7.2875 12.7125C7.47917 12.9042 7.71667 13 8 13C8.28333 13 8.52083 12.9042 8.7125 12.7125ZM8.7125 8.7125C8.90417 8.52083 9 8.28333 9 8C9 7.71667 8.90417 7.47917 8.7125 7.2875C8.52083 7.09583 8.28333 7 8 7C7.71667 7 7.47917 7.09583 7.2875 7.2875C7.09583 7.47917 7 7.71667 7 8C7 8.28333 7.09583 8.52083 7.2875 8.7125C7.47917 8.90417 7.71667 9 8 9C8.28333 9 8.52083 8.90417 8.7125 8.7125ZM11 17H17V15H11V17ZM11 13H17V11H11V13ZM11 9H17V7H11V9ZM5 21C4.45 21 3.97917 20.8042 3.5875 20.4125C3.19583 20.0208 3 19.55 3 19V5C3 4.45 3.19583 3.97917 3.5875 3.5875C3.97917 3.19583 4.45 3 5 3H19C19.55 3 20.0208 3.19583 20.4125 3.5875C20.8042 3.97917 21 4.45 21 5V19C21 19.55 20.8042 20.0208 20.4125 20.4125C20.0208 20.8042 19.55 21 19 21H5Z" fill={a?"#E8452A":"#808080"}/>
       </g>
     </svg>
   ),
@@ -1599,7 +1599,7 @@ const Ic = {
         <rect width="24" height="24" fill="#D9D9D9"/>
       </mask>
       <g mask="url(#m1)">
-        <path d="M15.3 16.7L16.7 15.3L13 11.6V7H11V12.4L15.3 16.7ZM12 22C10.6167 22 9.31667 21.7375 8.1 21.2125C6.88333 20.6875 5.825 19.975 4.925 19.075C4.025 18.175 3.3125 17.1167 2.7875 15.9C2.2625 14.6833 2 13.3833 2 12C2 10.6167 2.2625 9.31667 2.7875 8.1C3.3125 6.88333 4.025 5.825 4.925 4.925C5.825 4.025 6.88333 3.3125 8.1 2.7875C9.31667 2.2625 10.6167 2 12 2C13.3833 2 14.6833 2.2625 15.9 2.7875C17.1167 3.3125 18.175 4.025 19.075 4.925C19.975 5.825 20.6875 6.88333 21.2125 8.1C21.7375 9.31667 22 10.6167 22 12C22 13.3833 21.7375 14.6833 21.2125 15.9C20.6875 17.1167 19.975 18.175 19.075 19.075C18.175 19.975 17.1167 20.6875 15.9 21.2125C14.6833 21.7375 13.3833 22 12 22Z" fill={a?"#EB4B24":"#808080"}/>
+        <path d="M15.3 16.7L16.7 15.3L13 11.6V7H11V12.4L15.3 16.7ZM12 22C10.6167 22 9.31667 21.7375 8.1 21.2125C6.88333 20.6875 5.825 19.975 4.925 19.075C4.025 18.175 3.3125 17.1167 2.7875 15.9C2.2625 14.6833 2 13.3833 2 12C2 10.6167 2.2625 9.31667 2.7875 8.1C3.3125 6.88333 4.025 5.825 4.925 4.925C5.825 4.025 6.88333 3.3125 8.1 2.7875C9.31667 2.2625 10.6167 2 12 2C13.3833 2 14.6833 2.2625 15.9 2.7875C17.1167 3.3125 18.175 4.025 19.075 4.925C19.975 5.825 20.6875 6.88333 21.2125 8.1C21.7375 9.31667 22 10.6167 22 12C22 13.3833 21.7375 14.6833 21.2125 15.9C20.6875 17.1167 19.975 18.175 19.075 19.075C18.175 19.975 17.1167 20.6875 15.9 21.2125C14.6833 21.7375 13.3833 22 12 22Z" fill={a?"#E8452A":"#808080"}/>
       </g>
     </svg>
   ),
@@ -1609,7 +1609,7 @@ const Ic = {
         <rect width="24" height="24" fill="#D9D9D9"/>
       </mask>
       <g mask="url(#mask_nm)">
-        <path d="M12 12C12.55 12 13.0208 11.8042 13.4125 11.4125C13.8042 11.0208 14 10.55 14 10C14 9.45 13.8042 8.97917 13.4125 8.5875C13.0208 8.19583 12.55 8 12 8C11.45 8 10.9792 8.19583 10.5875 8.5875C10.1958 8.97917 10 9.45 10 10C10 10.55 10.1958 11.0208 10.5875 11.4125C10.9792 11.8042 11.45 12 12 12ZM12 22C9.31667 19.7167 7.3125 17.5958 5.9875 15.6375C4.6625 13.6792 4 11.8667 4 10.2C4 7.7 4.80417 5.70833 6.4125 4.225C8.02083 2.74167 9.88333 2 12 2C14.1167 2 15.9792 2.74167 17.5875 4.225C19.1958 5.70833 20 7.7 20 10.2C20 11.8667 19.3375 13.6792 18.0125 15.6375C16.6875 17.5958 14.6833 19.7167 12 22Z" fill={a?"#EB4B24":"#808080"}/>
+        <path d="M12 12C12.55 12 13.0208 11.8042 13.4125 11.4125C13.8042 11.0208 14 10.55 14 10C14 9.45 13.8042 8.97917 13.4125 8.5875C13.0208 8.19583 12.55 8 12 8C11.45 8 10.9792 8.19583 10.5875 8.5875C10.1958 8.97917 10 9.45 10 10C10 10.55 10.1958 11.0208 10.5875 11.4125C10.9792 11.8042 11.45 12 12 12ZM12 22C9.31667 19.7167 7.3125 17.5958 5.9875 15.6375C4.6625 13.6792 4 11.8667 4 10.2C4 7.7 4.80417 5.70833 6.4125 4.225C8.02083 2.74167 9.88333 2 12 2C14.1167 2 15.9792 2.74167 17.5875 4.225C19.1958 5.70833 20 7.7 20 10.2C20 11.8667 19.3375 13.6792 18.0125 15.6375C16.6875 17.5958 14.6833 19.7167 12 22Z" fill={a?"#E8452A":"#808080"}/>
       </g>
     </svg>
   ),
@@ -1619,7 +1619,7 @@ const Ic = {
         <rect width="24" height="24" fill="#D9D9D9"/>
       </mask>
       <g mask="url(#mask_nu)">
-        <path d="M9.175 10.825C8.39167 10.0417 8 9.1 8 8C8 6.9 8.39167 5.95833 9.175 5.175C9.95833 4.39167 10.9 4 12 4C13.1 4 14.0417 4.39167 14.825 5.175C15.6083 5.95833 16 6.9 16 8C16 9.1 15.6083 10.0417 14.825 10.825C14.0417 11.6083 13.1 12 12 12C10.9 12 9.95833 11.6083 9.175 10.825ZM4 20V17.2C4 16.6333 4.14583 16.1125 4.4375 15.6375C4.72917 15.1625 5.11667 14.8 5.6 14.55C6.63333 14.0333 7.68333 13.6458 8.75 13.3875C9.81667 13.1292 10.9 13 12 13C13.1 13 14.1833 13.1292 15.25 13.3875C16.3167 13.6458 17.3667 14.0333 18.4 14.55C18.8833 14.8 19.2708 15.1625 19.5625 15.6375C19.8542 16.1125 20 16.6333 20 17.2V20H4Z" fill={a?"#EB4B24":"#808080"}/>
+        <path d="M9.175 10.825C8.39167 10.0417 8 9.1 8 8C8 6.9 8.39167 5.95833 9.175 5.175C9.95833 4.39167 10.9 4 12 4C13.1 4 14.0417 4.39167 14.825 5.175C15.6083 5.95833 16 6.9 16 8C16 9.1 15.6083 10.0417 14.825 10.825C14.0417 11.6083 13.1 12 12 12C10.9 12 9.95833 11.6083 9.175 10.825ZM4 20V17.2C4 16.6333 4.14583 16.1125 4.4375 15.6375C4.72917 15.1625 5.11667 14.8 5.6 14.55C6.63333 14.0333 7.68333 13.6458 8.75 13.3875C9.81667 13.1292 10.9 13 12 13C13.1 13 14.1833 13.1292 15.25 13.3875C16.3167 13.6458 17.3667 14.0333 18.4 14.55C18.8833 14.8 19.2708 15.1625 19.5625 15.6375C19.8542 16.1125 20 16.6333 20 17.2V20H4Z" fill={a?"#E8452A":"#808080"}/>
       </g>
     </svg>
   ),
@@ -2021,7 +2021,7 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
     </div>
   );
   const dot = (k,name,key)=>{ const on=bg.toLowerCase()===k.toLowerCase(); return (
-    <button key={key||k} onClick={()=>setBg(k)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"center",fontFamily:"inherit",fontSize:12,color:on?GREY:"#6B6B67",fontWeight:on?700:400}}>
+    <button key={key||k} onClick={()=>setBg(k)} style={{background:"none",border:"none",padding:0,cursor:"pointer",textAlign:"center",fontFamily:"inherit",fontSize:12,color:on?GREY:"#616168",fontWeight:on?700:400}}>
       <i style={{display:"block",width:42,height:42,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto",border:on?`3px solid ${GREY}`:"1px solid #D8D8D5",background:k==="t"?chkS:k}}/>
     </button>); };
   const slider = (label,val,set,min,max,step_,unit)=>(
@@ -2030,7 +2030,7 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
       <input type="range" min={min} max={max} step={step_} value={val} onChange={e=>set(parseFloat(e.target.value))} style={{flex:1,accentColor:GREY}}/>
     </div>
   );
-  const pill = (on)=>({flexShrink:0,padding:"7px 11px",borderRadius:999,fontSize:13,border:"none",background:on?GREY:"#EBEBEB",color:on?"#fff":"#6B6B67",fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
+  const pill = (on)=>({flexShrink:0,padding:"7px 11px",borderRadius:999,fontSize:13,border:"none",background:on?GREY:"#EBEBEB",color:on?"#fff":"#616168",fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
   const tbtn = (on,dis)=>({padding:"9px 13px",borderRadius:12,fontSize:14,background:"#fff",border:`1px solid ${on?GREY:"#D8D8D5"}`,color:dis?"#C8C8C5":(on?GREY:"#1A1A18"),fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
   return (
     <div style={{position:"fixed",inset:0,zIndex:1300,background:step==="crop"?"#111":"#fff",display:"flex",flexDirection:"column",color:step==="crop"?"#fff":"#1A1A18",fontFamily:"inherit"}}>
@@ -2066,13 +2066,13 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
               <button key={k} onClick={()=>setTab(k)} style={pill(tab===k)}>{n}</button>))}
           </div>
           <div style={{minHeight:112,padding:"0 24px",boxSizing:"border-box"}}>
-            {tab==="shadow" && (<>{slider("",shadow,setShadow,0,100,1)}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center"}}>{L.hintShadow}</div></>)}
-            {tab==="angle" && (<>{slider("",ang,setAng,-45,45,0.5)}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center",marginTop:8}}>{L.hintGeo}</div></>)}
-            {tab==="persp" && (<>{slider(L.vert,py,setPy,-50,50,1,"")}{slider(L.horz,px,setPx,-50,50,1,"")}<div style={{fontSize:12,color:"#6B6B67",textAlign:"center"}}>{L.hintGeo}</div></>)}
+            {tab==="shadow" && (<>{slider("",shadow,setShadow,0,100,1)}<div style={{fontSize:12,color:"#616168",textAlign:"center"}}>{L.hintShadow}</div></>)}
+            {tab==="angle" && (<>{slider("",ang,setAng,-45,45,0.5)}<div style={{fontSize:12,color:"#616168",textAlign:"center",marginTop:8}}>{L.hintGeo}</div></>)}
+            {tab==="persp" && (<>{slider(L.vert,py,setPy,-50,50,1,"")}{slider(L.horz,px,setPx,-50,50,1,"")}<div style={{fontSize:12,color:"#616168",textAlign:"center"}}>{L.hintGeo}</div></>)}
             {tab==="erase" && (<>
               <div style={{display:"flex",background:"#EBEBEB",borderRadius:12,padding:3,marginBottom:10}}>
                 {[["erase",L.toolErase],["restore",L.toolRestore]].map(([k,n])=>(
-                  <button key={k} onClick={()=>setTool(k)} style={{flex:1,padding:"8px 0",border:"none",borderRadius:10,fontSize:14,fontFamily:"inherit",cursor:"pointer",background:tool===k?GREY:"transparent",color:tool===k?"#fff":"#6B6B67",fontWeight:tool===k?700:400}}>{n}</button>))}
+                  <button key={k} onClick={()=>setTool(k)} style={{flex:1,padding:"8px 0",border:"none",borderRadius:10,fontSize:14,fontFamily:"inherit",cursor:"pointer",background:tool===k?GREY:"transparent",color:tool===k?"#fff":"#616168",fontWeight:tool===k?700:400}}>{n}</button>))}
               </div>
               {slider("",brush,setBrush,12,90,1)}
               <div style={{display:"flex",justifyContent:"space-between",padding:"2px 4px 0"}}>
@@ -2084,7 +2084,7 @@ function ScanModal({ src, onCancel, onRetake, onDone, L }) {
               <div style={{display:"flex",justifyContent:"center",gap:14,flexWrap:"wrap",marginTop:8}}>
                 {PRESETS.map(([k,n])=>dot(k,n))}
                 {saved.map((k,i)=>dot(k,"",`s${i}`))}
-                <label style={{position:"relative",cursor:"pointer",textAlign:"center",fontSize:12,color:isCustom?GREY:"#6B6B67",fontWeight:isCustom?700:400}}>
+                <label style={{position:"relative",cursor:"pointer",textAlign:"center",fontSize:12,color:isCustom?GREY:"#616168",fontWeight:isCustom?700:400}}>
                   <i style={{display:"flex",alignItems:"center",justifyContent:"center",width:42,height:42,borderRadius:"50%",boxSizing:"border-box",margin:"0 auto",fontStyle:"normal",fontSize:24,color:"#9B9B97",
                     border:isCustom?`3px solid ${GREY}`:"1px dashed #9B9B97",background:isCustom?bg:"#fff"}}>{isCustom?"":"+"}</i>
                   <input type="color" value={isCustom?bg:"#F4C7C3"} onChange={e=>setBg(e.target.value)} style={{position:"absolute",left:0,top:0,width:42,height:42,opacity:0,cursor:"pointer"}}/>
@@ -3707,7 +3707,7 @@ const searchGeo = async (q) => {
         const expired = isExpired(s);
         const saved = isSaved(s);
         const checked = isCheckedIn(s);
-        const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : "#EB4B24";
+        const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : "#E8452A";
         return (
           <MapMarker key={s.id} longitude={s.lng} latitude={s.lat} anchor={(pinLv===2||selSpot?.id===s.id)?"bottom":"center"}
             onClick={()=>{/* PINSWITCH_V1 */if(selSpot)setSheetSwitch(true);setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
@@ -3843,7 +3843,7 @@ const searchGeo = async (q) => {
                         </div>
                         {sp.limited && (
                           <div style={{marginTop:4,display:"flex",alignItems:"center",gap:4}}>
-                            {isEnded(sp.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
+                            {isEnded(sp.dateTo) ? <span className="limited-badge" style={{background:"#9B9B97",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
                             {sp.dateFrom && <span style={{fontSize:11,color:"var(--text3)"}}>{sp.dateFrom} → {sp.dateTo||"?"}</span>}
                           </div>
                         )}
@@ -3923,11 +3923,11 @@ const searchGeo = async (q) => {
           <div className="mypage-screen" onTouchStart={mpTs} onTouchEnd={mpTe}>
             <AppDownloadPopup />
             <button onClick={()=>setMenuOpen(true)} style={{position:"absolute",top:isNative?56:16,right:16,zIndex:30,background:"none",border:"none",padding:0,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
-              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5D5D5D" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+              <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#616168" strokeWidth="2" strokeLinecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
             </button>
             {user && (
               <button onClick={openQr} aria-label={t('shareProfile')} style={{position:"absolute",top:isNative?56:16,right:56,zIndex:30,background:"none",border:"none",padding:0,width:36,height:36,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5D5D5D" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#616168" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
               </button>
             )}
             {!user ? (
@@ -4170,7 +4170,7 @@ const searchGeo = async (q) => {
                 const showRally = !(showSpotEdit && isCheckedIn(selSpot));
                 const hoursOpts = ["終日","9:00-17:00","10:00-18:00"];
                 const locOpts = ["改札内","改札外","駅員に依頼"];
-                const chip = (active) => ({flexShrink:0,display:"inline-flex",alignItems:"center",padding:"6px 14px",borderRadius:20,border:`1px solid ${active?"var(--red)":"var(--gray-200)"}`,background:active?"var(--red)":"var(--white)",color:active?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"});
+                const chip = (active) => ({flexShrink:0,display:"inline-flex",alignItems:"center",padding:"6px 14px",borderRadius:20,border:`1px solid ${active?"#616168":"var(--gray-200)"}`,background:active?"#616168":"var(--white)",color:active?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"});
                 const addChip = {flexShrink:0,display:"inline-flex",alignItems:"center",padding:"6px 14px",borderRadius:20,border:"1px dashed var(--gray-200)",background:"transparent",color:"var(--text3)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"};
                 const rowStyle = {display:"flex",gap:8,overflowX:"auto",padding:"0 14px",scrollbarWidth:"none",WebkitOverflowScrolling:"touch"};
                 const labStyle = {padding:"0 14px",fontSize:12,fontWeight:500,color:"var(--text3)",marginBottom:8};
@@ -4236,7 +4236,7 @@ const searchGeo = async (q) => {
                               <button key={i} onClick={()=>{ if(active){setCiEventName("");setCiDateFrom("");setCiDateTo("");} else {setCiEventName(ev.event_name);setCiDateFrom(ev.date_from||"");setCiDateTo(ev.date_to||"");} }}
                                 style={{...chip(active),color:active?"#fff":(ended?"var(--text3)":"var(--text2)")}}>
                                 {ev.event_name}
-                                {ended && <span style={{fontSize:10,fontWeight:700,background:active?"rgba(255,255,255,.3)":"#9a9a9a",color:"#fff",borderRadius:100,padding:"1px 6px",marginLeft:6}}>終了</span>}
+                                {ended && <span style={{fontSize:10,fontWeight:700,background:active?"rgba(255,255,255,.3)":"#9B9B97",color:"#fff",borderRadius:100,padding:"1px 6px",marginLeft:6}}>終了</span>}
                               </button>
                             );
                           })}
@@ -4397,7 +4397,7 @@ const searchGeo = async (q) => {
                               <>
                                 <div style={{position:"absolute",bottom:0,left:0,right:0,height:80,background:"linear-gradient(to top, rgba(0,0,0,0.55) 0%, transparent 100%)",pointerEvents:"none"}}/>
                                 <div style={{position:"absolute",left:12,bottom:12,display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4,pointerEvents:"none"}}>
-                                  {isEnded(en.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
+                                  {isEnded(en.dateTo) ? <span className="limited-badge" style={{background:"#9B9B97",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
                                   {en.eventName && <span style={{fontSize:12,color:"#fff",fontWeight:600}}>{en.eventName}</span>}
                                   {en.dateFrom && <span style={{fontSize:12,color:"#fff"}}>{en.dateFrom} → {en.dateTo||t('tbd')}</span>}
                                 </div>
@@ -4570,7 +4570,7 @@ const searchGeo = async (q) => {
             <div className={`arc-hd ${isNative?"native":""}`}>
               <button className="arc-back" onClick={()=>{ arcDir.current="n"; setSelArc(null); setArcOther(null); }}><Ic.Back/></button>
               <h2>{arcOther ? (viewUser?.name||"") : (selArcFolderName || t('checkinRecordsTitle'))}</h2>
-              {(()=>{ const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives); const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#6B6B67",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
+              {(()=>{ const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives); const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#616168",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
             </div>
             <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflow:"hidden",position:"relative",flex:"none"}}>
             {selArc.photos && selArc.photos.length > 0 ? (
@@ -4593,7 +4593,7 @@ const searchGeo = async (q) => {
               <div className="arc-date">{selArc.date}</div>
               {selArc.limited && (
                 <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:4,marginTop:6}}> {/* LIMITEDSTACK_V1 */}
-                  {isEnded(selArc.dateTo) ? <span className="limited-badge" style={{background:"#9a9a9a",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
+                  {isEnded(selArc.dateTo) ? <span className="limited-badge" style={{background:"#9B9B97",color:"#fff"}}>終了</span> : <span className="limited-badge">LIMITED</span>}
                   {selArc.eventName && <span style={{fontSize:12,color:"var(--text)",fontWeight:600}}>{selArc.eventName}</span>}
                   {selArc.dateFrom && <span style={{fontSize:12,color:"var(--text3)",whiteSpace:"nowrap"}}>{selArc.dateFrom} → {selArc.dateTo||t('tbd')}</span>}
                 </div>
@@ -4853,7 +4853,7 @@ const searchGeo = async (q) => {
                 {/* 設置場所(場所が決まったら) */}
                 <div style={{marginTop:12,background:"#F7F7F5",borderRadius:12,padding:"12px 14px"}}>
                   {qcSpot ? (<>
-                    <div style={{fontSize:12,color:"#6B6B67",marginBottom:8}}>{t('qcLoc')}</div>
+                    <div style={{fontSize:12,color:"#616168",marginBottom:8}}>{t('qcLoc')}</div>
                     {(()=>{ /* QCINFO_V1 */
                       const _chip=(on)=>({padding:"8px 14px",borderRadius:999,border:"none",background:on?"#616168":"#EBEBEB",color:on?"#fff":"#1A1A18",fontSize:13,fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
                       const _add={padding:"8px 14px",borderRadius:999,border:"1px dashed #C8C8C4",background:"transparent",color:"#9B9B97",fontSize:13,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"};
@@ -4879,7 +4879,7 @@ const searchGeo = async (q) => {
                           {!_locVis && <button onClick={()=>setLocInput(true)} style={_add}>＋ 入力</button>}
                         </div>
                         {_locVis && <input className="modal-input" placeholder={t('stampLocationPlaceholder')} value={ciLocation} onChange={e=>setCiLocation(e.target.value)} style={_inp}/>}
-                        <div style={{fontSize:12,color:"#6B6B67",margin:"16px 0 8px"}}>{t('hoursLabel')}</div>
+                        <div style={{fontSize:12,color:"#616168",margin:"16px 0 8px"}}>{t('hoursLabel')}</div>
                         <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
                           {_ho.map(o=>(<button key={o} onClick={()=>setCiHours(ciHours===o?"":o)} style={_chip(ciHours===o)}>{o}</button>))}
                           {!_hoVis && <button onClick={()=>setHoursInput(true)} style={_add}>＋ 入力</button>}
