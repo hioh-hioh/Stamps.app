@@ -3661,7 +3661,7 @@ const searchGeo = async (q) => {
         const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : "#EB4B24";
         return (
           <MapMarker key={s.id} longitude={s.lng} latitude={s.lat} anchor={(pinLv===2||selSpot?.id===s.id)?"bottom":"center"}
-            onClick={()=>{setSelSpot(s);setShowSaved(false);}}>
+            onClick={()=>{/* PINSWITCH_V1 */setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
             <div style={{position:"relative",cursor:"pointer"}}>
               {(pinLv<2 && selSpot?.id!==s.id)
                 ? <div style={{padding:pinLv===0?7:5}}><div style={{width:pinLv===0?9:16,height:pinLv===0?9:16,borderRadius:"50%",background:checked?"#A5EB24":pinColor,border:"1px solid #fff" /* PINTHIN_V1 */,boxSizing:"border-box",boxShadow:"0 0 2px rgba(0,0,0,0.25)"}}/></div>
@@ -3853,7 +3853,7 @@ const searchGeo = async (q) => {
               {savedSpots.length===0
                 ? <div className="saved-empty">{t('savedEmptyLine1')}<br/><span style={{fontSize:11,marginTop:4,display:"block"}}>{t('savedEmptyLine2')}</span></div>
                 : savedSpots.map(s=>(
-                  <div key={s.id} className="saved-item" onClick={()=>{setSelSpot(s);setShowSaved(false);}}>
+                  <div key={s.id} className="saved-item" onClick={()=>{/* PINSWITCH_V1 */setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
                     <div className="saved-item-icon">{window.__publicPhotos?.[s.name] ? <img src={thumb(window.__publicPhotos[s.name])} onError={thumbErr(window.__publicPhotos[s.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/> : null}</div>
                     <div className="saved-item-info">
                       <h4>{s.name}</h4>
