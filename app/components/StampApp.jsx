@@ -21,13 +21,14 @@ function BottomSheet({ onClose, cancel, children }){ /* BOTTOMSHEET_V1 */
   const [dy,setDy]=useState(0);
   const [drag,setDrag]=useState(false);
   const y0=useRef(0);
+  const sc0=useRef(false); /* SHEETUNIFY_V1 */
   if(typeof document==="undefined") return null;
   return createPortal(
     <div onClick={onClose} style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.3)",zIndex:10050,display:"flex",alignItems:"flex-end",justifyContent:"center"}}>
       <style>{"@keyframes bsUp{from{transform:translateY(100%)}to{transform:translateY(0)}} .bs-sheet>button+button{border-top:1px solid var(--gray-300)!important}"}</style>
       <div className="bs-sheet" onClick={e=>e.stopPropagation()}
-        onTouchStart={e=>{ y0.current=e.touches[0].clientY; setDrag(true); }}
-        onTouchMove={e=>{ const d=e.touches[0].clientY-y0.current; setDy(d>0?d:0); }}
+        onTouchStart={e=>{ y0.current=e.touches[0].clientY; sc0.current=false; let el=e.target; while(el&&el!==e.currentTarget){ if(el.scrollHeight>el.clientHeight+1&&el.scrollTop>0){ sc0.current=true; break; } el=el.parentElement; } setDrag(true); }}
+        onTouchMove={e=>{ if(sc0.current) return; const d=e.touches[0].clientY-y0.current; setDy(d>0?d:0); }}
         onTouchEnd={()=>{ setDrag(false); if(dy>70){ onClose(); } setDy(0); }}
         style={{background:"#fff",borderRadius:"16px 16px 0 0",width:"100%",maxWidth:480,margin:"0 auto",paddingBottom:"env(safe-area-inset-bottom)",transform:`translateY(${dy}px)`,transition:drag?"none":"transform .2s",animation:"bsUp .22s ease-out"}}>
         <div style={{width:36,height:4,borderRadius:2,background:"#D8D8D5",margin:"8px auto 4px"}}/>
@@ -2412,6 +2413,16 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
   const [fbOpen, setFbOpen] = useState(false); /* FEEDBACK_V1 */
   const [pageSheet, setPageSheet] = useState(null); /* PAGESHEET_V1 */
+  useEffect(()=>{ /* SHEETUNIFY_V1 modal-sheet swipe-down */
+    let st=null;
+    const ts=(e)=>{ const sh=e.target.closest&&e.target.closest(".modal-sheet"); if(!sh||e.target.closest("textarea,input")){ st=null; return; } let el=e.target, sc=sh.scrollTop>0; while(!sc&&el&&el!==sh){ if(el.scrollHeight>el.clientHeight+1&&el.scrollTop>0) sc=true; el=el.parentElement; } st=sc?null:{y:e.touches[0].clientY,sh,dy:0}; };
+    const tm=(e)=>{ if(!st) return; const d=e.touches[0].clientY-st.y; st.dy=d>0?d:0; st.sh.style.transition="none"; st.sh.style.transform=`translateY(${st.dy}px)`; };
+    const te=()=>{ if(!st) return; const {sh,dy}=st; st=null; sh.style.transition="transform .2s"; sh.style.transform=""; if(dy>70){ const bd=sh.closest(".modal-backdrop"); if(bd) bd.click(); } };
+    document.addEventListener("touchstart",ts,{passive:true});
+    document.addEventListener("touchmove",tm,{passive:true});
+    document.addEventListener("touchend",te);
+    return ()=>{ document.removeEventListener("touchstart",ts); document.removeEventListener("touchmove",tm); document.removeEventListener("touchend",te); };
+  },[]);
   const [fbCat, setFbCat] = useState(0);
   const [fbText, setFbText] = useState("");
   const [fbSending, setFbSending] = useState(false);
@@ -3883,16 +3894,11 @@ const searchGeo = async (q) => {
               </div>
             )}
                   {mapsChooser && routeInfo && (
-        <div onClick={()=>setMapsChooser(false)} style={{position:"fixed",inset:0,background:"rgba(0,0,0,.35)",zIndex:1200,display:"flex",flexDirection:"column",justifyContent:"flex-end",padding:"0 12px calc(20px + env(safe-area-inset-bottom))"}}>
-          <div onClick={(e)=>e.stopPropagation()}>
-            <div style={{background:"#fff",borderRadius:14,overflow:"hidden"}}>
-              <div style={{fontSize:12,color:"#9B9B97",textAlign:"center",padding:12,borderBottom:"1px solid #EBEBEB"}}>{t('routeChoose')}</div>
-              <button onClick={()=>openMapsApp(routeInfo.spot,"apple")} style={{display:"block",width:"100%",padding:16,background:"none",border:"none",borderBottom:"1px solid #EBEBEB",fontSize:16,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeApple')}</button>
-              <button onClick={()=>openMapsApp(routeInfo.spot,"google")} style={{display:"block",width:"100%",padding:16,background:"none",border:"none",fontSize:16,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeGoogle')}</button>
-            </div>
-            <button onClick={()=>setMapsChooser(false)} style={{display:"block",width:"100%",marginTop:8,padding:16,background:"#fff",border:"none",borderRadius:14,fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeCancel')}</button>
-          </div>
-        </div>
+        <BottomSheet onClose={()=>setMapsChooser(false)} cancel={t('routeCancel')}>
+          <div style={{fontSize:12,color:"#9B9B97",textAlign:"center",padding:"8px 12px 12px",borderBottom:"1px solid #EBEBEB"}}>{t('routeChoose')}</div>
+          <button onClick={()=>openMapsApp(routeInfo.spot,"apple")} style={{display:"block",width:"100%",padding:16,background:"none",border:"none",borderBottom:"1px solid #EBEBEB",fontSize:16,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeApple')}</button>
+          <button onClick={()=>openMapsApp(routeInfo.spot,"google")} style={{display:"block",width:"100%",padding:16,background:"none",border:"none",fontSize:16,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('routeGoogle')}</button>
+        </BottomSheet>
       )}
       {/* Saved spots panel */}
             <div className={`saved-panel ${showSaved&&mapFilter==="saved"?"":"hidden"}`}>
@@ -5598,12 +5604,8 @@ const searchGeo = async (q) => {
           </BottomSheet>
         )}
         {menuOpen && (
-          <div style={{position:"fixed",inset:0,background:"#fff",zIndex:9999,overflowY:"auto",animation:"slideInRight 0.25s ease-out"}}>
-            <div style={{display:"flex",alignItems:"center",padding:`${isNative?64:14}px 16px 12px`,position:"sticky",top:0,background:"#fff",zIndex:10}}>
-              <button onClick={()=>setMenuOpen(false)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}}>
-                <Ic.Back/>
-              </button>
-            </div>
+          <BottomSheet onClose={()=>setMenuOpen(false)}>
+            <div style={{height:"calc(85dvh - 16px)",overflowY:"auto",overscrollBehavior:"contain"}}>
             <div style={{display:"flex",flexDirection:"column",gap:40,padding:"8px 16px 40px"}}>
               <div>
                 <div style={{display:"flex",alignItems:"center",gap:6,marginBottom:8}}><span style={{width:6,height:6,borderRadius:"50%",background:"var(--red)"}}/><span style={{fontSize:14,fontWeight:700}}>{t('menuAccount')}</span></div>
@@ -5639,15 +5641,11 @@ const searchGeo = async (q) => {
                 </div>
               </div>
             </div>
-          </div>
+          </div></BottomSheet>
         )}
         {blockedOpen && (
-          <div style={{position:"fixed",inset:0,background:"#fff",zIndex:10000,overflowY:"auto",animation:"slideInRight 0.25s ease-out"}}>
-            <div style={{display:"flex",alignItems:"center",padding:`${isNative?64:14}px 16px 12px`,position:"sticky",top:0,background:"#fff",zIndex:10}}>
-              <button onClick={()=>setBlockedOpen(false)} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}}>
-                <Ic.Back/>
-              </button>
-            </div>
+          <BottomSheet onClose={()=>setBlockedOpen(false)}>
+            <div style={{height:"calc(85dvh - 16px)",overflowY:"auto",overscrollBehavior:"contain"}}>
             <div style={{padding:"8px 16px 40px"}}>
               <div style={{fontSize:18,fontWeight:700,color:"var(--text)"}}>{t('menuBlocked')}</div>
               <div style={{fontSize:12,color:"var(--text3)",margin:"6px 0 8px"}}>{t('blockedHint')}</div>
@@ -5667,7 +5665,7 @@ const searchGeo = async (q) => {
                 </div>
               ))}
             </div>
-          </div>
+          </div></BottomSheet>
         )}
         {mounted && otpOpen && (
           <div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:9999,display:"flex",alignItems:"center",justifyContent:"center",padding:"0 24px"}}>
