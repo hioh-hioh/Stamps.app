@@ -3291,9 +3291,9 @@ const searchGeo = async (q) => {
               <div className="feed-seg-track" style={{position:"relative",display:"flex",background:"var(--gray-100)",borderRadius:999,padding:4}}>
                 <div className="feed-seg-thumb" style={{position:"absolute",top:4,bottom:4,left:4,width:"calc(50% - 4px)",background:"#fff",borderRadius:999,boxShadow:"0 1px 4px rgba(0,0,0,.12)",transform:feedTab==="all"?"translateX(0)":"translateX(100%)",transition:"transform .25s cubic-bezier(.3,.8,.3,1)"}}/>
                 {[["all",t('feedAll')],["mine",t('feedMine')]].map(([k,label])=>(
-                  <button key={k} onPointerDown={()=>setFeedTab(k)} onClick={()=>setFeedTab(k)}
-                    style={{position:"relative",flex:1,padding:"9px 0",border:"none",touchAction:"manipulation",WebkitTapHighlightColor:"transparent",background:"none",borderRadius:999,fontSize:14,fontWeight:feedTab===k?700:500,cursor:"pointer",fontFamily:"inherit",
-                      color:feedTab===k?"var(--text)":"var(--text3)",transition:"color .2s"}}>{label}</button>
+                  <button key={k} /* FEEDICON_V1 */ aria-label={label} onPointerDown={()=>setFeedTab(k)} onClick={()=>setFeedTab(k)}
+                    style={{position:"relative",flex:1,padding:"8px 0",display:"flex",justifyContent:"center",alignItems:"center",border:"none",touchAction:"manipulation",WebkitTapHighlightColor:"transparent",background:"none",borderRadius:999,fontSize:14,fontWeight:feedTab===k?700:500,cursor:"pointer",fontFamily:"inherit",
+                      color:feedTab===k?"var(--text)":"var(--text3)",transition:"color .2s"}}>{k==="all" ? <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.2"/><path d="M6.5 20v-1.5A4.5 4.5 0 0 1 11 14h2a4.5 4.5 0 0 1 4.5 4.5V20"/><circle cx="4.8" cy="10" r="2.3"/><path d="M1.5 19.5v-1A3.5 3.5 0 0 1 5 15"/><circle cx="19.2" cy="10" r="2.3"/><path d="M22.5 19.5v-1A3.5 3.5 0 0 0 19 15"/></svg> : <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M5.5 21v-1.5A5 5 0 0 1 10.5 14.5h3a5 5 0 0 1 5 5V21"/></svg>}</button>
                 ))}
               </div>
             </div>
