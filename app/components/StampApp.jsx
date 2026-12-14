@@ -3336,22 +3336,29 @@ const searchGeo = async (q) => {
                 {feed.length===0 && !feedLoading && (
                   <div style={{padding:"48px 24px",textAlign:"center",color:"var(--text3)",fontSize:14}}>{t('feedEmpty')}</div>
                 )}
-                {feed.map(item=>{
+                {feed.map((item,_fi)=>{
                   const _all = [...MAP_SPOTS, ...dbSpots]; /* FEEDSAVE_V2 */ const matchSpot = _all.find(s=>String(s.id)===String(item.spot_id)) || _all.find(s=>s.name===item.spot);
                   const isMine = user && item.user_id===user.id;
                   const mk = "f"+item.id;
+                  const _ts=(x)=>{ const m=String(x&&x.date||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); return m? new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime() : null; }; /* FEEDCHAIN_V1 */
+                  const _link=(x,y)=>{ if(!x||!y||!x.user_id||x.user_id!==y.user_id) return false; const ta=_ts(x), tb=_ts(y); return ta!=null&&tb!=null&&Math.abs(ta-tb)<=3*3600*1000; };
+                  const isCont = _fi>0 && _link(feed[_fi-1], item);
+                  const hasNext = _fi<feed.length-1 && _link(item, feed[_fi+1]);
                   return (
-                    <div key={item.id} style={{display:"flex",gap:12,padding:"14px 16px",borderBottom:"1px solid var(--gray-100)"}}>
-                      <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
-                        style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
-                        {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
+                    <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)"}}>
+                      <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14}}>
+                        {!isCont && <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
+                          style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
+                          {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
+                        </div>}
+                        {(isCont||hasNext) && <div style={{width:2,borderRadius:1,background:"#E4E4E1",marginTop:isCont?0:6,flex:hasNext?1:"none",height:hasNext?"auto":24}}/>}
                       </div>
-                      <div style={{flex:1,minWidth:0}}>
+                      <div style={{flex:1,minWidth:0,padding:isCont?"10px 0 14px":"14px 0"}}>
                         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-                          <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
+                          {isCont ? <span style={{fontSize:11,color:"var(--text3)"}}>{String(item.date).slice(11)}</span> : <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
                             <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
                             {item.handle && <span style={{fontSize:12,color:"var(--text3)",whiteSpace:"nowrap"}}>@{item.handle}</span>}
-                          </div>
+                          </div>}
                           {user && !isMine && (
                             <div style={{position:"relative",flexShrink:0}}>
                               <button onClick={()=>setTimelineMenu(m=>m===mk?null:mk)}
@@ -3376,7 +3383,7 @@ const searchGeo = async (q) => {
                             </div>
                           )}
                         </div>
-                        <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}</div>
+                        {!isCont && <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}</div>}
                         {item.spot && (
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6}}> {/* FEEDSAVE_V1 */}
                             <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
