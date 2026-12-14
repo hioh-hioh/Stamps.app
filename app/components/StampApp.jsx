@@ -3716,8 +3716,8 @@ const searchGeo = async (q) => {
               }}
               style={{
                 position:"fixed",
-                bottom:isDesktop?"88px":`calc(${90 + 52 + 12}px + env(safe-area-inset-bottom))`,
-                right:isDesktop?"24px":"max(20px, calc(50vw - 175px))",
+                bottom:isDesktop?"88px":"calc(80px + env(safe-area-inset-bottom))", /* LOCBTN_V1 */
+                right:isDesktop?"24px":"calc(50% - min(358px, 100% - 32px) / 2 - 6px)",
                 width:52, height:52,
                 background:"none", border:"none", cursor:"pointer",
                 padding:0, zIndex:(showSaved&&mapFilter==="saved")?5:50,
