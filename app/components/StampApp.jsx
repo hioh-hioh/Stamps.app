@@ -573,7 +573,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 }
 .nbtn.active{color:var(--red);background:rgba(255,255,255,.7)}
 .nbtn-icon{width:24px;height:24px;margin-bottom:4px}
-.bnav .nbtn{justify-content:center;min-height:53px} /* NAVNOLABEL_V1 */
+.bnav .nbtn{justify-content:center;min-height:46px} /* NAVNOLABEL_V1 NAVHEIGHT_V1 */
 .bnav .nbtn-icon{margin-bottom:0}
 .bnav .nbtn svg{width:27px;height:27px} /* NAVICON_V1 */
 .list-panel{scrollbar-width:none;-ms-overflow-style:none}
