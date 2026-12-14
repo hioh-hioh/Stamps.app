@@ -4597,11 +4597,11 @@ const searchGeo = async (q) => {
               <h2>{arcOther ? (viewUser?.name||"") : (selArcFolderName==="All" ? "" : (selArcFolderName || t('checkinRecordsTitle')))}</h2>
               {(()=>{ const base=arcOther ? arcOther.list : ((selGroup && selGroup.id!=="all" && selGroup.items && selGroup.items.length>0) ? selGroup.items : archives); const seq=base.filter(a=>a.photos&&a.photos.length>0); const i=seq.findIndex(a=>a.id===selArc.id); return i>=0 ? <span style={{fontSize:13,color:"#616168",fontWeight:600}}>{i+1} / {seq.length}</span> : null; })()}
             </div>
-            <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflow:"hidden",position:"relative",flex:"none"}}>
+            <div key={selArc.id} className={"arc-card arc-in-"+arcDir.current} style={{background:"#fff",borderRadius:20,margin:"auto 12px",padding:"12px 0 4px",overflowX:"hidden",overflowY:"auto" /* ARCHEIGHT_V1 */,maxHeight:`calc(100dvh - ${isNative?120:72}px - 130px)`,position:"relative",flex:"none"}}>
             {selArc.photos && selArc.photos.length > 0 ? (
               <div data-noswipe={selArc.photos.length>1?"1":undefined} style={{marginTop:36,display:"flex",gap:6,overflowX:"auto",padding:"0 16px",justifyContent:selArc.photos.length===1?"center":"flex-start"}}>
                 {selArc.photos.map((url,i)=>(
-                  <img key={i} src={url} onClick={()=>setPhotoViewer({posts:[selArc],postIdx:0,imgIdx:i})} /* ARCZOOM_V1 */ style={{maxWidth:"calc(85vw - 32px)",flexShrink:0,height:340,objectFit:"contain",display:"block",borderRadius:12,overflow:"hidden",cursor:"pointer"}}/>
+                  <img key={i} src={url} onClick={()=>setPhotoViewer({posts:[selArc],postIdx:0,imgIdx:i})} /* ARCZOOM_V1 */ style={{maxWidth:"calc(85vw - 32px)",flexShrink:0,height:"min(300px,36dvh)",objectFit:"cover",display:"block",borderRadius:12,overflow:"hidden",cursor:"pointer"}}/>
                 ))}
               </div>
             ) : (
