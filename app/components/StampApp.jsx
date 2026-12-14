@@ -3675,7 +3675,7 @@ const searchGeo = async (q) => {
                   style={{overflowX:"auto",whiteSpace:"nowrap",margin:"0 -16px",padding:"0 16px 8px",display:"flex",gap:8,scrollbarWidth:"none"}}>
                 {LIST_TAGS.map(tag=>(
                   <button key={tag.id} data-listtag={tag.id} onClick={()=>setListArea(tag.id)}
-                    style={{display:"inline-block",padding:"6px 14px",borderRadius:20,border:`1px solid ${listArea===tag.id?"#1A1A18":"var(--gray-200)"}`,boxShadow:"none",background:listArea===tag.id?"#1A1A18":"var(--white)" /* CHIPBLACK_V1 */,color:listArea===tag.id?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>
+                    style={{display:"inline-block",padding:"6px 14px",borderRadius:20,border:`1px solid ${listArea===tag.id?"#616168":"var(--gray-200)"}`,boxShadow:"none",background:listArea===tag.id?"#616168":"var(--white)" /* CHIPBLACK_V1 CHIPGRAY_V1 */,color:listArea===tag.id?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap",flexShrink:0}}>
                     {tag.label}
                   </button>
                 ))}
