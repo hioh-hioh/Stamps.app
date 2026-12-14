@@ -3664,7 +3664,7 @@ const searchGeo = async (q) => {
             onClick={()=>{setSelSpot(s);setShowSaved(false);}}>
             <div style={{position:"relative",cursor:"pointer"}}>
               {(pinLv<2 && selSpot?.id!==s.id)
-                ? <div style={{padding:pinLv===0?7:5}}><div style={{width:pinLv===0?9:16,height:pinLv===0?9:16,borderRadius:"50%",background:checked?"#A5EB24":pinColor,border:"2px solid #fff",boxSizing:"border-box",boxShadow:"0 1px 3px rgba(0,0,0,0.3)"}}/></div>
+                ? <div style={{padding:pinLv===0?7:5}}><div style={{width:pinLv===0?9:16,height:pinLv===0?9:16,borderRadius:"50%",background:checked?"#A5EB24":pinColor,border:"1px solid #fff" /* PINTHIN_V1 */,boxSizing:"border-box",boxShadow:"0 0 2px rgba(0,0,0,0.25)"}}/></div>
                 : (checked ? <CheckedPinSVG width={selSpot?.id===s.id?36:27} height={selSpot?.id===s.id?43:32}/> : <PinSVG color={pinColor} width={selSpot?.id===s.id?36:24} height={selSpot?.id===s.id?43:29}/>)}
             </div>
           </MapMarker>
