@@ -39,6 +39,7 @@ function BottomSheet({ onClose, cancel, children }){ /* BOTTOMSHEET_V1 */
 }
 /* DTEDIT_V1 */const _dtv=(d)=>{ const m=String(d||"").match(/(\d{4})\/(\d{1,2})\/(\d{1,2})\D+(\d{1,2}):(\d{2})/); const pd=(n)=>String(n).padStart(2,"0"); return m?`${m[1]}-${pd(m[2])}-${pd(m[3])}T${pd(m[4]%24)}:${m[5]}`:""; };
 const HapticsNative = registerPlugin('Haptics'); /* HAPTIC_V1 */
+const InAppReviewNative = registerPlugin('InAppReview'); /* REVIEW_V1 */
 function CheckinCelebrate({ data, onClose }){ /* CELEBRATE_V1 CELEBRATE_V2 */
   const [out,setOut]=useState(false);
   const closing=useRef(false);
@@ -267,6 +268,7 @@ const T = {
   myPageTitle:          { ja:"マイページ", en:"My Page", zh:"我的页面" },
   menuContactUs:         { ja:"お問い合わせ", en:"Contact Us", zh:"联系我们" },
   menuReportBug:         { ja:"不具合を報告", en:"Report Bug", zh:"报告问题" },
+  menuReview:            { ja:"App Storeで評価する", en:"Rate on the App Store", zh:"在 App Store 评分" },
   menuFeedback:          { ja:"ご意見・使いにくい点を送る", en:"Send feedback", zh:"发送意见反馈" }, // FEEDBACK_V1
   fbTitle:               { ja:"ご意見を送る", en:"Send feedback", zh:"发送意见" },
   fbLead:                { ja:"使いにくいところ、困ったこと、こうなったらいいなを教えてください。", en:"Tell us what's hard to use, what went wrong, or what you'd like to see.", zh:"请告诉我们不好用的地方、遇到的问题或希望的改进。" },
@@ -2449,6 +2451,15 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [toast, setToast]         = useState({msg:"",type:""});
   const [toastOn, setToastOn]     = useState(false);
   const [celebrate, setCelebrate] = useState(null); /* CELEBRATE_V1 */
+  const prevCelebrate = useRef(null); /* REVIEW_V1 */
+  useEffect(()=>{
+    const was = prevCelebrate.current; prevCelebrate.current = celebrate;
+    if(!(was && !celebrate)) return;
+    if(!isNative || !user || archives.length < 5) return;
+    let last = 0; try{ last = parseInt(localStorage.getItem("stamps_review_asked")||"0",10)||0; }catch(e){}
+    if(last && Date.now()-last < 120*24*3600*1000) return;
+    setTimeout(()=>{ try{ localStorage.setItem("stamps_review_asked", String(Date.now())); }catch(e){} try{ Promise.resolve(InAppReviewNative.requestReview()).catch(()=>{}); }catch(e){} }, 800);
+  },[celebrate]);
   const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
   const [fbOpen, setFbOpen] = useState(false); /* FEEDBACK_V1 */
   const [pageSheet, setPageSheet] = useState(null); /* PAGESHEET_V1 */
@@ -5728,7 +5739,8 @@ const searchGeo = async (q) => {
                 <div style={{border:"1px solid var(--gray-200)",borderRadius:12,overflow:"hidden"}}>
                   <button onClick={()=>{ setMenuOpen(false); setFbOpen(true); }} style={{display:"block",width:"100%",textAlign:"left",padding:"14px 16px",fontSize:14,color:"var(--text)",background:"none",border:"none",borderBottom:"1px solid var(--gray-100)",cursor:"pointer",fontFamily:"inherit"}}>{t('menuFeedback')}</button>
                   <button onClick={()=>setPageSheet("/contact")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuContactUs')}</button>
-                  <button onClick={()=>setPageSheet("/contact?purpose=bug")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none"}}>{t('menuReportBug')}</button>
+                  <button onClick={()=>setPageSheet("/contact?purpose=bug")} style={{width:"100%",textAlign:"left",background:"none",border:"none",cursor:"pointer",fontFamily:"inherit",display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none",borderBottom:"1px solid var(--gray-100)"}}>{t('menuReportBug')}</button>
+                  <a href="https://apps.apple.com/jp/app/id6811545575?action=write-review" style={{display:"block",padding:"14px 16px",fontSize:14,color:"var(--text)",textDecoration:"none"}}>{t('menuReview')}</a>
                 </div>
               </div>
               <div>
