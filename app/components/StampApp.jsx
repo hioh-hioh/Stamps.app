@@ -3389,82 +3389,25 @@ const searchGeo = async (q) => {
                   let _s0=_fi; while(_s0>0 && _link(feed[_s0-1],feed[_s0])) _s0--;
                   let _e0=_fi; while(_e0<feed.length-1 && _link(feed[_e0],feed[_e0+1])) _e0++;
                   const _gn=_e0-_s0+1, _gk=String(feed[_s0].id), _gOpen=!!chainOpen[_gk]; /* FEEDFOLD_V1 */
-                  if(_gn>=3 && !_asRow){
-                    if(_fi!==_s0) return null;
-                    const _grp=feed.slice(_s0,_e0+1);
-                    const _nw=String(_grp[0].date), _od=String(_grp[_grp.length-1].date);
-                    const _rng = _nw.slice(0,10)===_od.slice(0,10) ? `${_od}〜${_nw.slice(11)}` : `${_od}〜${_nw}`;
-                    const _ph=_grp.filter(x=>x.hasImg && x.photos && x.photos[0]);
-                    const _phShow=_ph.slice(0,4).reverse();
-                    const _open=(e)=>{ try{ const w=e&&e.currentTarget&&e.currentTarget.closest("[data-csw]"); window.__csH0 = w ? w.getBoundingClientRect().height : 0; }catch(_){} setChainOpen(o=>({...o,[_gk]:true})); }; /* FEEDFOLD_V5 */
-                    const _collapsed = (
-                      <div style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)"}}>
-                        <div style={{display:"flex",gap:12,alignItems:"center"}}>
-                          <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
-                            style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
-                            {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
-                          </div>
-                          <div style={{minWidth:0,flex:1}}>
-                            <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{display:"flex",alignItems:"baseline",gap:6,cursor:"pointer",minWidth:0}}>
-                              <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
-                              {item.handle && <span style={{fontSize:12,color:"var(--text3)",whiteSpace:"nowrap"}}>@{item.handle}</span>}
-                            </div>
-                            <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{_rng}・{_gn}件</div>
-                          </div>
-                        </div>
-                        <div style={{position:"relative",margin:"10px 0 0 18px",paddingLeft:32}}>
-                          <div style={{position:"absolute",left:0,top:14,bottom:14,width:2,background:"#E4E4E1"}}/>
-                          {_grp.map(x=>(
-                            <div key={x.id} onClick={_open} style={{position:"relative",padding:"6px 0",cursor:"pointer"}}>
-                              <span style={{position:"absolute",left:-35,top:12,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>
-                              <div style={{display:"flex",alignItems:"baseline",gap:8}}>
-                                <span style={{fontSize:14,fontWeight:700,color:"var(--text)",minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.spot || t('placeUnset')}</span>
-                                <span style={{fontSize:11,color:"var(--text3)",flexShrink:0}}>{String(x.date).slice(11)}</span>
-                              </div>
-                              {x.note && <div style={{fontSize:12,color:"#616168",marginTop:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.note}</div>}
-                            </div>
-                          ))}
-                        </div>
-                        {_phShow.length>0 && (
-                          <div onClick={_open} style={{position:"relative",height:146,margin:"12px 0 0 50px",cursor:"pointer"}}>
-                            {_phShow.map((x,i)=>(
-                              <img key={x.id} src={thumb(x.photos[0])} onError={thumbErr(x.photos[0])} loading="lazy"
-                                style={{position:"absolute",left:i*44,top:[10,4,8,2][i%4],width:100,height:120,objectFit:"cover",borderRadius:10,border:"2px solid var(--white)",background:"var(--gray-100)",transform:`rotate(${[-4,2,-2,3][i%4]}deg)`,boxShadow:"0 1px 3px rgba(0,0,0,.12)"}}/>
-                            ))}
-                            {_ph.length>4 && <span style={{position:"absolute",left:3*44+70,top:112,background:"rgba(26,26,24,.75)",color:"#fff",fontSize:11,padding:"2px 8px",borderRadius:999}}>+{_ph.length-4}</span>}
-                          </div>
-                        )}
-                      </div>
-                    );
-                    return (
-                      <div key={"gw"+item.id} data-csw="1" style={{position:"relative"}}>
-                        {_gOpen
-                          ? <>
-                              <div ref={el=>{ if(el && !el._cs){ el._cs=1; const h0=window.__csH0||0; window.__csH0=0; if(h0>0 && el.animate){ const h1=el.getBoundingClientRect().height; el.style.overflow="hidden"; const an=el.animate([{height:h0+"px"},{height:h1+"px"}],{duration:560,easing:"cubic-bezier(.22,1,.36,1)"}); an.onfinish=()=>{ el.style.overflow=""; }; an.oncancel=()=>{ el.style.overflow=""; }; } } }}>
-                                <div style={{animation:"csFade .4s ease .06s backwards"}}>{_grp.map((x,k)=>_row(x,_s0+k,true))}</div>
-                              </div>
-                              <div aria-hidden="true" style={{position:"absolute",left:0,right:0,top:0,pointerEvents:"none",animation:"csFade .22s ease reverse forwards"}}>{_collapsed}</div>
-                            </>
-                          : <div style={{animation:"csFade .3s ease"}}>{_collapsed}</div>}
-                      </div>
-                    );
-                  }
+                  const _cmp = _gn>=3 && !_gOpen; /* FEEDFOLD_V6 */
+                  const _stk = ((_gn>=3 && _fi===_e0) ? feed.slice(_s0,_e0+1).filter(x=>x.hasImg && x.photos && x.photos[0]) : []);
+                  const _stkShow = _stk.slice(0,4).reverse();
                   return (
-                    <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)"}}>
+                    <div key={item.id} onClickCapture={_cmp?(e)=>{ if(e.target.closest && e.target.closest("[data-prof]")) return; e.stopPropagation(); setChainOpen(o=>({...o,[_gk]:true})); }:undefined} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)",cursor:_cmp?"pointer":undefined}}>
                       <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14,position:"relative"}}>
-                        {!isCont && <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
+                        {!isCont && <div data-prof="1" onClick={()=>item.user_id && openUserProfile(item.user_id)}
                           style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
                           {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
                         </div>}
                         {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
                       </div>
-                      <div style={{flex:1,minWidth:0,padding:isCont?"5px 0 12px":"14px 0"}}>
+                      <div style={{flex:1,minWidth:0,padding:_cmp?(isCont?"2px 0 3px":"14px 0 3px"):(isCont?"5px 0 12px":"14px 0"),transition:"padding .5s cubic-bezier(.22,1,.36,1)"}}>
                         <div style={{display:"flex",alignItems:isCont?"flex-start":"center",justifyContent:isCont?"flex-end":"space-between",gap:8,height:isCont?0:undefined}}> {/* FEEDCHAIN_V6 */}
-                          {isCont ? null : <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
+                          {isCont ? null : <div data-prof="1" onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
                             <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
                           </div>}
                           {user && !isMine && (
-                            <div style={{position:"relative",flexShrink:0,marginTop:isCont?5:0}}>
+                            <div style={{position:"relative",flexShrink:0,marginTop:isCont?5:0,opacity:_cmp?0:1,pointerEvents:_cmp?"none":"auto",transition:"opacity .3s ease .2s"}}>
                               <button onClick={()=>setTimelineMenu(m=>m===mk?null:mk)}
                                 style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"0 4px",fontSize:18,lineHeight:1}}>•••</button>
                               {timelineMenu===mk && (
@@ -3487,7 +3430,7 @@ const searchGeo = async (q) => {
                             </div>
                           )}
                         </div>
-                        {!isCont && (item.handle || !item.spot || _gn>=3) && <div style={{fontSize:12,color:"var(--text3)",marginTop:1}}>{item.handle ? "@"+item.handle : ""}{!item.spot && <span style={{fontSize:11,marginLeft:item.handle?8:0}}>{item.date}</span>}{_gn>=3 && <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>}</div>}
+                        {!isCont && (item.handle || !item.spot || _gn>=3) && <div style={{fontSize:12,color:"var(--text3)",marginTop:1}}>{item.handle ? "@"+item.handle : ""}{!item.spot && <span style={{fontSize:11,marginLeft:item.handle?8:0}}>{item.date}</span>}{_gn>=3 && (_cmp ? <span style={{marginLeft:10,fontSize:11}}>{_gn}件</span> : <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>)}</div>}
                         {item.spot && (
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:isCont?0:6,paddingRight:(isCont&&user&&!isMine)?26:0,position:"relative"}}>{isCont && <span style={{position:"absolute",left:-35,top:6,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDSAVE_V1 FEEDCHAIN_V5 */}
                             <div style={{display:"flex",alignItems:"baseline",gap:8,minWidth:0}}><div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
@@ -3496,8 +3439,8 @@ const searchGeo = async (q) => {
                           </div>
                         )}
                         {!item.spot && (<div style={{marginTop:6,fontSize:13,color:"#9B9B97",display:"flex",alignItems:"center"}}>{t('placeUnset')}{isMine && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:item.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('placeSet')}</button>}</div>)}
-                        <div style={{display:"grid",gridTemplateRows:"1fr"}}><div style={{minHeight:0,overflow:"hidden"}}>
-                        {item.note && <div style={{fontSize:14,color:"rgba(28,27,31,1)",lineHeight:1.6,marginTop:4,whiteSpace:"pre-wrap"}}>{item.note}</div>}
+                        {item.note && <div style={{fontSize:14,color:"rgba(28,27,31,1)",lineHeight:1.6,marginTop:4,whiteSpace:_cmp?"nowrap":"pre-wrap",overflow:_cmp?"hidden":undefined,textOverflow:_cmp?"ellipsis":undefined}}>{item.note}</div>}
+                        <div style={{display:"grid",gridTemplateRows:_cmp?"0fr":"1fr",opacity:_cmp?0:1,transition:_cmp?"grid-template-rows .4s cubic-bezier(.22,1,.36,1), opacity .2s ease":"grid-template-rows .55s cubic-bezier(.22,1,.36,1) .22s, opacity .4s ease .3s"}}><div style={{minHeight:0,overflow:"hidden"}}>
                         {item.hasImg && (
                           <div style={{display:"flex",gap:6,marginTop:8,overflowX:"auto"}}>
                             {item.photos.map((url,i)=>(
@@ -3530,6 +3473,17 @@ const searchGeo = async (q) => {
                             })()}
                         </div>
                         </div></div>
+                        {_stkShow.length>0 && (
+                          <div style={{display:"grid",gridTemplateRows:_cmp?"1fr":"0fr",opacity:_cmp?1:0,transition:_cmp?"grid-template-rows .45s cubic-bezier(.22,1,.36,1) .3s, opacity .3s ease .35s":"grid-template-rows .4s cubic-bezier(.22,1,.36,1), opacity .18s ease",pointerEvents:"none"}}><div style={{minHeight:0,overflow:"hidden"}}>
+                            <div style={{position:"relative",height:146,margin:"12px 0 0"}}>
+                              {_stkShow.map((x,i)=>(
+                                <img key={x.id} src={thumb(x.photos[0])} onError={thumbErr(x.photos[0])} loading="lazy"
+                                  style={{position:"absolute",left:i*44,top:[10,4,8,2][i%4],width:100,height:120,objectFit:"cover",borderRadius:10,border:"2px solid var(--white)",background:"var(--gray-100)",transform:`rotate(${[-4,2,-2,3][i%4]}deg)`,boxShadow:"0 1px 3px rgba(0,0,0,.12)"}}/>
+                              ))}
+                              {_stk.length>4 && <span style={{position:"absolute",left:3*44+70,top:112,background:"rgba(26,26,24,.75)",color:"#fff",fontSize:11,padding:"2px 8px",borderRadius:999}}>+{_stk.length-4}</span>}
+                            </div>
+                          </div></div>
+                        )}
                       </div>
                     </div>
                   );
