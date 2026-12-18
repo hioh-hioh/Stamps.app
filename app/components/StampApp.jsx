@@ -2323,6 +2323,25 @@ const [user, setUser] = useState(null);
       setSaveCounts(m);
     });
   },[feed]);
+  const [likeCounts, setLikeCounts] = useState({}); /* LIKE_V1 */
+  const [likedSet, setLikedSet] = useState({});
+  const [likePop, setLikePop] = useState(null);
+  useEffect(()=>{
+    const ids=[...new Set(feed.map(x=>String(x.id)))];
+    if(!ids.length) return;
+    supabase.rpc("checkin_like_counts",{ids}).then(({data,error})=>{
+      if(error||!data) return;
+      const m={}; data.forEach(r=>{ m[String(r.checkin_id)]=Number(r.cnt)||0; });
+      setLikeCounts(m);
+    });
+    if(user){
+      supabase.from("checkin_likes").select("checkin_id").eq("user_id",user.id).in("checkin_id",ids).then(({data,error})=>{
+        if(error||!data) return;
+        const m={}; data.forEach(r=>{ m[String(r.checkin_id)]=true; });
+        setLikedSet(m);
+      });
+    } else setLikedSet({});
+  },[feed, user?.id]);
   const [feedLimit, setFeedLimit] = useState(30);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedHasMore, setFeedHasMore] = useState(false);
@@ -3276,6 +3295,16 @@ const searchGeo = async (q) => {
     }
     switchTab(k);
   };
+  const toggleLike = async (item) => {
+    if(!requireLogin("like")) return;
+    const id = String(item.id);
+    const already = !!likedSet[id];
+    if(!already){ setLikePop(id); setTimeout(()=>setLikePop(null),450); try{ Promise.resolve(HapticsNative.impact({style:'LIGHT'})).catch(()=>{}); }catch(e){} }
+    setLikedSet(m=>({...m,[id]:!already}));
+    setLikeCounts(c=>({...c,[id]:Math.max(0,(c[id]||0)+(already?-1:1))}));
+    if(already) await supabase.from("checkin_likes").delete().eq("user_id",user.id).eq("checkin_id",id);
+    else await supabase.from("checkin_likes").insert({user_id:user.id, checkin_id:id});
+  };
   const toggleSave = async (spot) => {
     if(!requireLogin("save")) return;
     const already = savedSpots.some(x=>x.id===spot.id);
@@ -3455,17 +3484,7 @@ const searchGeo = async (q) => {
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:isCont?0:6,paddingRight:(isCont&&user&&!isMine)?26:0,position:"relative"}}>{isCont && <span style={{position:"absolute",left:-35,top:6,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDSAVE_V1 FEEDCHAIN_V5 */}
                             <div style={{display:"flex",alignItems:"baseline",gap:8,minWidth:0}}><div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
                               style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div><span style={{fontSize:11,color:"var(--text3)",flexShrink:0}}>{isCont ? String(item.date).slice(11) : item.date}</span></div> {/* FEEDCHAIN_V7 */}
-                            {matchSpot && !String(matchSpot.id).startsWith("pub-") && (()=>{
-                              const sv = isSaved(matchSpot);
-                              const col = sv ? "#185FA5" : "var(--text3)";
-                              return (
-                                <button aria-label={t('saveAction')} onClick={()=>toggleSave(matchSpot)}
-                                  style={{background:"none",border:"none",padding:4,margin:"-4px 0 -4px 0",cursor:"pointer",display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
-                                  <svg className={bmPop===String(matchSpot.id)?"bm-pop":""} width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
-                                  {(saveCounts[String(matchSpot.id)]||0)>0 && <span style={{fontSize:12,fontWeight:600,color:col}}>{saveCounts[String(matchSpot.id)]}</span>}
-                                </button>
-                              );
-                            })()}
+                            
                           </div>
                         )}
                         {!item.spot && (<div style={{marginTop:6,fontSize:13,color:"#9B9B97",display:"flex",alignItems:"center"}}>{t('placeUnset')}{isMine && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:item.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('placeSet')}</button>}</div>)}
@@ -3478,6 +3497,29 @@ const searchGeo = async (q) => {
                             ))}
                           </div>
                         )}
+                        <div style={{display:"flex",alignItems:"center",gap:20,marginTop:10}}> {/* LIKE_V1 */}
+                          {(()=>{
+                            const _id = String(item.id), lk = !!likedSet[_id], cn = likeCounts[_id]||0;
+                            return (
+                              <button aria-label="like" onClick={()=>toggleLike(item)}
+                                style={{background:"none",border:"none",padding:4,margin:"-4px",cursor:"pointer",display:"flex",alignItems:"center",gap:4,flexShrink:0}}>
+                                <svg className={likePop===_id?"bm-pop":""} width="21" height="21" viewBox="0 0 24 24" fill={lk?"#E8452A":"none"} stroke={lk?"#E8452A":"#9B9B97"} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                                {cn>0 && <span style={{fontSize:12,fontWeight:600,color:lk?"#E8452A":"var(--text3)"}}>{cn}</span>}
+                              </button>
+                            );
+                          })()}
+                          {matchSpot && !String(matchSpot.id).startsWith("pub-") && (()=>{
+                              const sv = isSaved(matchSpot);
+                              const col = sv ? "#185FA5" : "var(--text3)";
+                              return (
+                                <button aria-label={t('saveAction')} onClick={()=>toggleSave(matchSpot)}
+                                  style={{background:"none",border:"none",padding:4,margin:"-4px 0",cursor:"pointer",display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
+                                  <svg className={bmPop===String(matchSpot.id)?"bm-pop":""} width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                  {(saveCounts[String(matchSpot.id)]||0)>0 && <span style={{fontSize:12,fontWeight:600,color:col}}>{saveCounts[String(matchSpot.id)]}</span>}
+                                </button>
+                              );
+                            })()}
+                        </div>
                       </div>
                     </div>
                   );
