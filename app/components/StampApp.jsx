@@ -3396,7 +3396,7 @@ const searchGeo = async (q) => {
                     const _rng = _nw.slice(0,10)===_od.slice(0,10) ? `${_od}〜${_nw.slice(11)}` : `${_od}〜${_nw}`;
                     const _ph=_grp.filter(x=>x.hasImg && x.photos && x.photos[0]);
                     const _phShow=_ph.slice(0,4).reverse();
-                    const _open=()=>setChainOpen(o=>({...o,[_gk]:true}));
+                    const _open=(e)=>{ try{ const w=e&&e.currentTarget&&e.currentTarget.closest("[data-csw]"); window.__csH0 = w ? w.getBoundingClientRect().height : 0; }catch(_){} setChainOpen(o=>({...o,[_gk]:true})); }; /* FEEDFOLD_V5 */
                     const _collapsed = (
                       <div style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)"}}>
                         <div style={{display:"flex",gap:12,alignItems:"center"}}>
@@ -3437,9 +3437,14 @@ const searchGeo = async (q) => {
                       </div>
                     );
                     return (
-                      <div key={"gw"+item.id}>
+                      <div key={"gw"+item.id} data-csw="1" style={{position:"relative"}}>
                         {_gOpen
-                          ? <div>{_grp.map((x,k)=>_row(x,_s0+k,true))}</div>
+                          ? <>
+                              <div ref={el=>{ if(el && !el._cs){ el._cs=1; const h0=window.__csH0||0; window.__csH0=0; if(h0>0 && el.animate){ const h1=el.getBoundingClientRect().height; el.style.overflow="hidden"; const an=el.animate([{height:h0+"px"},{height:h1+"px"}],{duration:560,easing:"cubic-bezier(.22,1,.36,1)"}); an.onfinish=()=>{ el.style.overflow=""; }; an.oncancel=()=>{ el.style.overflow=""; }; } } }}>
+                                <div style={{animation:"csFade .4s ease .06s backwards"}}>{_grp.map((x,k)=>_row(x,_s0+k,true))}</div>
+                              </div>
+                              <div aria-hidden="true" style={{position:"absolute",left:0,right:0,top:0,pointerEvents:"none",animation:"csFade .22s ease reverse forwards"}}>{_collapsed}</div>
+                            </>
                           : <div style={{animation:"csFade .3s ease"}}>{_collapsed}</div>}
                       </div>
                     );
@@ -3453,7 +3458,7 @@ const searchGeo = async (q) => {
                         </div>}
                         {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
                       </div>
-                      <div style={{flex:1,minWidth:0,padding:isCont?"5px 0 12px":"14px 0",animation:_asRow?"csPad .45s cubic-bezier(.22,1,.36,1)":undefined}}>
+                      <div style={{flex:1,minWidth:0,padding:isCont?"5px 0 12px":"14px 0"}}>
                         <div style={{display:"flex",alignItems:isCont?"flex-start":"center",justifyContent:isCont?"flex-end":"space-between",gap:8,height:isCont?0:undefined}}> {/* FEEDCHAIN_V6 */}
                           {isCont ? null : <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
                             <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
@@ -3491,7 +3496,7 @@ const searchGeo = async (q) => {
                           </div>
                         )}
                         {!item.spot && (<div style={{marginTop:6,fontSize:13,color:"#9B9B97",display:"flex",alignItems:"center"}}>{t('placeUnset')}{isMine && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:item.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('placeSet')}</button>}</div>)}
-                        <div style={{display:"grid",gridTemplateRows:"1fr",animation:_asRow?"csDet .55s cubic-bezier(.22,1,.36,1) .3s backwards":undefined}}><div style={{minHeight:0,overflow:"hidden"}}>
+                        <div style={{display:"grid",gridTemplateRows:"1fr"}}><div style={{minHeight:0,overflow:"hidden"}}>
                         {item.note && <div style={{fontSize:14,color:"rgba(28,27,31,1)",lineHeight:1.6,marginTop:4,whiteSpace:"pre-wrap"}}>{item.note}</div>}
                         {item.hasImg && (
                           <div style={{display:"flex",gap:6,marginTop:8,overflowX:"auto"}}>
