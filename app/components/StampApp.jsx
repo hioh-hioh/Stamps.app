@@ -3501,14 +3501,14 @@ const searchGeo = async (q) => {
                             ))}
                           </div>
                         )}
-                        <div style={{display:"flex",alignItems:"center",gap:20,marginTop:10}}> {/* LIKE_V1 */}
+                        <div style={{display:"flex",alignItems:"center",gap:4,marginTop:8}}> {/* LIKE_V1 LIKEADJ_V1 */}
                           {(()=>{
                             const _id = String(item.id), lk = !!likedSet[_id], cn = likeCounts[_id]||0;
                             return (
                               <button aria-label="like" onClick={()=>toggleLike(item)}
                                 style={{background:"none",border:"none",padding:4,margin:"-4px",cursor:"pointer",display:"flex",alignItems:"center",gap:4,flexShrink:0}}>
-                                <svg className={likePop===_id?"bm-pop":""} width="21" height="21" viewBox="0 0 24 24" fill={lk?"#E8452A":"none"} stroke={lk?"#E8452A":"#9B9B97"} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-                                {cn>0 && <span style={{fontSize:12,fontWeight:600,color:lk?"#E8452A":"var(--text3)"}}>{cn}</span>}
+                                <svg className={likePop===_id?"bm-pop":""} width="18" height="18" viewBox="0 0 24 24" fill={lk?"#E8452A":"none"} stroke={lk?"#E8452A":"#9B9B97"} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
+                                {cn>0 && <span style={{fontSize:11,fontWeight:600,color:lk?"#E8452A":"var(--text3)"}}>{cn}</span>}
                               </button>
                             );
                           })()}
@@ -3518,8 +3518,8 @@ const searchGeo = async (q) => {
                               return (
                                 <button aria-label={t('saveAction')} onClick={()=>toggleSave(matchSpot)}
                                   style={{background:"none",border:"none",padding:4,margin:"-4px 0",cursor:"pointer",display:"flex",alignItems:"center",gap:3,flexShrink:0}}>
-                                  <svg className={bmPop===String(matchSpot.id)?"bm-pop":""} width="20" height="20" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
-                                  {(saveCounts[String(matchSpot.id)]||0)>0 && <span style={{fontSize:12,fontWeight:600,color:col}}>{saveCounts[String(matchSpot.id)]}</span>}
+                                  <svg className={bmPop===String(matchSpot.id)?"bm-pop":""} width="17" height="17" viewBox="0 0 24 24" fill={sv?"#185FA5":"none"} stroke={sv?"#185FA5":"#9B9B97"} strokeWidth="2" strokeLinejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg>
+                                  {(saveCounts[String(matchSpot.id)]||0)>0 && <span style={{fontSize:11,fontWeight:600,color:col}}>{saveCounts[String(matchSpot.id)]}</span>}
                                 </button>
                               );
                             })()}
