@@ -645,6 +645,9 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .bookmark-btn:active{transform:scale(.85)}
 @keyframes bmPop{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}} /* SAVEPOP_V1 */
 .bm-pop{animation:bmPop .4s cubic-bezier(.3,1.4,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes csPad{from{padding-top:0;padding-bottom:0}} /* FEEDFOLD_V4 */
+@keyframes csDet{from{grid-template-rows:0fr;opacity:0}}
+@keyframes csFade{from{opacity:0}}
 @keyframes chainIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}} /* FEEDFOLD_V2 */
 .map-filter-bar{
   position:absolute;top:72px;left:0;right:0;
@@ -3433,11 +3436,11 @@ const searchGeo = async (q) => {
                         )}
                       </div>
                     );
-                    const _tr = "grid-template-rows .5s cubic-bezier(.22,1,.36,1), opacity .35s ease";
                     return (
                       <div key={"gw"+item.id}>
-                        <div style={{display:"grid",gridTemplateRows:_gOpen?"0fr":"1fr",opacity:_gOpen?0:1,transition:_tr,pointerEvents:_gOpen?"none":"auto"}}><div style={{minHeight:0,overflow:"hidden"}}>{_collapsed}</div></div>
-                        <div style={{display:"grid",gridTemplateRows:_gOpen?"1fr":"0fr",opacity:_gOpen?1:0,transition:_tr,pointerEvents:_gOpen?"auto":"none"}}><div style={{minHeight:0,overflow:"hidden"}}>{_grp.map((x,k)=>_row(x,_s0+k,true))}</div></div>
+                        {_gOpen
+                          ? <div>{_grp.map((x,k)=>_row(x,_s0+k,true))}</div>
+                          : <div style={{animation:"csFade .3s ease"}}>{_collapsed}</div>}
                       </div>
                     );
                   }
@@ -3450,7 +3453,7 @@ const searchGeo = async (q) => {
                         </div>}
                         {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
                       </div>
-                      <div style={{flex:1,minWidth:0,padding:isCont?"5px 0 12px":"14px 0"}}>
+                      <div style={{flex:1,minWidth:0,padding:isCont?"5px 0 12px":"14px 0",animation:_asRow?"csPad .45s cubic-bezier(.22,1,.36,1)":undefined}}>
                         <div style={{display:"flex",alignItems:isCont?"flex-start":"center",justifyContent:isCont?"flex-end":"space-between",gap:8,height:isCont?0:undefined}}> {/* FEEDCHAIN_V6 */}
                           {isCont ? null : <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
                             <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
@@ -3488,6 +3491,7 @@ const searchGeo = async (q) => {
                           </div>
                         )}
                         {!item.spot && (<div style={{marginTop:6,fontSize:13,color:"#9B9B97",display:"flex",alignItems:"center"}}>{t('placeUnset')}{isMine && <button onClick={(e)=>{ e.stopPropagation(); openPlacePicker({later:item.id}); }} style={{marginLeft:8,padding:"3px 10px",borderRadius:999,border:"1px solid #D8D8D5",background:"#fff",color:"#616168",fontSize:12,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{t('placeSet')}</button>}</div>)}
+                        <div style={{display:"grid",gridTemplateRows:"1fr",animation:_asRow?"csDet .55s cubic-bezier(.22,1,.36,1) .3s backwards":undefined}}><div style={{minHeight:0,overflow:"hidden"}}>
                         {item.note && <div style={{fontSize:14,color:"rgba(28,27,31,1)",lineHeight:1.6,marginTop:4,whiteSpace:"pre-wrap"}}>{item.note}</div>}
                         {item.hasImg && (
                           <div style={{display:"flex",gap:6,marginTop:8,overflowX:"auto"}}>
@@ -3520,6 +3524,7 @@ const searchGeo = async (q) => {
                               );
                             })()}
                         </div>
+                        </div></div>
                       </div>
                     </div>
                   );
