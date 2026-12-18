@@ -2429,6 +2429,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   const [cropIdx, setCropIdx] = useState(null); /* CROP_V1 */
   const [fbOpen, setFbOpen] = useState(false); /* FEEDBACK_V1 */
   const [pageSheet, setPageSheet] = useState(null); /* PAGESHEET_V1 */
+  const [chainOpen, setChainOpen] = useState({}); /* FEEDFOLD_V1 */
   const [bmPop, setBmPop] = useState(null); /* SAVEPOP_V1 */
   useEffect(()=>{ /* SHEETUNIFY_V1 modal-sheet swipe-down */
     let st=null;
@@ -3344,6 +3345,57 @@ const searchGeo = async (q) => {
                   const _link=(x,y)=>{ if(!x||!y||!x.user_id||x.user_id!==y.user_id) return false; const ta=_ts(x), tb=_ts(y); return ta!=null&&tb!=null&&Math.abs(ta-tb)<=3*3600*1000; };
                   const isCont = _fi>0 && _link(feed[_fi-1], item);
                   const hasNext = _fi<feed.length-1 && _link(item, feed[_fi+1]);
+                  let _s0=_fi; while(_s0>0 && _link(feed[_s0-1],feed[_s0])) _s0--;
+                  let _e0=_fi; while(_e0<feed.length-1 && _link(feed[_e0],feed[_e0+1])) _e0++;
+                  const _gn=_e0-_s0+1, _gk=String(feed[_s0].id), _gOpen=!!chainOpen[_gk]; /* FEEDFOLD_V1 */
+                  if(_gn>=3 && !_gOpen){
+                    if(_fi!==_s0) return null;
+                    const _grp=feed.slice(_s0,_e0+1);
+                    const _nw=String(_grp[0].date), _od=String(_grp[_grp.length-1].date);
+                    const _rng = _nw.slice(0,10)===_od.slice(0,10) ? `${_od}〜${_nw.slice(11)}` : `${_od}〜${_nw}`;
+                    const _ph=_grp.filter(x=>x.hasImg && x.photos && x.photos[0]);
+                    const _phShow=_ph.slice(0,4).reverse();
+                    const _open=()=>setChainOpen(o=>({...o,[_gk]:true}));
+                    return (
+                      <div key={"g"+item.id} style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)"}}>
+                        <div style={{display:"flex",gap:12,alignItems:"center"}}>
+                          <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
+                            style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
+                            {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
+                          </div>
+                          <div style={{minWidth:0,flex:1}}>
+                            <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{display:"flex",alignItems:"baseline",gap:6,cursor:"pointer",minWidth:0}}>
+                              <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
+                              {item.handle && <span style={{fontSize:12,color:"var(--text3)",whiteSpace:"nowrap"}}>@{item.handle}</span>}
+                            </div>
+                            <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{_rng}・{_gn}件</div>
+                          </div>
+                        </div>
+                        <div style={{position:"relative",margin:"10px 0 0 18px",paddingLeft:32}}>
+                          <div style={{position:"absolute",left:0,top:14,bottom:14,width:2,background:"#E4E4E1"}}/>
+                          {_grp.map(x=>(
+                            <div key={x.id} onClick={_open} style={{position:"relative",padding:"6px 0",cursor:"pointer"}}>
+                              <span style={{position:"absolute",left:-35,top:12,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>
+                              <div style={{display:"flex",alignItems:"baseline",gap:8}}>
+                                <span style={{fontSize:14,fontWeight:700,color:"var(--text)",minWidth:0,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.spot || t('placeUnset')}</span>
+                                <span style={{fontSize:11,color:"var(--text3)",flexShrink:0}}>{String(x.date).slice(11)}</span>
+                              </div>
+                              {x.note && <div style={{fontSize:12,color:"#616168",marginTop:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{x.note}</div>}
+                            </div>
+                          ))}
+                        </div>
+                        {_phShow.length>0 && (
+                          <div onClick={_open} style={{position:"relative",height:146,margin:"12px 0 0 50px",cursor:"pointer"}}>
+                            {_phShow.map((x,i)=>(
+                              <img key={x.id} src={thumb(x.photos[0])} onError={thumbErr(x.photos[0])} loading="lazy"
+                                style={{position:"absolute",left:i*44,top:[10,4,8,2][i%4],width:100,height:120,objectFit:"cover",borderRadius:10,border:"2px solid var(--white)",background:"var(--gray-100)",transform:`rotate(${[-4,2,-2,3][i%4]}deg)`,boxShadow:"0 1px 3px rgba(0,0,0,.12)"}}/>
+                            ))}
+                            {_ph.length>4 && <span style={{position:"absolute",left:3*44+70,top:112,background:"rgba(26,26,24,.75)",color:"#fff",fontSize:11,padding:"2px 8px",borderRadius:999}}>+{_ph.length-4}</span>}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  }
                   return (
                     <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)"}}>
                       <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14,position:"relative"}}>
@@ -3383,7 +3435,7 @@ const searchGeo = async (q) => {
                             </div>
                           )}
                         </div>
-                        {!isCont && <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}</div>}
+                        {!isCont && <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}{_gn>=3 && <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>}</div>}
                         {item.spot && (
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6}}> {/* FEEDSAVE_V1 */}
                             <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
