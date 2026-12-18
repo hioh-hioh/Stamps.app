@@ -3506,7 +3506,7 @@ const searchGeo = async (q) => {
                             ))}
                           </div>
                         )}
-                        <div style={{display:"flex",alignItems:"center",gap:4,marginTop:8}}> {/* LIKE_V1 LIKEADJ_V1 */}
+                        <div style={{display:"flex",alignItems:"center",gap:12,marginTop:14}}> {/* LIKE_V1 LIKEADJ_V1 LIKEADJ_V2 */}
                           {(()=>{
                             const _id = String(item.id), lk = !!likedSet[_id], cn = likeCounts[_id]||0;
                             return (
