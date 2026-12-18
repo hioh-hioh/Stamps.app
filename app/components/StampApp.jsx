@@ -645,6 +645,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .bookmark-btn:active{transform:scale(.85)}
 @keyframes bmPop{0%{transform:scale(1)}40%{transform:scale(1.4)}100%{transform:scale(1)}} /* SAVEPOP_V1 */
 .bm-pop{animation:bmPop .4s cubic-bezier(.3,1.4,.5,1);transform-box:fill-box;transform-origin:center}
+@keyframes chainIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}} /* FEEDFOLD_V2 */
 .map-filter-bar{
   position:absolute;top:72px;left:0;right:0;
   display:flex;gap:6px;z-index:20;
@@ -3357,7 +3358,7 @@ const searchGeo = async (q) => {
                     const _phShow=_ph.slice(0,4).reverse();
                     const _open=()=>setChainOpen(o=>({...o,[_gk]:true}));
                     return (
-                      <div key={"g"+item.id} style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)"}}>
+                      <div key={"g"+item.id} style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)",animation:"chainIn .3s cubic-bezier(.22,.8,.3,1) both"}}>
                         <div style={{display:"flex",gap:12,alignItems:"center"}}>
                           <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
                             style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
@@ -3397,13 +3398,13 @@ const searchGeo = async (q) => {
                     );
                   }
                   return (
-                    <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)"}}>
+                    <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)",animation:_gn>=3?"chainIn .32s cubic-bezier(.22,.8,.3,1) both":undefined,animationDelay:_gn>=3?`${Math.min(_fi-_s0,6)*50}ms`:undefined}}>
                       <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14,position:"relative"}}>
                         {!isCont && <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
                           style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
                           {item.avatar_url ? <img src={item.avatar_url} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : <Ic.User s={18}/>}
                         </div>}
-                        {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {isCont && <div style={{position:"absolute",left:"50%",marginLeft:-4,top:18 /* FEEDCHAIN_V4 */,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
+                        {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
                       </div>
                       <div style={{flex:1,minWidth:0,padding:isCont?"10px 0 14px":"14px 0"}}>
                         <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
@@ -3437,7 +3438,7 @@ const searchGeo = async (q) => {
                         </div>
                         {!isCont && <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}{_gn>=3 && <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>}</div>}
                         {item.spot && (
-                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6}}> {/* FEEDSAVE_V1 */}
+                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6,position:"relative"}}>{isCont && <span style={{position:"absolute",left:-35,top:6,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDSAVE_V1 FEEDCHAIN_V5 */}
                             <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
                               style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div>
                             {matchSpot && !String(matchSpot.id).startsWith("pub-") && (()=>{
