@@ -3346,7 +3346,7 @@ const searchGeo = async (q) => {
                 {feed.length===0 && !feedLoading && (
                   <div style={{padding:"48px 24px",textAlign:"center",color:"var(--text3)",fontSize:14}}>{t('feedEmpty')}</div>
                 )}
-                {feed.map((item,_fi)=>{
+                {(()=>{ const _row=(item,_fi,_asRow)=>{ /* FEEDFOLD_V3 */
                   const _all = [...MAP_SPOTS, ...dbSpots]; /* FEEDSAVE_V2 */ const matchSpot = _all.find(s=>String(s.id)===String(item.spot_id)) || _all.find(s=>s.name===item.spot);
                   const isMine = user && item.user_id===user.id;
                   const mk = "f"+item.id;
@@ -3357,7 +3357,7 @@ const searchGeo = async (q) => {
                   let _s0=_fi; while(_s0>0 && _link(feed[_s0-1],feed[_s0])) _s0--;
                   let _e0=_fi; while(_e0<feed.length-1 && _link(feed[_e0],feed[_e0+1])) _e0++;
                   const _gn=_e0-_s0+1, _gk=String(feed[_s0].id), _gOpen=!!chainOpen[_gk]; /* FEEDFOLD_V1 */
-                  if(_gn>=3 && !_gOpen){
+                  if(_gn>=3 && !_asRow){
                     if(_fi!==_s0) return null;
                     const _grp=feed.slice(_s0,_e0+1);
                     const _nw=String(_grp[0].date), _od=String(_grp[_grp.length-1].date);
@@ -3365,8 +3365,8 @@ const searchGeo = async (q) => {
                     const _ph=_grp.filter(x=>x.hasImg && x.photos && x.photos[0]);
                     const _phShow=_ph.slice(0,4).reverse();
                     const _open=()=>setChainOpen(o=>({...o,[_gk]:true}));
-                    return (
-                      <div key={"g"+item.id} style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)",animation:"chainIn .3s cubic-bezier(.22,.8,.3,1) both"}}>
+                    const _collapsed = (
+                      <div style={{padding:"14px 16px 18px",borderBottom:"1px solid var(--gray-100)"}}>
                         <div style={{display:"flex",gap:12,alignItems:"center"}}>
                           <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
                             style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
@@ -3404,9 +3404,16 @@ const searchGeo = async (q) => {
                         )}
                       </div>
                     );
+                    const _tr = "grid-template-rows .5s cubic-bezier(.22,1,.36,1), opacity .35s ease";
+                    return (
+                      <div key={"gw"+item.id}>
+                        <div style={{display:"grid",gridTemplateRows:_gOpen?"0fr":"1fr",opacity:_gOpen?0:1,transition:_tr,pointerEvents:_gOpen?"none":"auto"}}><div style={{minHeight:0,overflow:"hidden"}}>{_collapsed}</div></div>
+                        <div style={{display:"grid",gridTemplateRows:_gOpen?"1fr":"0fr",opacity:_gOpen?1:0,transition:_tr,pointerEvents:_gOpen?"auto":"none"}}><div style={{minHeight:0,overflow:"hidden"}}>{_grp.map((x,k)=>_row(x,_s0+k,true))}</div></div>
+                      </div>
+                    );
                   }
                   return (
-                    <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)",animation:_gn>=3?"chainIn .32s cubic-bezier(.22,.8,.3,1) both":undefined,animationDelay:_gn>=3?`${Math.min(_fi-_s0,6)*50}ms`:undefined}}>
+                    <div key={item.id} style={{display:"flex",gap:12,padding:"0 16px",borderBottom:hasNext?"none":"1px solid var(--gray-100)"}}>
                       <div style={{width:38,flexShrink:0,display:"flex",flexDirection:"column",alignItems:"center",paddingTop:isCont?0:14,position:"relative"}}>
                         {!isCont && <div onClick={()=>item.user_id && openUserProfile(item.user_id)}
                           style={{width:38,height:38,borderRadius:"50%",background:"var(--gray-100)",overflow:"hidden",flexShrink:0,display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer"}}>
@@ -3475,7 +3482,7 @@ const searchGeo = async (q) => {
                       </div>
                     </div>
                   );
-                })}
+                }; return feed.map((item,_fi)=>_row(item,_fi,false)); })()}
                 {feedHasMore && (
                   <div style={{textAlign:"center",padding:"16px"}}>
                     <button onClick={()=>{ if(!requireLogin("feed")) return; setFeedLimit(n=>n+30); }} disabled={feedLoading}
