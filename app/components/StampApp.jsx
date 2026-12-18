@@ -3404,7 +3404,7 @@ const searchGeo = async (q) => {
                       <div style={{flex:1,minWidth:0,padding:_cmp?(isCont?"2px 0 3px":"14px 0 3px"):(isCont?"5px 0 12px":"14px 0"),transition:"padding .5s cubic-bezier(.22,1,.36,1)"}}>
                         <div style={{display:"flex",alignItems:isCont?"flex-start":"center",justifyContent:isCont?"flex-end":"space-between",gap:8,height:isCont?0:undefined}}> {/* FEEDCHAIN_V6 */}
                           {isCont ? null : <div data-prof="1" onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
-                            <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
+                            <span style={{fontWeight:700,fontSize:14,lineHeight:"18px",color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
                           </div>}
                           {user && !isMine && (
                             <div style={{position:"relative",flexShrink:0,marginTop:isCont?5:0,opacity:_cmp?0:1,pointerEvents:_cmp?"none":"auto",transition:"opacity .3s ease .2s"}}>
@@ -3430,11 +3430,11 @@ const searchGeo = async (q) => {
                             </div>
                           )}
                         </div>
-                        {!isCont && (item.handle || !item.spot || _gn>=3) && <div style={{fontSize:12,color:"var(--text3)",marginTop:1}}>{item.handle ? "@"+item.handle : ""}{!item.spot && <span style={{fontSize:11,marginLeft:item.handle?8:0}}>{item.date}</span>}{_gn>=3 && (_cmp ? <span style={{marginLeft:10,fontSize:11}}>{_gn}件</span> : <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>)}</div>}
+                        {!isCont && (item.handle || !item.spot || _gn>=3) && <div style={{fontSize:12,lineHeight:"16px",color:"var(--text3)",marginTop:0}}>{item.handle ? "@"+item.handle : ""}{!item.spot && <span style={{fontSize:11,marginLeft:item.handle?8:0}}>{item.date}</span>}{_gn>=3 && (_cmp ? <span style={{marginLeft:10,fontSize:11}}>{_gn}件</span> : <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>)}</div>}
                         {item.spot && (
                           <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:isCont?0:6,paddingRight:(isCont&&user&&!isMine)?26:0,position:"relative"}}>{isCont && <span style={{position:"absolute",left:-35,top:6,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDSAVE_V1 FEEDCHAIN_V5 */}
-                            <div style={{display:"flex",alignItems:"baseline",gap:8,minWidth:0}}><div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
-                              style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div><span style={{fontSize:11,color:"var(--text3)",flexShrink:0}}>{isCont ? String(item.date).slice(11) : item.date}</span></div> {/* FEEDCHAIN_V7 */}
+                            <div style={{display:"flex",flexDirection:"column",alignItems:"flex-start",gap:0,minWidth:0}}><div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
+                              style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div><span style={{fontSize:11,lineHeight:1.4,color:"var(--text3)",flexShrink:0}}>{isCont ? String(item.date).slice(11) : item.date}</span></div> {/* FEEDCHAIN_V7 FEEDCHAIN_V8 */}
                             
                           </div>
                         )}
