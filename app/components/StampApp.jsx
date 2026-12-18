@@ -3421,14 +3421,14 @@ const searchGeo = async (q) => {
                         </div>}
                         {(isCont||hasNext) && <div style={{position:"absolute",left:"50%",marginLeft:-1,width:2,background:"#E4E4E1",top:isCont?0:58,bottom:hasNext?-2:"auto",height:hasNext?"auto":24}}/>} {/* FEEDCHAIN_V2 FEEDCHAIN_V3 */}
                       </div>
-                      <div style={{flex:1,minWidth:0,padding:isCont?"10px 0 14px":"14px 0"}}>
-                        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8}}>
-                          {isCont ? <span style={{fontSize:11,color:"var(--text3)"}}>{String(item.date).slice(11)}</span> : <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
+                      <div style={{flex:1,minWidth:0,padding:isCont?"5px 0 12px":"14px 0"}}>
+                        <div style={{display:"flex",alignItems:isCont?"flex-start":"center",justifyContent:isCont?"flex-end":"space-between",gap:8,height:isCont?0:undefined}}> {/* FEEDCHAIN_V6 */}
+                          {isCont ? null : <div onClick={()=>item.user_id && openUserProfile(item.user_id)} style={{minWidth:0,cursor:"pointer",display:"flex",alignItems:"baseline",gap:6}}>
                             <span style={{fontWeight:700,fontSize:14,color:"var(--text)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{item.name}</span>
                             {item.handle && <span style={{fontSize:12,color:"var(--text3)",whiteSpace:"nowrap"}}>@{item.handle}</span>}
                           </div>}
                           {user && !isMine && (
-                            <div style={{position:"relative",flexShrink:0}}>
+                            <div style={{position:"relative",flexShrink:0,marginTop:isCont?5:0}}>
                               <button onClick={()=>setTimelineMenu(m=>m===mk?null:mk)}
                                 style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",padding:"0 4px",fontSize:18,lineHeight:1}}>•••</button>
                               {timelineMenu===mk && (
@@ -3453,9 +3453,9 @@ const searchGeo = async (q) => {
                         </div>
                         {!isCont && <div style={{fontSize:11,color:"var(--text3)",marginTop:1}}>{item.date}{_gn>=3 && <button onClick={()=>setChainOpen(o=>({...o,[_gk]:false}))} style={{marginLeft:10,background:"none",border:"none",padding:0,fontSize:11,color:"#616168",cursor:"pointer",fontFamily:"inherit"}}>たたむ</button>}</div>}
                         {item.spot && (
-                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:6,position:"relative"}}>{isCont && <span style={{position:"absolute",left:-35,top:6,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDSAVE_V1 FEEDCHAIN_V5 */}
-                            <div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
-                              style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div>
+                          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginTop:isCont?0:6,paddingRight:(isCont&&user&&!isMine)?26:0,position:"relative"}}>{isCont && <span style={{position:"absolute",left:-35,top:6,width:8,height:8,borderRadius:"50%",background:"#C8C8C5"}}/>} {/* FEEDSAVE_V1 FEEDCHAIN_V5 */}
+                            <div style={{display:"flex",alignItems:"baseline",gap:8,minWidth:0}}><div onClick={()=>{ if(matchSpot){ setSelSpot(matchSpot); setOverlay("detail"); } }}
+                              style={{fontSize:14,fontWeight:700,color:"var(--text)",cursor:matchSpot?"pointer":"default",minWidth:0}}>{item.spot}</div>{isCont && <span style={{fontSize:11,color:"var(--text3)",flexShrink:0}}>{String(item.date).slice(11)}</span>}</div>
                             {matchSpot && !String(matchSpot.id).startsWith("pub-") && (()=>{
                               const sv = isSaved(matchSpot);
                               const col = sv ? "#185FA5" : "var(--text3)";
