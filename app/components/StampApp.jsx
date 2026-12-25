@@ -177,7 +177,12 @@ const CATEGORY_LABELS = {
     school:"学校", university:"大学",
     bank:"銀行", atm:"ATM",
     natural_feature:"自然・景観", landmark:"ランドマーク",
-    place:"場所",
+    place:"場所", /* CATFIX_V1 */
+    association_or_organization:"団体・施設", historical_landmark:"史跡", historical_place:"史跡", rest_stop:"休憩所", visitor_center:"観光案内所",
+    cultural_landmark:"文化施設", cultural_center:"文化施設", performing_arts_theater:"劇場", event_venue:"イベント会場", convention_center:"会議・展示場",
+    community_center:"公民館", government_office:"行政施設", monument:"記念碑", sculpture:"彫刻", castle:"城", national_park:"国立公園", hiking_area:"ハイキングエリア",
+    ferry_terminal:"フェリーターミナル", bus_stop:"バス停", gas_station:"ガソリンスタンド", roadside_station:"道の駅",
+    hot_spring:"温泉", public_bath:"温泉・銭湯", sports_complex:"スポーツ施設", wildlife_park:"動物園", garden:"庭園", observation_deck:"展望台", market:"市場",
   },
   en: {
     tourist_information_center:"Tourist Information", point_of_interest:"Point of Interest", establishment:"Establishment",
@@ -196,7 +201,12 @@ const CATEGORY_LABELS = {
     school:"School", university:"University",
     bank:"Bank", atm:"ATM",
     natural_feature:"Natural Feature", landmark:"Landmark",
-    place:"Place",
+    place:"Place", /* CATFIX_V1 */
+    association_or_organization:"Organization", historical_landmark:"Historic Site", historical_place:"Historic Site", rest_stop:"Rest Stop", visitor_center:"Visitor Center",
+    cultural_landmark:"Cultural Site", cultural_center:"Cultural Center", performing_arts_theater:"Theater", event_venue:"Event Venue", convention_center:"Convention Center",
+    community_center:"Community Center", government_office:"Government Office", monument:"Monument", sculpture:"Sculpture", castle:"Castle", national_park:"National Park", hiking_area:"Hiking Area",
+    ferry_terminal:"Ferry Terminal", bus_stop:"Bus Stop", gas_station:"Gas Station", roadside_station:"Roadside Station",
+    hot_spring:"Hot Spring", public_bath:"Public Bath", sports_complex:"Sports Complex", wildlife_park:"Wildlife Park", garden:"Garden", observation_deck:"Observation Deck", market:"Market",
   },
   zh: {
     tourist_information_center:"旅游咨询处", point_of_interest:"景点", establishment:"设施",
@@ -2627,7 +2637,7 @@ const [creatorAvatar, setCreatorAvatar] = useState("");
   };
   const catLabel = (cat) => {
     if(!cat) return "";
-    return CATEGORY_LABELS[lang]?.[cat] || CATEGORY_LABELS.ja[cat] || cat;
+    const v = CATEGORY_LABELS[lang]?.[cat] || CATEGORY_LABELS.ja[cat]; if(v) return v; return /^[a-z0-9_]+$/.test(cat) ? "" : cat;
   };
 useEffect(()=>{ setMounted(true); setIsDesktop(window.innerWidth>768); },[]);
 const [listDragging, setListDragging] = useState(false);
@@ -4055,9 +4065,9 @@ const searchGeo = async (q) => {
                       </div>
                       <div className="bsheet-info">
                         <h3 style={{paddingRight:36,lineHeight:1.4,wordBreak:"break-all"}}>{sp.name}</h3>
-                        <div style={{display:"flex",alignItems:"center",gap:8,marginTop:2}}>
-  <span style={{fontSize:12,color:"var(--text2)"}}>{catLabel(sp.category)}</span>
-  <span style={{fontSize:12,color:"var(--text2)"}}>{sp.area}</span>
+                        <div style={{display:"flex",alignItems:"center",flexWrap:"wrap",columnGap:8,rowGap:0,marginTop:2}}>
+  <span style={{fontSize:12,color:"var(--text2)",whiteSpace:"nowrap"}}>{catLabel(sp.category)}</span>
+  <span style={{fontSize:12,color:"var(--text2)",whiteSpace:"nowrap"}}>{sp.area}</span>
 </div>
                         <div className="checkin-count" style={{display:"flex",alignItems:"center",gap:4}}>
                           <Ic.Pin/> {userLocation && sp.lat && sp.lng ? fmtDist(calcDist(userLocation.lat,userLocation.lng,sp.lat,sp.lng)) : "—"}
