@@ -2258,7 +2258,7 @@ export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const [userFrameOk, setUserFrameOk] = useState(null);
   const mpSw = useRef({x:null});
   const mpTs = (e) => { if(e.touches.length!==1){ mpSw.current={x:null}; return; } const tt=e.touches[0]; mpSw.current={x:tt.clientX,y:tt.clientY,skip:!!(e.target.closest && e.target.closest('[data-zoom="1"]'))}; };
-  const mpTe = (e) => { const sw=mpSw.current; if(sw.x==null||sw.skip) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; mpSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return; const order=["all","folders","book"]; const i=order.indexOf(mpTab); const n=dx<0?i+1:i-1; if(n<0||n>=order.length) return; setMpTab(order[n]); };
+  const mpTe = (e) => { const sw=mpSw.current; if(sw.x==null||sw.skip) return; const tt=e.changedTouches[0]; const dx=tt.clientX-sw.x, dy=tt.clientY-sw.y; mpSw.current={x:null}; if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.6) return; const order=["all","folders"]; /* ATLASOFF_V1 */ const i=order.indexOf(mpTab); const n=dx<0?i+1:i-1; if(n<0||n>=order.length) return; setMpTab(order[n]); };
   const arcSw = useRef({x:null});
   const arcDir = useRef("n");
   const [arcOther, setArcOther] = useState(null); /* OTHERARC_V1 */
@@ -4101,7 +4101,7 @@ const searchGeo = async (q) => {
 
             {/* BOOK_V1 タブ */}
             <div style={{display:"flex",gap:6,padding:"16px 16px 0"}}>
-              {[["all",t('mpAll')],["folders",t('mpFolders')],["book",t('mpBook')]].map(([k,l])=>(
+              {[["all",t('mpAll')],["folders",t('mpFolders')]].map(([k,l])=>(
                 <button key={k} onClick={()=>setMpTab(k)} style={{padding:"8px 16px",borderRadius:999,border:"none",background:mpTab===k?"#616168":"#EBEBEB",color:mpTab===k?"#fff":"#1A1A18",fontSize:13,fontWeight:700,cursor:"pointer",fontFamily:"inherit"}}>{l}</button>
               ))}
             </div>

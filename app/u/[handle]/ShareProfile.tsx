@@ -87,7 +87,7 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
   // SWIPE_MP_V1: タブを横スワイプで切替
   const sw = useRef<any>({ x: null });
   const swTs = (e: React.TouchEvent) => { if (e.touches.length !== 1) { sw.current = { x: null }; return; } const tt = e.touches[0]; sw.current = { x: tt.clientX, y: tt.clientY, skip: !!(e.target as HTMLElement).closest('[data-zoom="1"]') }; };
-  const swTe = (e: React.TouchEvent) => { const s = sw.current; if (s.x == null || s.skip) return; const tt = e.changedTouches[0]; const dx = tt.clientX - s.x, dy = tt.clientY - s.y; sw.current = { x: null }; if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return; const order: ("all" | "folders" | "atlas")[] = ["all", "folders", "atlas"]; const i = order.indexOf(tab); const n = dx < 0 ? i + 1 : i - 1; if (n < 0 || n >= order.length) return; setTab(order[n]); setFolder(null); };
+  const swTe = (e: React.TouchEvent) => { const s = sw.current; if (s.x == null || s.skip) return; const tt = e.changedTouches[0]; const dx = tt.clientX - s.x, dy = tt.clientY - s.y; sw.current = { x: null }; if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return; const order: ("all" | "folders" | "atlas")[] = ["all", "folders"]; /* ATLASOFF_V1 */ const i = order.indexOf(tab); const n = dx < 0 ? i + 1 : i - 1; if (n < 0 || n >= order.length) return; setTab(order[n]); setFolder(null); };
   const photoPosts = posts.filter((x) => x.photo_urls && x.photo_urls.length);
   const toP = (x: any) => ({ id: x.id, url: x.photo_urls[0], alt: x.spot_name || "" });
   const pts = photoPosts
@@ -115,7 +115,7 @@ export default function ShareProfile({ p, posts, folders, embed = false }: { p: 
         </div>
       </div>
       <div style={{ display: "flex", gap: 6, padding: "16px 16px 0" }}>
-        {tabBtn("all", "All")}{tabBtn("folders", "Folders")}{tabBtn("atlas", "Atlas")}
+        {tabBtn("all", "All")}{tabBtn("folders", "Folders")}
       </div>
       {tab === "all" && (
         <div style={{ padding: "20px 16px 120px" }}>
