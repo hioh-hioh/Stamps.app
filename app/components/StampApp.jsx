@@ -3979,7 +3979,7 @@ const searchGeo = async (q) => {
                 {t('filterAll')}
               </button>
               <button className={`map-filter-btn ${mapFilter==="saved"?"on":""}`}
-                onClick={()=>{/* SAVEDCARD_V1 */ if(selSpot) closeSheet(); setMapFilter("saved");setShowSaved(true);}}>
+                onClick={()=>{/* SAVEDCARD_V1 SAVEDCARD_V2 */ if(selSpot){ closeSheet(); setMapFilter("saved"); setTimeout(()=>setShowSaved(true),260); return; } setMapFilter("saved");setShowSaved(true);}}>
                 <BookmarkSVG active={mapFilter==="saved"} size={14}/> {t('filterSaved')}
               </button>
               <button className={`map-filter-btn ${mapFilter==="checkedin"?"on":""}`}
