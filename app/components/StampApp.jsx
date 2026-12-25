@@ -578,8 +578,9 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 }
 .nbtn.active{color:var(--red);background:rgba(255,255,255,.7)}
 .nbtn-icon{width:24px;height:24px;margin-bottom:4px}
-.bnav{transition:transform .2s,width .2s} /* NAVCENTER_V1 */
+.bnav{transition:transform .2s,width .2s,translate .3s cubic-bezier(.4,0,.2,1),opacity .25s} /* NAVCENTER_V1 */
 .bnav.nav-full{transform:translateX(-50%);width:min(358px,calc(100% - 32px))}
+.bnav.nav-away{translate:0 180%;opacity:0;pointer-events:none;transition:translate .3s cubic-bezier(.4,0,.2,1),opacity .25s} /* SAVEDPOP_V2 */
 .bnav{transform-origin:50% 100%;transition:transform .25s cubic-bezier(.4,0,.2,1),width .2s,opacity .25s} /* NAVSHRINK_V1 */
 .bnav.nav-small{transform:translateX(calc(-50% - 36px)) scale(.78);opacity:.85}
 .bnav.nav-full.nav-small{transform:translateX(-50%) scale(.78)}
@@ -682,14 +683,14 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   background:var(--white);
   border-radius:var(--r-lg) var(--r-lg) 0 0;
   box-shadow:0 -4px 20px rgba(0,0,0,.12);
-  max-height:min(560px,76vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(120px + env(safe-area-inset-bottom));
+  max-height:min(560px,76vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(24px + env(safe-area-inset-bottom));
   transform:translateY(0);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:29
 }
 .saved-panel.hidden{transform:translateY(110%)}
 .saved-grab{width:34px;height:4px;border-radius:2px;background:#D8D8D5;margin:0 auto 10px;cursor:pointer}
 .saved-panel-hd{
   display:block;
-  padding:10px 16px 10px;border-bottom:1px solid var(--border);
+  padding:10px 16px 10px;
   position:sticky;top:0;background:var(--white);z-index:5
 }
 .saved-panel-hd h3{font-size:13px;font-weight:500;color:var(--text2)}
@@ -5777,7 +5778,7 @@ const searchGeo = async (q) => {
           );
         })()}
 
-        <nav className={"bnav"+((overlay||photoViewer||newCiOpen||qcOpen||routeInfo)?" nav-full":"")} style={{touchAction:"none"}} /* NAVSLIDE_V1 */ onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchMove={e=>{ e.stopPropagation(); const tc=e.touches[0]; if(!tc) return; const el=document.elementFromPoint(tc.clientX,tc.clientY); const b=el&&el.closest?el.closest("[data-navtab]"):null; const k=b&&b.getAttribute("data-navtab"); if(k&&k!==tab) switchTab(k); }}>
+        <nav className={"bnav"+((overlay||photoViewer||newCiOpen||qcOpen||routeInfo)?" nav-full":"")+((tab==="map"&&showSaved&&mapFilter==="saved")?" nav-away":"")} style={{touchAction:"none"}} /* NAVSLIDE_V1 */ onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchMove={e=>{ e.stopPropagation(); const tc=e.touches[0]; if(!tc) return; const el=document.elementFromPoint(tc.clientX,tc.clientY); const b=el&&el.closest?el.closest("[data-navtab]"):null; const k=b&&b.getAttribute("data-navtab"); if(k&&k!==tab) switchTab(k); }}>
           {isDesktop && <img src="/stamp_logo.png" style={{width:36,height:36,borderRadius:9,flexShrink:0,display:"block",margin:"0 auto 12px"}}/>}
           {isDesktop && <div style={{flex:1}}/>}
           <button className={`nbtn ${tab==="home"?"active":""}`} aria-label="Timeline" data-navtab="home" onClick={()=>navTap("home")}>
