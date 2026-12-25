@@ -580,6 +580,11 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .nbtn-icon{width:24px;height:24px;margin-bottom:4px}
 .bnav{transition:transform .2s,width .2s} /* NAVCENTER_V1 */
 .bnav.nav-full{transform:translateX(-50%);width:min(358px,calc(100% - 32px))}
+.bnav{transform-origin:50% 100%;transition:transform .25s cubic-bezier(.4,0,.2,1),width .2s,opacity .25s} /* NAVSHRINK_V1 */
+.bnav.nav-small{transform:translateX(calc(-50% - 36px)) scale(.78);opacity:.85}
+.bnav.nav-full.nav-small{transform:translateX(-50%) scale(.78)}
+.fab{transform-origin:100% 100%;transition:transform .25s cubic-bezier(.4,0,.2,1),opacity .25s}
+.fab.fab-small{transform:scale(.78);opacity:.85}
 .bnav .nbtn{justify-content:center;min-height:46px} /* NAVNOLABEL_V1 NAVHEIGHT_V1 */
 .bnav .nbtn-icon{margin-bottom:0}
 .bnav .nbtn svg{width:27px;height:27px} /* NAVICON_V1 */
@@ -2435,6 +2440,27 @@ const [user, setUser] = useState(null);
     setTimeout(()=>{ doClose(); el.classList.remove("closing"); }, 220);
   };
   useEffect(()=>{ if(selSpot) setShowSaved(false); },[selSpot]); /* SAVEDPOP_V1 */
+  useEffect(()=>{ /* NAVSHRINK_V1 */
+    const last = new WeakMap();
+    const setSmall = (on)=>{
+      const n=document.querySelector(".bnav"), f=document.querySelector(".fab");
+      if(n) n.classList.toggle("nav-small",on);
+      if(f) f.classList.toggle("fab-small",on);
+    };
+    setSmall(false);
+    if(tab==="map") return;
+    const onScroll = (e)=>{
+      const el=e.target;
+      if(!el || typeof el.scrollTop!=="number" || !el.closest) return;
+      if(el.closest(".saved-panel,.bsheet,.overlay,.new-ci-overlay")) return;
+      const y=el.scrollTop, prev=last.get(el)??y;
+      const d=y-prev;
+      if(d>8 && y>40){ setSmall(true); last.set(el,y); }
+      else if(d<-8 || y<=40){ setSmall(false); last.set(el,y); }
+    };
+    document.addEventListener("scroll", onScroll, true);
+    return ()=>{ document.removeEventListener("scroll", onScroll, true); setSmall(false); };
+  },[tab]);
   const closeSheet = () => {
     const els = Array.from(document.querySelectorAll(".bsheet-card"));
     els.forEach(el=>el.classList.add("closing"));
