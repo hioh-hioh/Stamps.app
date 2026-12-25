@@ -14,6 +14,7 @@ import Map from 'react-map-gl/mapbox'
 // ══════════════════════════════════════════════
 // DATA
 // ══════════════════════════════════════════════
+const SORT_LABELS = { near:"近い順", new:"新しい順", count:"チェックイン数順" }; /* SEARCHREG_V1 */
 const MAP_SPOTS = [];
 
 // 2点間の距離計算（km）
@@ -2518,6 +2519,28 @@ const [user, setUser] = useState(null);
     document.addEventListener("touchend", onEnd, {passive:true});
     return ()=>{ document.removeEventListener("touchstart", onStart); document.removeEventListener("touchend", onEnd); };
   },[]);
+  const [mapSearchOpen, setMapSearchOpen] = useState(false); /* SEARCHREG_V1 */
+  const [mapSearchQ, setMapSearchQ] = useState("");
+  const [spotSort, setSpotSort] = useState("near");
+  const [sortMenu, setSortMenu] = useState(false);
+  const askLoc = () => {
+    if(userLocation || !navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(pos=>setUserLocation({lat:pos.coords.latitude,lng:pos.coords.longitude}),()=>{});
+  };
+  const sortSpots = (list) => {
+    const a = [...list];
+    if(spotSort==="new") a.sort((x,y)=>String(y.spot_created_at||"").localeCompare(String(x.spot_created_at||"")));
+    else if(spotSort==="count") a.sort((x,y)=>spotCount(y.id,y.name)-spotCount(x.id,x.name));
+    else if(userLocation) { const d=(z)=>(z.lat&&z.lng)?calcDist(userLocation.lat,userLocation.lng,z.lat,z.lng):1e9; a.sort((x,y)=>d(x)-d(y)); }
+    return a;
+  };
+  const pickSearchSpot = (sp) => {
+    setMapSearchOpen(false); setMapSearchQ(""); setShowSaved(false);
+    if(window.__mapboxFlyTo) window.__mapboxFlyTo(sp.lng, sp.lat);
+    if(selSpot) setSheetSwitch(true);
+    if(mapFilter==="all") setSheetList(nearSpots(sp)); else { setMapFilter("all"); setSheetList([sp]); }
+    setSelSpot(sp);
+  };
   const closeSheet = () => {
     const els = Array.from(document.querySelectorAll(".bsheet-card"));
     els.forEach(el=>el.classList.add("closing"));
@@ -3954,21 +3977,49 @@ const searchGeo = async (q) => {
   </MapView>
 </div>
 
-            {/* search */}
-            <div className="sbar" style={{position:"absolute",top:isNative?72:32,left:16,right:16}}
-              onClick={()=>{
-                setNearbyOpen(true);
-                setLocLoading(true);
-                if(navigator.geolocation){
-                  navigator.geolocation.getCurrentPosition(
-                    pos=>{ setUserLocation({lat:pos.coords.latitude,lng:pos.coords.longitude}); setLocLoading(false); },
-                    ()=>{ setUserLocation({lat:35.6580,lng:139.7016}); setLocLoading(false); }
-                  );
-                } else { setUserLocation({lat:35.6580,lng:139.7016}); setLocLoading(false); }
-              }}>
-              <Ic.Search/>
-              <input placeholder={t('searchStampPlaceholder')} readOnly style={{cursor:"pointer"}}/>
+            {/* search */} {/* SEARCHREG_V1 */}
+            <div style={{position:"absolute",top:isNative?72:32,left:16,right:16,zIndex:20,display:"flex",alignItems:"center",gap:8}}>
+              {!mapSearchOpen ? (<>
+                <button aria-label="検索" onClick={()=>{ setMapSearchOpen(true); setSortMenu(false); askLoc(); }} style={{width:44,height:44,borderRadius:"50%",border:"none",background:"var(--white)",boxShadow:"var(--sh-md)",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"var(--text)",flexShrink:0}}><Ic.Search/></button>
+                <div style={{position:"relative"}}>
+                  <button onClick={()=>{ setSortMenu(v=>!v); askLoc(); }} style={{height:44,borderRadius:22,border:"none",background:"var(--white)",boxShadow:"var(--sh-md)",display:"flex",alignItems:"center",gap:6,padding:"0 14px",fontSize:13,color:"var(--text2)",cursor:"pointer",fontFamily:"inherit"}}>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
+                    {SORT_LABELS[spotSort]}
+                  </button>
+                  {sortMenu && <div style={{position:"absolute",top:50,left:0,minWidth:170,background:"#fff",borderRadius:12,boxShadow:"var(--sh-md)",padding:6,zIndex:30}}>
+                    {Object.entries(SORT_LABELS).map(([k,v])=>(
+                      <button key={k} onClick={()=>{ setSpotSort(k); setSortMenu(false); }} style={{display:"block",width:"100%",textAlign:"left",padding:"10px 12px",border:"none",background:spotSort===k?"var(--gray-50)":"none",borderRadius:8,fontSize:14,color:"var(--text)",fontWeight:spotSort===k?700:400,cursor:"pointer",fontFamily:"inherit"}}>{v}</button>
+                    ))}
+                  </div>}
+                </div>
+              </>) : (
+                <div className="sbar" style={{position:"relative",top:"auto",left:"auto",right:"auto",flex:1}}>
+                  <Ic.Search/>
+                  <input autoFocus placeholder="登録済みのスタンプを検索" value={mapSearchQ} onChange={e=>setMapSearchQ(e.target.value)}/>
+                  <button aria-label="閉じる" onClick={()=>{ setMapSearchOpen(false); setMapSearchQ(""); }} style={{background:"none",border:"none",cursor:"pointer",color:"var(--text3)",fontSize:20,padding:0,lineHeight:1}}>×</button>
+                </div>
+              )}
             </div>
+            {mapSearchOpen && (()=>{
+              const q = mapSearchQ.trim().toLowerCase();
+              let list = dbSpots.filter(x=>x.lat&&x.lng);
+              if(q) list = list.filter(x=>(x.name||"").toLowerCase().includes(q)||(x.area||"").toLowerCase().includes(q)||catLabel(x.category).toLowerCase().includes(q));
+              list = sortSpots(list).slice(0,20);
+              return (
+                <div style={{position:"absolute",top:(isNative?72:32)+52,left:16,right:16,zIndex:21,background:"var(--white)",borderRadius:12,boxShadow:"var(--sh-md)",maxHeight:"46vh",overflowY:"auto",WebkitOverflowScrolling:"touch"}}>
+                  {list.length===0 ? <div style={{padding:16,fontSize:13,color:"var(--text3)"}}>見つかりません</div> : list.map(x=>(
+                    <div key={x.id} onClick={()=>pickSearchSpot(x)} style={{display:"flex",alignItems:"center",gap:12,padding:"10px 14px",borderBottom:"0.5px solid var(--border)",cursor:"pointer"}}>
+                      <div style={{width:40,height:40,borderRadius:8,background:"#ECECEA",flexShrink:0,overflow:"hidden"}}>{window.__publicPhotos?.[x.name] ? <img src={thumb(window.__publicPhotos[x.name])} onError={thumbErr(window.__publicPhotos[x.name])} style={{width:"100%",height:"100%",objectFit:"cover"}}/> : null}</div>
+                      <div style={{minWidth:0,flex:1}}>
+                        <div style={{fontSize:14,color:"var(--text)",whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis"}}>{x.name}</div>
+                        <div style={{fontSize:12,color:"var(--text2)",marginTop:1}}>{[catLabel(x.category),x.area].filter(Boolean).join("　")}</div>
+                      </div>
+                      {userLocation && <div style={{fontSize:12,color:"var(--text3)",flexShrink:0}}>{fmtDist(calcDist(userLocation.lat,userLocation.lng,x.lat,x.lng))}</div>}
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
 
             
 
@@ -4127,7 +4178,7 @@ const searchGeo = async (q) => {
               </div>
               {savedSpots.length===0
                 ? <div className="saved-empty">{t('savedEmptyLine1')}<br/><span style={{fontSize:11,marginTop:4,display:"block"}}>{t('savedEmptyLine2')}</span></div>
-                : savedSpots.map(s=>(
+                : sortSpots(savedSpots).map(s=>(
                   <div key={s.id} className="saved-item" onClick={()=>{/* PINSWITCH_V1 */if(selSpot)setSheetSwitch(true);setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
                     <div className="saved-item-icon">{window.__publicPhotos?.[s.name] ? <img src={thumb(window.__publicPhotos[s.name])} onError={thumbErr(window.__publicPhotos[s.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/> : null}</div>
                     <div className="saved-item-info">
