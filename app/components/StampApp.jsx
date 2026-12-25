@@ -344,6 +344,8 @@ const T = {
   visibilityLabel:      { ja:"公開範囲", en:"Visibility", zh:"公开范围" },
   makePublic:            { ja:"公開する", en:"Public", zh:"公开" },
   onlyMe:                { ja:"自分だけ", en:"Only me", zh:"仅自己" },
+  fabCheckin:           { ja:"チェックイン", en:"Check in", zh:"打卡" }, // SPOTADD_V1
+  fabAddInfo:           { ja:"スタンプ情報を追加", en:"Add stamp info", zh:"添加印章信息" },
   spotInfoUpdated:      { ja:"スポット情報を更新しました", en:"Spot info updated", zh:"地点信息已更新" },
   submitting:            { ja:"送信中...", en:"Submitting...", zh:"提交中..." },
   createdOn:            { ja:"{date}に作成", en:"Created {date}", zh:"创建于{date}" },
@@ -2280,6 +2282,12 @@ export default function App({ initialUserId } = {}) { // SHARELANDING_V1
   const [qcDy, setQcDy] = useState(0);
   const [qcDragging, setQcDragging] = useState(false);
   const [pickFor, setPickFor] = useState(null);
+  const [fabMenu, setFabMenu] = useState(false); /* SPOTADD_V1 */
+  const [siSpot, setSiSpot] = useState(null);
+  const [siHours, setSiHours] = useState("");
+  const [siLoc, setSiLoc] = useState("");
+  const [siEdit, setSiEdit] = useState(false);
+  const [siSaving, setSiSaving] = useState(false);
   const [placeConfirm, setPlaceConfirm] = useState(null); /* PLACECONFIRM_V1 */
   const qcDrag = useRef(null);
   const scanInputRef2 = useRef(null);
@@ -2842,6 +2850,7 @@ const searchGeo = async (q) => {
     showToast(t('placeSetDone'),"ok");
   };
   const handlePickSpot = (spot) => {
+    if(pickFor==="spotadd"){ /* SPOTADD_V1 */ setPickFor(null); const _l0=spot.location||""; const _lv=(_l0 && _l0!==spot.address && _l0!==spot.formatted_address)?_l0:""; setSiSpot(spot); setSiHours(spot.hours||""); setSiLoc(_lv); setSiEdit(!(spot.hours||_lv)); return; }
     if(pickFor==="quick"){ setQcSpot(spot); setQcAuto(false); setQcFull(true); setPickFor(null); return; }
     if(pickFor && pickFor.later){ const id=pickFor.later; setPickFor(null); const cur=archives.find(x=>x.id===id); setPlaceConfirm({id, spot, from:(cur&&cur.spot)||""}); return; }
     openForm(spot);
@@ -4286,7 +4295,7 @@ const searchGeo = async (q) => {
                 const showSpotRows = (showSpotEdit && isCheckedIn(selSpot)) || (showSpotEdit && !registered) || infoEdit;
                 const showRally = !(showSpotEdit && isCheckedIn(selSpot));
                 const hoursOpts = ["終日","9:00-17:00","10:00-18:00"];
-                const locOpts = ["改札内","改札外","駅員に依頼"];
+                const locOpts = ["改札内","改札外","施設内","入り口横","駅員に依頼"];
                 const chip = (active) => ({flexShrink:0,display:"inline-flex",alignItems:"center",padding:"6px 14px",borderRadius:20,border:`1px solid ${active?"#616168":"var(--gray-200)"}`,background:active?"#616168":"var(--white)",color:active?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"});
                 const addChip = {flexShrink:0,display:"inline-flex",alignItems:"center",padding:"6px 14px",borderRadius:20,border:"1px dashed var(--gray-200)",background:"transparent",color:"var(--text3)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"};
                 const rowStyle = {display:"flex",gap:8,overflowX:"auto",padding:"0 14px",scrollbarWidth:"none",WebkitOverflowScrolling:"touch"};
@@ -4975,7 +4984,7 @@ const searchGeo = async (q) => {
                       const _chip=(on)=>({padding:"8px 14px",borderRadius:999,border:"none",background:on?"#616168":"#EBEBEB",color:on?"#fff":"#1A1A18",fontSize:13,fontWeight:on?700:400,cursor:"pointer",fontFamily:"inherit"});
                       const _add={padding:"8px 14px",borderRadius:999,border:"1px dashed #C8C8C4",background:"transparent",color:"#9B9B97",fontSize:13,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"};
                       const _inp={marginTop:10,width:"100%",boxSizing:"border-box",background:"#fff"};
-                      const _lo=["改札内","改札外","駅員に依頼"], _ho=["終日","9:00-17:00","10:00-18:00"];
+                      const _lo=["改札内","改札外","施設内","入り口横","駅員に依頼"], _ho=["終日","9:00-17:00","10:00-18:00"];
                       const _locVis=locInput||(!!ciLocation&&!_lo.includes(ciLocation));
                       const _hoVis=hoursInput||(!!ciHours&&!_ho.includes(ciHours));
   const _sc2=(typeof window!=="undefined"&&window.__spotsCache?.[qcSpot?.name])||{};
@@ -5647,11 +5656,93 @@ const searchGeo = async (q) => {
         {!overlay && !photoViewer && !newCiOpen && !qcOpen && !routeInfo && (
           <button className="fab"
             style={{zIndex:(tab==="map"&&showSaved&&mapFilter==="saved")?5:50}}
-            onClick={()=>openQuick()}>+</button>
+            onClick={()=>setFabMenu(true)}>+</button>
         )}
         {!overlay && !photoViewer && !newCiOpen && !qcOpen && archivesReady && archives.length===0 && (
           <div className="fab-tip">{t('checkinTip')}</div>
         )}
+
+        {/* SPOTADD_V1: FABメニュー */}
+        {fabMenu && (
+          <>
+            <div onClick={()=>setFabMenu(false)} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(0,0,0,.35)"}}/>
+            <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:401,margin:"0 auto",maxWidth:480,background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 16px calc(16px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
+              <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 8px"}}/>
+              <button onClick={()=>{ setFabMenu(false); openQuick(); }} style={{display:"block",width:"100%",textAlign:"left",padding:"16px 4px",background:"none",border:"none",borderBottom:"0.5px solid #EBEBEB",fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('fabCheckin')}</button>
+              <button onClick={()=>{ setFabMenu(false); if(!requireLogin("checkin")) return; openPlacePicker("spotadd"); }} style={{display:"block",width:"100%",textAlign:"left",padding:"16px 4px",background:"none",border:"none",fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('fabAddInfo')}</button>
+            </div>
+          </>
+        )}
+        {/* SPOTADD_V1: スタンプ情報を追加シート */}
+        {siSpot && (()=>{
+          const _l0 = siSpot.location||"";
+          const _locV0 = (_l0 && _l0!==siSpot.address && _l0!==siSpot.formatted_address) ? _l0 : "";
+          const reg = !!(siSpot.hours || _locV0);
+          const editing = siEdit || !reg;
+          const hoursOpts = ["終日","9:00-17:00","10:00-18:00"];
+          const locOpts = ["改札内","改札外","施設内","入り口横","駅員に依頼"];
+          const chip = (active) => ({flexShrink:0,display:"inline-flex",alignItems:"center",padding:"6px 14px",borderRadius:20,border:`1px solid ${active?"#616168":"var(--gray-200)"}`,background:active?"#616168":"var(--white)",color:active?"#fff":"var(--text2)",fontSize:12,fontWeight:500,cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"});
+          const rowSt = {display:"flex",gap:8,overflowX:"auto",scrollbarWidth:"none",WebkitOverflowScrolling:"touch"};
+          const labSt = {fontSize:12,fontWeight:500,color:"var(--text3)",margin:"14px 0 8px"};
+          const btnGrey = {flex:1,padding:"12px 0",borderRadius:999,border:"0.5px solid #C8C8C5",background:"#fff",color:"#616168",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"};
+          const btnRed = {flex:1.2,padding:"12px 0",borderRadius:999,border:"none",background:"#E8452A",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"};
+          const doSave = async () => {
+            if(siSaving) return;
+            if(!siHours && !siLoc){ showToast("営業時間かスタンプの場所を入れてください"); return; }
+            setSiSaving(true);
+            try{
+              const nowIso = new Date().toISOString();
+              const row = { id:String(siSpot.id||siSpot.name), name:siSpot.name, category:siSpot.category||"", area:siSpot.area||"", lat:siSpot.lat||null, lng:siSpot.lng||null, hours:siHours||"", location:siLoc||"", creator_name:profile.name||user?.email||"", created_by:user?.id||"", updated_at:nowIso };
+              const { error } = await supabase.from("spots").upsert(row, { onConflict:"id" });
+              if(error){ showToast(t('saveFailed')); setSiSaving(false); return; }
+              await loadSpots();
+              const sp = { ...siSpot, hours:siHours||"", location:siLoc||"", creator_name:row.creator_name, spot_updated_at:nowIso };
+              setSiSpot(null);
+              if(window.__mapboxFlyTo && sp.lng) window.__mapboxFlyTo(sp.lng, sp.lat);
+              setSelSpot(sp); setTab("map");
+              showToast(t('spotInfoUpdated'),"ok");
+            }catch(e){ showToast(t('saveFailed')); }
+            setSiSaving(false);
+          };
+          return (
+            <>
+              <div onClick={()=>setSiSpot(null)} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(0,0,0,.35)"}}/>
+              <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:401,margin:"0 auto",maxWidth:480,maxHeight:"88vh",overflowY:"auto",background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 18px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
+                <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 12px"}}/>
+                <div style={{fontSize:12,color:"var(--text3)",marginBottom:4}}>{t('fabAddInfo')}</div>
+                <div style={{fontSize:18,fontWeight:700,color:"#1A1A18",lineHeight:1.3}}>{siSpot.name}</div>
+                <div style={{fontSize:12,color:"var(--text3)",marginTop:4}}>{catLabel(siSpot.category)}{siSpot.area?`　${siSpot.area}`:""}</div>
+                {!editing ? (
+                  <>
+                    <div style={{marginTop:12,fontSize:12,color:"#616168"}}>すでに登録されています</div>
+                    <div style={{background:"var(--gray-50)",borderRadius:12,padding:"12px 14px",marginTop:8,fontSize:13,color:"var(--text)"}}>
+                      {siSpot.hours && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:_locV0?6:0}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Clock/></span><span>{siSpot.hours}</span></div>}
+                      {_locV0 && <div style={{display:"flex",alignItems:"flex-start",gap:8}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Pin/></span><span>{_locV0}</span></div>}
+                      <button onClick={()=>setSiEdit(true)} style={{marginTop:8,padding:0,background:"none",border:"none",color:"var(--text3)",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>情報を修正する</button>
+                    </div>
+                    <div style={{display:"flex",gap:8,marginTop:18}}>
+                      <button onClick={()=>setSiSpot(null)} style={btnGrey}>閉じる</button>
+                      <button onClick={()=>{ const sp=siSpot; setSiSpot(null); openQuick(); setQcSpot(sp); setQcAuto(false); setQcFull(true); }} style={btnRed}>{t('fabCheckin')}</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div style={labSt}>{t('hoursLabel')}</div>
+                    <div style={rowSt}>{hoursOpts.map(o=>(<button key={o} onClick={()=>setSiHours(siHours===o?"":o)} style={chip(siHours===o)}>{o}</button>))}</div>
+                    <input className="modal-input" placeholder={t('hoursPlaceholder')} value={siHours} onChange={e=>setSiHours(e.target.value)} style={{marginTop:10,width:"100%",background:"#fff",boxSizing:"border-box"}}/>
+                    <div style={labSt}>スタンプの場所</div>
+                    <div style={rowSt}>{locOpts.map(o=>(<button key={o} onClick={()=>setSiLoc(siLoc===o?"":o)} style={chip(siLoc===o)}>{o}</button>))}</div>
+                    <input className="modal-input" placeholder={t('stampLocationPlaceholder')} value={siLoc} onChange={e=>setSiLoc(e.target.value)} style={{marginTop:10,width:"100%",background:"#fff",boxSizing:"border-box"}}/>
+                    <div style={{display:"flex",gap:8,marginTop:20}}>
+                      <button onClick={()=>{ if(reg){ setSiEdit(false); setSiHours(siSpot.hours||""); setSiLoc(_locV0); } else setSiSpot(null); }} style={btnGrey}>{reg?"キャンセル":"閉じる"}</button>
+                      <button onClick={doSave} disabled={siSaving} style={{...btnRed,opacity:siSaving?.6:1}}>保存</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </>
+          );
+        })()}
 
         <nav className="bnav" style={{touchAction:"none"}} /* NAVSLIDE_V1 */ onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchMove={e=>{ e.stopPropagation(); const tc=e.touches[0]; if(!tc) return; const el=document.elementFromPoint(tc.clientX,tc.clientY); const b=el&&el.closest?el.closest("[data-navtab]"):null; const k=b&&b.getAttribute("data-navtab"); if(k&&k!==tab) switchTab(k); }}>
           {isDesktop && <img src="/stamp_logo.png" style={{width:36,height:36,borderRadius:9,flexShrink:0,display:"block",margin:"0 auto 12px"}}/>}
