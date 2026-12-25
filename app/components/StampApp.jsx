@@ -669,12 +669,12 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   display:flex;align-items:center;gap:4px;font-weight:500
 }
 .map-filter-btn.on{background:#616168;color:#fff} /* COLORS_V1 */
-.saved-panel{
-  position:absolute;bottom:68px;left:0;right:0;
+.saved-panel{ /* SAVEDPANEL_V1 */
+  position:absolute;bottom:0;left:0;right:0;
   background:var(--white);
   border-radius:var(--r-lg) var(--r-lg) 0 0;
   box-shadow:0 -4px 20px rgba(0,0,0,.12);
-  max-height:480px;overflow-y:auto;padding-bottom:24px;
+  max-height:min(560px,76vh);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(120px + env(safe-area-inset-bottom));
   transform:translateY(0);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:29
 }
 .saved-panel.hidden{transform:translateY(110%)}
