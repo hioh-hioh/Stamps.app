@@ -1532,6 +1532,8 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
   white-space:normal;z-index:6000 /* TOAST_V1 */
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.toast.toast-top{bottom:auto;top:calc(176px + env(safe-area-inset-top));transform:translateX(-50%) translateY(-12px)} /* TOASTTOP_V1 */
+.toast.toast-top.show{transform:translateX(-50%) translateY(0)}
 .toast.ok{background:var(--red)}
 
 ::-webkit-scrollbar{width:0}
@@ -6097,7 +6099,7 @@ const searchGeo = async (q) => {
             </div>
           </div>, document.body)}
         {celebrate && <CheckinCelebrate data={celebrate} onClose={()=>setCelebrate(null)}/>}
-        <div className={`toast ${toastOn?"show":""} ${toast.type}`}>{toast.msg}</div>
+        <div className={`toast ${toastOn?"show":""} ${toast.type} ${(tab==="map"&&selSpot)?"toast-top":""}`}>{toast.msg}</div>
       </div>
       </>
   );
