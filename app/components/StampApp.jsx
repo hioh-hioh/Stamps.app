@@ -578,6 +578,8 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 }
 .nbtn.active{color:var(--red);background:rgba(255,255,255,.7)}
 .nbtn-icon{width:24px;height:24px;margin-bottom:4px}
+.bnav{transition:transform .2s,width .2s} /* NAVCENTER_V1 */
+.bnav.nav-full{transform:translateX(-50%);width:min(358px,calc(100% - 32px))}
 .bnav .nbtn{justify-content:center;min-height:46px} /* NAVNOLABEL_V1 NAVHEIGHT_V1 */
 .bnav .nbtn-icon{margin-bottom:0}
 .bnav .nbtn svg{width:27px;height:27px} /* NAVICON_V1 */
@@ -5749,7 +5751,7 @@ const searchGeo = async (q) => {
           );
         })()}
 
-        <nav className="bnav" style={{touchAction:"none"}} /* NAVSLIDE_V1 */ onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchMove={e=>{ e.stopPropagation(); const tc=e.touches[0]; if(!tc) return; const el=document.elementFromPoint(tc.clientX,tc.clientY); const b=el&&el.closest?el.closest("[data-navtab]"):null; const k=b&&b.getAttribute("data-navtab"); if(k&&k!==tab) switchTab(k); }}>
+        <nav className={"bnav"+((overlay||photoViewer||newCiOpen||qcOpen||routeInfo)?" nav-full":"")} style={{touchAction:"none"}} /* NAVSLIDE_V1 */ onTouchStart={e=>e.stopPropagation()} onTouchEnd={e=>e.stopPropagation()} onTouchMove={e=>{ e.stopPropagation(); const tc=e.touches[0]; if(!tc) return; const el=document.elementFromPoint(tc.clientX,tc.clientY); const b=el&&el.closest?el.closest("[data-navtab]"):null; const k=b&&b.getAttribute("data-navtab"); if(k&&k!==tab) switchTab(k); }}>
           {isDesktop && <img src="/stamp_logo.png" style={{width:36,height:36,borderRadius:9,flexShrink:0,display:"block",margin:"0 auto 12px"}}/>}
           {isDesktop && <div style={{flex:1}}/>}
           <button className={`nbtn ${tab==="home"?"active":""}`} aria-label="Timeline" data-navtab="home" onClick={()=>navTap("home")}>
