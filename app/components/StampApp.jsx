@@ -4008,7 +4008,7 @@ const searchGeo = async (q) => {
                       <div className="bsheet-thumb">
                         {(spotPosts.length>0 && spotPosts[0].photos?.length>0) || window.__publicPhotos?.[sp.name]
                           ? <img src={thumb((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[sp.name])} onError={thumbErr((spotPosts.length>0 && spotPosts[0].photos?.[0]) || window.__publicPhotos?.[sp.name])} loading="lazy" style={{width:"100%",height:"100%",objectFit:"cover",borderRadius:8}}/>
-                          : <div style={{width:"100%",height:"100%",background:"var(--red-bg)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:28}}></div>
+                          : <div style={{width:"100%",height:"100%",background:"#ECECEA",borderRadius:8,display:"flex",alignItems:"center",justifyContent:"center"}}> {/* NOPHOTO_V2 */}<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#B0B0AD" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8h2l1.5-2h7L17 8h2a1 1 0 011 1v9a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></svg></div>
                         }
                       </div>
                       <div className="bsheet-info">
