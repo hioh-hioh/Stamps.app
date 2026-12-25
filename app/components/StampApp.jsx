@@ -706,13 +706,14 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .saved-item:active{background:var(--gray-50)}
 .saved-item-icon{
   width:40px;height:40px;border-radius:8px;
-  background:var(--red-bg);flex-shrink:0;
+  background:#ECECEA;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;font-size:18px
 }
 .saved-item-info{flex:1;min-width:0}
 .saved-item-info h4{font-size:13px;font-weight:500;color:var(--text);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .saved-item-info p{font-size:11px;color:var(--text2);margin-top:2px}
+/* GREYPH_V1 */
 .saved-empty{padding:32px 16px;text-align:center;color:var(--text3);font-size:13px}
 
 .fab{
@@ -857,7 +858,7 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .bsheet-top{display:flex;gap:14px;align-items:flex-start}
 .bsheet-thumb{
   width:72px;height:72px;border-radius:8px;
-  background:var(--red-bg);flex-shrink:0;
+  background:#ECECEA;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;
   overflow:hidden;font-size:10px;color:var(--red)
 }
@@ -1502,7 +1503,7 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .spot-list-item:hover{background:var(--gray-50)}
 .spot-list-icon{
   width:40px;height:40px;border-radius:50%;
-  background:var(--red-bg);flex-shrink:0;
+  background:#ECECEA;flex-shrink:0;
   display:flex;align-items:center;justify-content:center;font-size:18px
 }
 .spot-list-info{flex:1;min-width:0}
