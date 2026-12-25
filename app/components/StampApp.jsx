@@ -586,6 +586,9 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .bnav.nav-full.nav-small{transform:translateX(-50%) scale(.78)}
 .fab{transform-origin:100% 100%;transition:transform .25s cubic-bezier(.4,0,.2,1),opacity .25s}
 .fab.fab-small{transform:scale(.78);opacity:.85}
+.bnav{transform-origin:calc(min(358px,100vw - 32px) / 2) 100%} /* NAVSHRINK_V2 */
+.bnav.nav-full{transform-origin:50% 100%}
+.fab{transform-origin:calc(62px - min(358px,100vw - 32px) / 2) calc(100% + 1px)}
 .bnav .nbtn{justify-content:center;min-height:46px} /* NAVNOLABEL_V1 NAVHEIGHT_V1 */
 .bnav .nbtn-icon{margin-bottom:0}
 .bnav .nbtn svg{width:27px;height:27px} /* NAVICON_V1 */
