@@ -712,6 +712,11 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   box-shadow:var(--sh-md);z-index:50;transition:transform .15s
 }
 .fab:active{transform:scale(.94)}
+.fab-pop{position:fixed;z-index:1201;right:calc(50% - min(358px, 100% - 32px) / 2 + 26px);bottom:calc(13px + env(safe-area-inset-bottom) + 72px);background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.22);width:176px} /* SPOTADD_V3 */
+.fab-pop button{display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:none;font-size:14px;font-weight:400;color:#1A1A18;cursor:pointer;font-family:inherit}
+.fab-pop button+button{border-top:.5px solid #EBEBEB}
+.fab-pop::after{content:"";position:absolute;right:14px;bottom:-5px;width:12px;height:12px;background:#fff;transform:rotate(45deg);border-radius:0 0 3px 0}
+@media (min-width:601px){ .fab-pop{right:50px!important;bottom:96px!important} }
 .fab-tip{
   position:fixed;bottom:calc(13px + 62px + 14px + env(safe-area-inset-bottom));right:calc(50% - min(358px, 100% - 32px) / 2);
   background:#1A1A18;color:#fff;font-size:13px;font-weight:500;padding:10px 14px;border-radius:12px;
@@ -5666,10 +5671,9 @@ const searchGeo = async (q) => {
         {fabMenu && (
           <>
             <div onClick={()=>setFabMenu(false)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)"}}/>
-            <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1201,margin:"0 auto",maxWidth:480,background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 16px calc(16px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
-              <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 8px"}}/>
-              <button onClick={()=>{ setFabMenu(false); openQuick(); }} style={{display:"block",width:"100%",textAlign:"left",padding:"16px 4px",background:"none",border:"none",borderBottom:"0.5px solid #EBEBEB",fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('fabCheckin')}</button>
-              <button onClick={()=>{ setFabMenu(false); if(!requireLogin("checkin")) return; openPlacePicker("spotadd"); }} style={{display:"block",width:"100%",textAlign:"left",padding:"16px 4px",background:"none",border:"none",fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('fabAddInfo')}</button>
+            <div className="fab-pop">
+              <button onClick={()=>{ setFabMenu(false); openQuick(); }}>{t('fabCheckin')}</button>
+              <button onClick={()=>{ setFabMenu(false); if(!requireLogin("checkin")) return; openPlacePicker("spotadd"); }}>{t('fabAddInfo')}</button>
             </div>
           </>
         )}
@@ -5677,7 +5681,7 @@ const searchGeo = async (q) => {
         {siSpot && (()=>{
           const _l0 = siSpot.location||"";
           const _locV0 = (_l0 && _l0!==siSpot.address && _l0!==siSpot.formatted_address) ? _l0 : "";
-          const reg = !!(siSpot.hours || _locV0);
+          const reg = !!_locV0;
           const editing = siEdit || !reg;
           const hoursOpts = ["終日","9:00-17:00","10:00-18:00"];
           const locOpts = ["改札内","改札外","施設内","入り口横","駅員に依頼"];
@@ -5688,15 +5692,15 @@ const searchGeo = async (q) => {
           const btnRed = {flex:1.2,padding:"12px 0",borderRadius:999,border:"none",background:"#E8452A",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"};
           const doSave = async () => {
             if(siSaving) return;
-            if(!siHours && !siLoc){ showToast("営業時間かスタンプの場所を入れてください"); return; }
+            if(!siLoc){ showToast("スタンプの場所を入れてください"); return; }
             setSiSaving(true);
             try{
               const nowIso = new Date().toISOString();
-              const row = { id:String(siSpot.id||siSpot.name), name:siSpot.name, category:siSpot.category||"", area:siSpot.area||"", lat:siSpot.lat||null, lng:siSpot.lng||null, hours:siHours||"", location:siLoc||"", creator_name:profile.name||user?.email||"", created_by:user?.id||"", updated_at:nowIso };
+              const row = { id:String(siSpot.id||siSpot.name), name:siSpot.name, category:siSpot.category||"", area:siSpot.area||"", lat:siSpot.lat||null, lng:siSpot.lng||null, location:siLoc||"", creator_name:profile.name||user?.email||"", created_by:user?.id||"", updated_at:nowIso };
               const { error } = await supabase.from("spots").upsert(row, { onConflict:"id" });
               if(error){ showToast(t('saveFailed')); setSiSaving(false); return; }
               await loadSpots();
-              const sp = { ...siSpot, hours:siHours||"", location:siLoc||"", creator_name:row.creator_name, spot_updated_at:nowIso };
+              const sp = { ...siSpot, location:siLoc||"", creator_name:row.creator_name, spot_updated_at:nowIso };
               setSiSpot(null);
               if(window.__mapboxFlyTo && sp.lng) window.__mapboxFlyTo(sp.lng, sp.lat);
               setSelSpot(sp); setTab("map");
@@ -5709,7 +5713,6 @@ const searchGeo = async (q) => {
               <div onClick={()=>setSiSpot(null)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)"}}/>
               <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1201,margin:"0 auto",maxWidth:480,maxHeight:"88vh",overflowY:"auto",background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 18px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
                 <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 12px"}}/>
-                <div style={{fontSize:12,color:"var(--text3)",marginBottom:4}}>{t('fabAddInfo')}</div>
                 <div style={{fontSize:18,fontWeight:700,color:"#1A1A18",lineHeight:1.3}}>{siSpot.name}</div>
                 <div style={{fontSize:12,color:"var(--text3)",marginTop:4}}>{catLabel(siSpot.category)}{siSpot.area?`　${siSpot.area}`:""}</div>
                 {!editing ? (
@@ -5727,9 +5730,6 @@ const searchGeo = async (q) => {
                   </>
                 ) : (
                   <>
-                    <div style={labSt}>{t('hoursLabel')}</div>
-                    <div style={rowSt}>{hoursOpts.map(o=>(<button key={o} onClick={()=>setSiHours(siHours===o?"":o)} style={chip(siHours===o)}>{o}</button>))}</div>
-                    <input className="modal-input" placeholder={t('hoursPlaceholder')} value={siHours} onChange={e=>setSiHours(e.target.value)} style={{marginTop:10,width:"100%",background:"#fff",boxSizing:"border-box"}}/>
                     <div style={labSt}>スタンプの場所</div>
                     <div style={rowSt}>{locOpts.map(o=>(<button key={o} onClick={()=>setSiLoc(siLoc===o?"":o)} style={chip(siLoc===o)}>{o}</button>))}</div>
                     <input className="modal-input" placeholder={t('stampLocationPlaceholder')} value={siLoc} onChange={e=>setSiLoc(e.target.value)} style={{marginTop:10,width:"100%",background:"#fff",boxSizing:"border-box"}}/>
