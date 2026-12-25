@@ -4511,7 +4511,12 @@ const searchGeo = async (q) => {
                 {/* 投稿済み写真（メイン1枚＋ドット） */}
                 {(()=>{
                   const photoEntries = spotPosts.flatMap(a=>(a.photos||[]).filter(Boolean).map(url=>({url, limited:a.limited, eventName:a.eventName||"", dateFrom:a.dateFrom, dateTo:a.dateTo, note:a.note, user:a.user})));
-                  if(photoEntries.length===0) return null;
+                  if(photoEntries.length===0) return (
+                      <div style={{width:"100%",height:140,marginBottom:16,borderRadius:12,background:"#ECECEA",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:10}}> {/* NOPHOTO_V1 */}
+                        <span style={{fontSize:13,color:"#8A8A87"}}>最初の1枚を残しませんか？</span>
+                        <button onClick={()=>{ const sp=selSpot; closeDetail(); setTimeout(()=>{ openQuick(); setQcSpot(sp); setQcAuto(false); setQcFull(true); },250); }} style={{background:"#616168",color:"#fff",border:"none",fontSize:13,padding:"8px 16px",borderRadius:20,cursor:"pointer",fontFamily:"inherit"}}>チェックインする</button>
+                      </div>
+                    );
                   const photos = photoEntries.map(e=>e.url);
                   return (
                     <div style={{width:"100%",marginBottom:16}}>
