@@ -5662,11 +5662,11 @@ const searchGeo = async (q) => {
           <div className="fab-tip">{t('checkinTip')}</div>
         )}
 
-        {/* SPOTADD_V1: FABメニュー */}
+        {/* SPOTADD_V1: FABメニュー SPOTADD_V2 */}
         {fabMenu && (
           <>
-            <div onClick={()=>setFabMenu(false)} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(0,0,0,.35)"}}/>
-            <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:401,margin:"0 auto",maxWidth:480,background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 16px calc(16px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
+            <div onClick={()=>setFabMenu(false)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)"}}/>
+            <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1201,margin:"0 auto",maxWidth:480,background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 16px calc(16px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
               <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 8px"}}/>
               <button onClick={()=>{ setFabMenu(false); openQuick(); }} style={{display:"block",width:"100%",textAlign:"left",padding:"16px 4px",background:"none",border:"none",borderBottom:"0.5px solid #EBEBEB",fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('fabCheckin')}</button>
               <button onClick={()=>{ setFabMenu(false); if(!requireLogin("checkin")) return; openPlacePicker("spotadd"); }} style={{display:"block",width:"100%",textAlign:"left",padding:"16px 4px",background:"none",border:"none",fontSize:16,fontWeight:700,color:"#1A1A18",cursor:"pointer",fontFamily:"inherit"}}>{t('fabAddInfo')}</button>
@@ -5706,8 +5706,8 @@ const searchGeo = async (q) => {
           };
           return (
             <>
-              <div onClick={()=>setSiSpot(null)} style={{position:"fixed",inset:0,zIndex:400,background:"rgba(0,0,0,.35)"}}/>
-              <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:401,margin:"0 auto",maxWidth:480,maxHeight:"88vh",overflowY:"auto",background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 18px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
+              <div onClick={()=>setSiSpot(null)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)"}}/>
+              <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1201,margin:"0 auto",maxWidth:480,maxHeight:"88vh",overflowY:"auto",background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 18px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
                 <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 12px"}}/>
                 <div style={{fontSize:12,color:"var(--text3)",marginBottom:4}}>{t('fabAddInfo')}</div>
                 <div style={{fontSize:18,fontWeight:700,color:"#1A1A18",lineHeight:1.3}}>{siSpot.name}</div>
