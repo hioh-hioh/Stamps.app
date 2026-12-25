@@ -16,6 +16,7 @@ import Map from 'react-map-gl/mapbox'
 // ══════════════════════════════════════════════
 const SORT_LABELS = { near:"近い順", new:"新しい順", count:"チェックイン数順" };
 const SORT_SHORT = { near:"近い順", new:"新しい順", count:"件数順" }; /* SEARCHREG_V3 */ /* SEARCHREG_V1 */
+const REACT_EMOJIS = ["❤️","👏","🎉","😍","✨"]; /* REACTIONS_V1 */
 const MAP_SPOTS = [];
 
 // 2点間の距離計算（km）
@@ -2398,6 +2399,25 @@ const [user, setUser] = useState(null);
       });
     } else setLikedSet({});
   },[feed, user?.id]);
+  const [reactCounts, setReactCounts] = useState({}); /* REACTIONS_V1 */
+  const [myReacts, setMyReacts] = useState({});
+  const [reactPicker, setReactPicker] = useState(null);
+  useEffect(()=>{
+    const ids=[...new Set(feed.map(x=>String(x.id)))];
+    if(!ids.length) return;
+    supabase.rpc("checkin_reaction_counts",{ids}).then(({data,error})=>{
+      if(error||!data) return;
+      const m={}; data.forEach(r=>{ const k=String(r.checkin_id); (m[k]=m[k]||{})[r.emoji]=Number(r.cnt)||0; });
+      setReactCounts(m);
+    });
+    if(user){
+      supabase.from("checkin_reactions").select("checkin_id,emoji").eq("user_id",user.id).in("checkin_id",ids).then(({data,error})=>{
+        if(error||!data) return;
+        const m={}; data.forEach(r=>{ const k=String(r.checkin_id); (m[k]=m[k]||{})[r.emoji]=true; });
+        setMyReacts(m);
+      });
+    } else setMyReacts({});
+  },[feed, user?.id]);
   const [feedLimit, setFeedLimit] = useState(30);
   const [feedLoading, setFeedLoading] = useState(false);
   const [feedHasMore, setFeedHasMore] = useState(false);
@@ -3459,6 +3479,17 @@ const searchGeo = async (q) => {
     }
     switchTab(k);
   };
+  const toggleReaction = async (item, emoji) => { /* REACTIONS_V1 */
+    if(!requireLogin("like")) return;
+    const id = String(item.id);
+    const already = !!(myReacts[id] && myReacts[id][emoji]);
+    setReactPicker(null);
+    if(!already){ try{ Promise.resolve(HapticsNative.impact({style:'LIGHT'})).catch(()=>{}); }catch(e){} }
+    setMyReacts(m=>({...m,[id]:{...(m[id]||{}),[emoji]:!already}}));
+    setReactCounts(c=>({...c,[id]:{...(c[id]||{}),[emoji]:Math.max(0,((c[id]||{})[emoji]||0)+(already?-1:1))}}));
+    if(already) await supabase.from("checkin_reactions").delete().eq("user_id",user.id).eq("checkin_id",id).eq("emoji",emoji);
+    else await supabase.from("checkin_reactions").insert({user_id:user.id, checkin_id:id, emoji});
+  };
   const toggleLike = async (item) => {
     if(!requireLogin("like")) return;
     const id = String(item.id);
@@ -3611,14 +3642,30 @@ const searchGeo = async (q) => {
                           </div>
                         )}
                         <div style={{display:"flex",alignItems:"center",gap:12,marginTop:14}}> {/* LIKE_V1 LIKEADJ_V1 LIKEADJ_V2 */}
-                          {(()=>{
-                            const _id = String(item.id), lk = !!likedSet[_id], cn = likeCounts[_id]||0;
+                          {(()=>{ /* REACTIONS_V1 */
+                            const _id = String(item.id), rc = reactCounts[_id]||{}, mine = myReacts[_id]||{};
+                            const shown = REACT_EMOJIS.filter(e=>(rc[e]||0)>0 || mine[e]);
                             return (
-                              <button aria-label="like" onClick={()=>toggleLike(item)}
-                                style={{background:"none",border:"none",padding:4,margin:"-4px",cursor:"pointer",display:"flex",alignItems:"center",gap:4,flexShrink:0}}>
-                                <svg className={likePop===_id?"bm-pop":""} width="18" height="18" viewBox="0 0 24 24" fill={lk?"#E8452A":"none"} stroke={lk?"#E8452A":"#9B9B97"} strokeWidth="2" strokeLinejoin="round" strokeLinecap="round"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>
-                                {cn>0 && <span style={{fontSize:11,fontWeight:600,color:lk?"#E8452A":"var(--text3)"}}>{cn}</span>}
-                              </button>
+                              <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",position:"relative"}}>
+                                {shown.map(e=>(
+                                  <button key={e} onClick={()=>toggleReaction(item,e)}
+                                    style={{display:"inline-flex",alignItems:"center",gap:4,height:28,padding:"0 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,background:mine[e]?"#FBE3DC":"#F1F1EF",color:mine[e]?"#C43520":"#616168"}}>
+                                    <span style={{fontSize:14,lineHeight:1}}>{e}</span><span>{rc[e]||0}</span>
+                                  </button>
+                                ))}
+                                <button aria-label="reaction" onClick={()=>setReactPicker(p=>p===_id?null:_id)}
+                                  style={{display:"inline-flex",alignItems:"center",justifyContent:"center",width:28,height:28,borderRadius:14,border:"0.5px solid var(--border-strong)",background:"none",cursor:"pointer",color:"#9B9B97",padding:0}}>
+                                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M20.985 12.486a9 9 0 1 0 -8.463 8.504"/><path d="M16 19h6M19 16v6"/><path d="M9 10h.01M15 10h.01"/><path d="M9.5 15a3.5 3.5 0 0 0 5 0"/></svg>
+                                </button>
+                                {reactPicker===_id && <>
+                                  <div onClick={()=>setReactPicker(null)} style={{position:"fixed",inset:0,zIndex:29}}/>
+                                  <div style={{position:"absolute",bottom:36,left:0,zIndex:30,background:"#fff",borderRadius:24,boxShadow:"0 2px 14px rgba(0,0,0,.18)",padding:"6px 8px",display:"flex",gap:2}}>
+                                    {REACT_EMOJIS.map(e=>(
+                                      <button key={e} onClick={()=>toggleReaction(item,e)} style={{width:40,height:40,borderRadius:20,border:"none",background:mine[e]?"#FBE3DC":"none",fontSize:22,cursor:"pointer",padding:0,lineHeight:1}}>{e}</button>
+                                    ))}
+                                  </div>
+                                </>}
+                              </div>
                             );
                           })()}
                           {matchSpot && !String(matchSpot.id).startsWith("pub-") && (()=>{
