@@ -2466,6 +2466,48 @@ const [user, setUser] = useState(null);
     document.addEventListener("scroll", onScroll, true);
     return ()=>{ document.removeEventListener("scroll", onScroll, true); setSmall(false); };
   },[tab]);
+  useEffect(()=>{ /* SWIPECLOSE_V1 */
+    const SHEETS = ".overlay.sd-sheet.open,.saved-panel:not(.hidden),.new-ci-overlay.pick-sheet,.si-sheet";
+    let g = null;
+    const getScroller = (t, sheet)=>{
+      let e = t;
+      while(e && e !== sheet.parentElement){
+        if(e.scrollHeight > e.clientHeight + 2){
+          const oy = getComputedStyle(e).overflowY;
+          if(oy==="auto" || oy==="scroll") return e;
+        }
+        if(e === sheet) break;
+        e = e.parentElement;
+      }
+      return null;
+    };
+    const closeFor = (sheet)=>{
+      let el = null;
+      if(sheet.matches(".saved-panel")) el = sheet.querySelector(".saved-grab");
+      else {
+        const all = document.querySelectorAll(".sheet-bd");
+        el = all[all.length-1] || null;
+      }
+      if(el) el.click();
+    };
+    const onStart = (e)=>{
+      const t = e.target; if(!t || !t.closest) return;
+      const sheet = t.closest(SHEETS);
+      if(!sheet || e.touches.length!==1){ g=null; return; }
+      const sc = getScroller(t, sheet);
+      g = { sheet, y:e.touches[0].clientY, x:e.touches[0].clientX, top: !sc || sc.scrollTop<=0, t:Date.now() };
+    };
+    const onEnd = (e)=>{
+      if(!g) return;
+      const c = e.changedTouches[0]; const dy = c.clientY - g.y, dx = Math.abs(c.clientX - g.x);
+      const quick = (Date.now()-g.t) < 700;
+      if(g.top && dy>(quick?36:70) && dx < dy*0.8) closeFor(g.sheet);
+      g = null;
+    };
+    document.addEventListener("touchstart", onStart, {passive:true});
+    document.addEventListener("touchend", onEnd, {passive:true});
+    return ()=>{ document.removeEventListener("touchstart", onStart); document.removeEventListener("touchend", onEnd); };
+  },[]);
   const closeSheet = () => {
     const els = Array.from(document.querySelectorAll(".bsheet-card"));
     els.forEach(el=>el.classList.add("closing"));
@@ -4525,7 +4567,7 @@ const searchGeo = async (q) => {
             </>
           )}
         </div>
-        {overlay==="detail" && <div onClick={closeDetail} style={{position:"absolute",inset:0,zIndex:199,background:"rgba(0,0,0,.35)"}}/>}
+        {overlay==="detail" && <div className="sheet-bd" onClick={closeDetail} style={{position:"absolute",inset:0,zIndex:199,background:"rgba(0,0,0,.35)"}}/>}
         <div className={`overlay ${overlay==="detail"?"open sd-sheet":""}`} style={{overflowY:"auto"}}>
           {selSpot && overlay==="detail" && (()=>{
             // このスポットへのチェックイン一覧
@@ -5082,7 +5124,7 @@ const searchGeo = async (q) => {
               <button onClick={()=>setPlaceConfirm(null)} style={{width:"100%",height:46,border:"none",borderRadius:8,background:"#616168",color:"#fff",fontSize:15,fontWeight:700,fontFamily:"inherit"}}>やめる</button>
             </div>
           </div>, document.body)}
-        {newCiOpen && pickFor==="spotadd" && <div onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})} style={{position:"absolute",inset:0,zIndex:1199,background:"rgba(0,0,0,.35)"}}/>}
+        {newCiOpen && pickFor==="spotadd" && <div className="sheet-bd" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})} style={{position:"absolute",inset:0,zIndex:1199,background:"rgba(0,0,0,.35)"}}/>}
         <div className={`new-ci-overlay ${newCiOpen?"open":""} ${pickFor&&pickFor.later?"pick-top":""} ${pickFor==="spotadd"?"pick-sheet":""}`}>
           <div className={`new-ci-hd ${isNative?"native":""}`}>
             <button className="arc-back" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})}><Ic.Back/></button>
@@ -5746,8 +5788,8 @@ const searchGeo = async (q) => {
           };
           return (
             <>
-              <div onClick={()=>setSiSpot(null)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)"}}/>
-              <div style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1201,margin:"0 auto",maxWidth:480,maxHeight:"88vh",overflowY:"auto",background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 18px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
+              <div className="sheet-bd" onClick={()=>setSiSpot(null)} style={{position:"fixed",inset:0,zIndex:1200,background:"rgba(0,0,0,.35)"}}/>
+              <div className="si-sheet" style={{position:"fixed",left:0,right:0,bottom:0,zIndex:1201,margin:"0 auto",maxWidth:480,maxHeight:"88vh",overflowY:"auto",background:"#fff",borderRadius:"20px 20px 0 0",padding:"10px 18px calc(18px + env(safe-area-inset-bottom))",boxShadow:"0 -2px 12px rgba(0,0,0,.15)"}}>
                 <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5",margin:"0 auto 12px"}}/>
                 <div style={{fontSize:18,fontWeight:700,color:"#1A1A18",lineHeight:1.3}}>{siSpot.name}</div>
                 <div style={{fontSize:12,color:"var(--text3)",marginTop:4}}>{catLabel(siSpot.category)}{siSpot.area?`　${siSpot.area}`:""}</div>
