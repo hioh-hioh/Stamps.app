@@ -1454,6 +1454,7 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .new-ci-overlay.pick-top{z-index:340} /* PLACEPICK_V1 */
 .new-ci-overlay.pick-sheet{top:auto;height:72%;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.2);z-index:1200} /* SPOTADD_V4 */
 .new-ci-overlay.pick-sheet .new-ci-hd,.new-ci-overlay.pick-sheet .new-ci-hd.native{padding-top:18px;border-radius:20px 20px 0 0}
+.new-ci-overlay.pick-sheet .arc-back{display:none} /* SPOTADD_V5 */
 .new-ci-overlay.open.closing{animation:ciSlideDown .22s ease-in forwards}
 @keyframes ciSlideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes ciSlideDown{from{transform:translateY(0);opacity:1}to{transform:translateY(40px);opacity:0}}
