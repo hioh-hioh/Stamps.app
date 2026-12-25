@@ -3844,7 +3844,7 @@ const searchGeo = async (q) => {
         const expired = isExpired(s);
         const saved = isSaved(s);
         const checked = isCheckedIn(s);
-        const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : "#E8452A";
+        const pinColor = expired ? "#F8C2B5" : saved ? "#185FA5" : checked ? "#A5EB24" : (spotCount(s.id,s.name)===0 ? "#B5B5B2" : "#E8452A"); /* PINGRAY_V1 */
         return (
           <MapMarker key={s.id} longitude={s.lng} latitude={s.lat} anchor={(pinLv===2||selSpot?.id===s.id)?"bottom":"center"}
             onClick={()=>{/* PINSWITCH_V1 */if(selSpot)setSheetSwitch(true);setSheetList(nearSpots(s));setSelSpot(s);setShowSaved(false);}}>
@@ -4677,7 +4677,7 @@ const searchGeo = async (q) => {
                 <div style={{marginTop:24,borderRadius:8,overflow:"hidden",height:180,position:"relative"}}>
                   <MapBg h={180}/>
                   <div className="map-pin" style={{position:"absolute",left:"50%",top:"40%",transform:"translate(-50%,-100%)"}}>
-<PinSVG color={isCheckedIn(selSpot)?"#2E7D32":isSaved(selSpot)?"#185FA5":"var(--red)"}/>
+<PinSVG color={isCheckedIn(selSpot)?"#2E7D32":isSaved(selSpot)?"#185FA5":(spotCount(selSpot.id,selSpot.name)===0?"#B5B5B2":"var(--red)")}/>
                   </div>
                   <div style={{position:"absolute",bottom:8,right:8,background:"var(--white)",borderRadius:6,padding:"4px 8px",fontSize:11,color:"var(--text2)",boxShadow:"var(--sh-sm)"}}>
                     {selSpot.area}
