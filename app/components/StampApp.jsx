@@ -679,12 +679,13 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   transform:translateY(0);transition:transform .3s cubic-bezier(.4,0,.2,1);z-index:29
 }
 .saved-panel.hidden{transform:translateY(110%)}
+.saved-grab{width:34px;height:4px;border-radius:2px;background:#D8D8D5;margin:0 auto 10px;cursor:pointer}
 .saved-panel-hd{
-  display:flex;align-items:center;justify-content:space-between;
-  padding:14px 16px 10px;border-bottom:1px solid var(--border);
+  display:block;
+  padding:10px 16px 10px;border-bottom:1px solid var(--border);
   position:sticky;top:0;background:var(--white);z-index:5
 }
-.saved-panel-hd h3{font-size:15px;font-weight:700;color:var(--text)}
+.saved-panel-hd h3{font-size:13px;font-weight:500;color:var(--text2)}
 .saved-panel-close{background:none;border:none;cursor:pointer;color:var(--text3);font-size:20px}
 .saved-item{
   display:flex;align-items:center;gap:12px;
@@ -2431,6 +2432,7 @@ const [user, setUser] = useState(null);
     el.classList.add("closing");
     setTimeout(()=>{ doClose(); el.classList.remove("closing"); }, 220);
   };
+  useEffect(()=>{ if(selSpot) setShowSaved(false); },[selSpot]); /* SAVEDPOP_V1 */
   const closeSheet = () => {
     const els = Array.from(document.querySelectorAll(".bsheet-card"));
     els.forEach(el=>el.classList.add("closing"));
@@ -4034,9 +4036,9 @@ const searchGeo = async (q) => {
       )}
       {/* Saved spots panel */}
             <div className={`saved-panel ${showSaved&&mapFilter==="saved"?"":"hidden"}`}>
-              <div className="saved-panel-hd">
+              <div className="saved-panel-hd" onTouchStart={e=>{ e.currentTarget.dataset.y=String(e.touches[0].clientY); }} onTouchEnd={e=>{ const y0=Number(e.currentTarget.dataset.y||0); if(e.changedTouches[0].clientY-y0>50){ setShowSaved(false); setMapFilter("all"); } }}>
+                <div className="saved-grab" onClick={()=>{setShowSaved(false);setMapFilter("all");}}/>
                 <h3>{t('savedSpotsHeader')} ({savedSpots.length})</h3>
-                <button className="saved-panel-close" onClick={()=>{setShowSaved(false);setMapFilter("all");}}>×</button>
               </div>
               {savedSpots.length===0
                 ? <div className="saved-empty">{t('savedEmptyLine1')}<br/><span style={{fontSize:11,marginTop:4,display:"block"}}>{t('savedEmptyLine2')}</span></div>
