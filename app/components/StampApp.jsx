@@ -14,7 +14,8 @@ import Map from 'react-map-gl/mapbox'
 // ══════════════════════════════════════════════
 // DATA
 // ══════════════════════════════════════════════
-const SORT_LABELS = { near:"近い順", new:"新しい順", count:"チェックイン数順" }; /* SEARCHREG_V1 */
+const SORT_LABELS = { near:"近い順", new:"新しい順", count:"チェックイン数順" };
+const SORT_SHORT = { near:"近い順", new:"新しい順", count:"件数順" }; /* SEARCHREG_V3 */ /* SEARCHREG_V1 */
 const MAP_SPOTS = [];
 
 // 2点間の距離計算（km）
@@ -685,6 +686,8 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
   padding:0 16px;
 }
 .map-filter-bar::-webkit-scrollbar{display:none}
+.map-filter-bar{pointer-events:none}
+.map-filter-bar .map-filter-btn{pointer-events:auto}
 .map-filter-btn{
   padding:6px 14px;border-radius:20px;font-size:12px;
   font-family:inherit;border:none;cursor:pointer;
@@ -3961,7 +3964,7 @@ const searchGeo = async (q) => {
         {tab==="map" && (
           <div className="map-screen">
             <div className="map-canvas">
-  <MapView userLocation={userLocation} spots={dbSpots} onZoomLevel={(z)=>{ const lv=z<12?0:z<14?1:2; setPinLv(p=>p===lv?p:lv); }} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.isConnected===false) return; /* PINTAP_V1 */ if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(selSpot) closeSheet(); }}>
+  <MapView userLocation={userLocation} spots={dbSpots} onZoomLevel={(z)=>{ const lv=z<12?0:z<14?1:2; setPinLv(p=>p===lv?p:lv); }} route={routeInfo && routeInfo.coords ? routeInfo.coords : null} onMapClick={(e)=>{ const tg=e&&e.originalEvent&&e.originalEvent.target; if(tg&&tg.isConnected===false) return; /* PINTAP_V1 */ if(tg&&tg.closest&&tg.closest(".mapboxgl-marker")) return; if(mapSearchOpen){ closeMapSearch(); return; } if(selSpot) closeSheet(); }}>
     {[...MAP_SPOTS, ...dbSpots.filter(s=>s.lat&&s.lng&&!MAP_SPOTS.find(m=>m.name===s.name)), ...archives
         .filter(a => a.lat && a.lng && !MAP_SPOTS.find(s=>s.name===a.spot) && !dbSpots.find(s=>s.lat&&s.lng&&s.name===a.spot))
         .map(a=>({id:"arc-"+a.id, name:a.spot, lat:a.lat, lng:a.lng, category:a.category||"", area:"", checkins:0, hours:"", location:"", reviews:[], comment:a.note||"", stampUpdatedAt:null, stampUpdatedBy:null}))
@@ -3994,20 +3997,20 @@ const searchGeo = async (q) => {
 
             {/* search */} {/* SEARCHREG_V1 SEARCHREG_V2 */}
             <div style={{position:"absolute",top:isNative?72:32,left:16,right:16,height:44,zIndex:mapSearchMounted?40:20}}>
-              <div style={{position:"absolute",left:0,top:0,height:44,width:mapSearchOpen?"calc(100% - 148px)":44,borderRadius:22,background:"var(--white)",boxShadow:"var(--sh-md)",display:"flex",alignItems:"center",overflow:"hidden",transition:"width .32s cubic-bezier(.4,0,.2,1)"}}>
+              <div style={{position:"absolute",left:0,top:0,height:44,width:mapSearchOpen?"calc(100% - 116px)":44,borderRadius:22,background:"var(--white)",boxShadow:"var(--sh-md)",display:"flex",alignItems:"center",overflow:"hidden",transition:"width .32s cubic-bezier(.4,0,.2,1)"}}>
                 <button aria-label="検索" onClick={()=>{ if(!mapSearchOpen) openMapSearch(); }} style={{width:44,height:44,flexShrink:0,border:"none",background:"none",display:"flex",alignItems:"center",justifyContent:"center",cursor:"pointer",color:"var(--text)",padding:0}}><Ic.Search/></button>
                 <input ref={searchInputRef} tabIndex={mapSearchOpen?0:-1} placeholder="スタンプを検索" value={mapSearchQ} onChange={e=>setMapSearchQ(e.target.value)}
                   style={{flex:1,minWidth:0,border:"none",background:"none",outline:"none",fontSize:16,fontFamily:"inherit",color:"var(--text)",opacity:mapSearchOpen?1:0,pointerEvents:mapSearchOpen?"auto":"none",transition:"opacity .2s .1s"}}/>
                 <button aria-label="閉じる" onClick={closeMapSearch} style={{width:36,height:44,flexShrink:0,border:"none",background:"none",cursor:"pointer",color:"var(--text3)",fontSize:20,padding:0,opacity:mapSearchOpen?1:0,pointerEvents:mapSearchOpen?"auto":"none",transition:"opacity .2s .1s"}}>×</button>
               </div>
-              <div style={{position:"absolute",right:0,top:0,width:140,opacity:mapSearchOpen?1:0,transform:mapSearchOpen?"translateX(0)":"translateX(-14px)",pointerEvents:mapSearchOpen?"auto":"none",transition:"opacity .25s .08s, transform .32s cubic-bezier(.4,0,.2,1)"}}>
+              <div style={{position:"absolute",right:0,top:0,width:108,opacity:mapSearchOpen?1:0,transform:mapSearchOpen?"translateX(0)":"translateX(-14px)",pointerEvents:mapSearchOpen?"auto":"none",transition:"opacity .25s .08s, transform .32s cubic-bezier(.4,0,.2,1)"}}>
                 <button onClick={()=>setSortMenu(v=>!v)} style={{width:"100%",height:44,borderRadius:22,border:"none",background:"var(--white)",boxShadow:"var(--sh-md)",display:"flex",alignItems:"center",justifyContent:"center",gap:5,padding:"0 10px",fontSize:12,color:"var(--text2)",cursor:"pointer",fontFamily:"inherit",whiteSpace:"nowrap"}}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 4v16M7 20l-3-3M7 20l3-3M17 20V4M17 4l-3 3M17 4l3 3"/></svg>
-                  {SORT_LABELS[spotSort]}
+                  {SORT_SHORT[spotSort]}
                 </button>
                 {sortMenu && <div style={{position:"absolute",top:50,right:0,minWidth:170,background:"#fff",borderRadius:12,boxShadow:"var(--sh-md)",padding:6}}>
                   {Object.entries(SORT_LABELS).map(([k,v])=>(
-                    <button key={k} onClick={()=>{ setSpotSort(k); setSortMenu(false); }} style={{display:"block",width:"100%",textAlign:"left",padding:"10px 12px",border:"none",background:spotSort===k?"var(--gray-50)":"none",borderRadius:8,fontSize:14,color:"var(--text)",fontWeight:spotSort===k?700:400,cursor:"pointer",fontFamily:"inherit"}}>{v}</button>
+                    <button key={k} onClick={()=>{ setSpotSort(k); setSortMenu(false); }} style={{display:"block",width:"100%",textAlign:"left",padding:"10px 12px",border:"none",background:spotSort===k?"var(--gray-50)":"none",borderRadius:8,fontSize:14,color:"var(--text)",fontWeight:400,cursor:"pointer",fontFamily:"inherit"}}>{v}</button>
                   ))}
                 </div>}
               </div>
@@ -4036,7 +4039,7 @@ const searchGeo = async (q) => {
             
 
             {/* Filter bar */}
-            <div className="map-filter-bar" style={{top:isNative?128:88}}>
+            <div className="map-filter-bar" style={{top:isNative?72:32,height:44,alignItems:"center",paddingLeft:68,opacity:mapSearchOpen?0:1,visibility:mapSearchOpen?"hidden":"visible",transform:mapSearchOpen?"translateX(14px)":"none",transition:mapSearchOpen?"opacity .2s, transform .28s, visibility 0s linear .28s":"opacity .22s .1s, transform .28s .1s, visibility 0s"}}>
               <button className={`map-filter-btn ${mapFilter==="all"?"on":""}`}
                 onClick={()=>{setMapFilter("all");setShowSaved(false);}}>
                 {t('filterAll')}
