@@ -715,7 +715,6 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 .fab-pop{position:fixed;z-index:1201;right:calc(50% - min(358px, 100% - 32px) / 2 + 26px);bottom:calc(13px + env(safe-area-inset-bottom) + 72px);background:#fff;border-radius:16px;box-shadow:0 4px 20px rgba(0,0,0,.22);width:176px} /* SPOTADD_V3 */
 .fab-pop button{display:block;width:100%;text-align:left;padding:13px 16px;background:none;border:none;font-size:14px;font-weight:400;color:#1A1A18;cursor:pointer;font-family:inherit}
 .fab-pop button+button{border-top:.5px solid #EBEBEB}
-.fab-pop::after{content:"";position:absolute;right:14px;bottom:-5px;width:12px;height:12px;background:#fff;transform:rotate(45deg);border-radius:0 0 3px 0}
 @media (min-width:601px){ .fab-pop{right:50px!important;bottom:96px!important} }
 .fab-tip{
   position:fixed;bottom:calc(13px + 62px + 14px + env(safe-area-inset-bottom));right:calc(50% - min(358px, 100% - 32px) / 2);
@@ -1453,6 +1452,8 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 }
 .new-ci-overlay.open{display:block;animation:ciSlideUp .3s cubic-bezier(.2,.8,.2,1)}
 .new-ci-overlay.pick-top{z-index:340} /* PLACEPICK_V1 */
+.new-ci-overlay.pick-sheet{top:auto;height:72%;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.2);z-index:1200} /* SPOTADD_V4 */
+.new-ci-overlay.pick-sheet .new-ci-hd,.new-ci-overlay.pick-sheet .new-ci-hd.native{padding-top:18px;border-radius:20px 20px 0 0}
 .new-ci-overlay.open.closing{animation:ciSlideDown .22s ease-in forwards}
 @keyframes ciSlideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
 @keyframes ciSlideDown{from{transform:translateY(0);opacity:1}to{transform:translateY(40px);opacity:0}}
@@ -5035,7 +5036,8 @@ const searchGeo = async (q) => {
               <button onClick={()=>setPlaceConfirm(null)} style={{width:"100%",height:46,border:"none",borderRadius:8,background:"#616168",color:"#fff",fontSize:15,fontWeight:700,fontFamily:"inherit"}}>やめる</button>
             </div>
           </div>, document.body)}
-        <div className={`new-ci-overlay ${newCiOpen?"open":""} ${pickFor&&pickFor.later?"pick-top":""}`}>
+        {newCiOpen && pickFor==="spotadd" && <div onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})} style={{position:"absolute",inset:0,zIndex:1199,background:"rgba(0,0,0,.35)"}}/>}
+        <div className={`new-ci-overlay ${newCiOpen?"open":""} ${pickFor&&pickFor.later?"pick-top":""} ${pickFor==="spotadd"?"pick-sheet":""}`}>
           <div className={`new-ci-hd ${isNative?"native":""}`}>
             <button className="arc-back" onClick={()=>closeAnimated(".new-ci-overlay.open",()=>{setNewCiOpen(false);setSpotSearch("");setPickFor(null);})}><Ic.Back/></button>
             <h2>{t('selectSpotTitle')}</h2>
