@@ -3649,7 +3649,7 @@ const searchGeo = async (q) => {
                               <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",position:"relative"}}>
                                 {shown.map(e=>(
                                   <button key={e} onClick={()=>toggleReaction(item,e)}
-                                    style={{display:"inline-flex",alignItems:"center",gap:4,height:28,padding:"0 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,background:mine[e]?"#FBE3DC":"#F1F1EF",color:mine[e]?"#C43520":"#616168"}}>
+                                    style={{display:"inline-flex",alignItems:"center",gap:4,height:28,padding:"0 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,background:mine[e]?"#616168":"#F1F1EF",color:mine[e]?"#fff":"#616168"}}> {/* REACTIONS_V2 */}
                                     <span style={{fontSize:14,lineHeight:1}}>{e}</span><span>{rc[e]||0}</span>
                                   </button>
                                 ))}
@@ -3661,7 +3661,7 @@ const searchGeo = async (q) => {
                                   <div onClick={()=>setReactPicker(null)} style={{position:"fixed",inset:0,zIndex:29}}/>
                                   <div style={{position:"absolute",bottom:36,left:0,zIndex:30,background:"#fff",borderRadius:24,boxShadow:"0 2px 14px rgba(0,0,0,.18)",padding:"6px 8px",display:"flex",gap:2}}>
                                     {REACT_EMOJIS.map(e=>(
-                                      <button key={e} onClick={()=>toggleReaction(item,e)} style={{width:40,height:40,borderRadius:20,border:"none",background:mine[e]?"#FBE3DC":"none",fontSize:22,cursor:"pointer",padding:0,lineHeight:1}}>{e}</button>
+                                      <button key={e} onClick={()=>toggleReaction(item,e)} style={{width:40,height:40,borderRadius:20,border:"none",background:mine[e]?"#E4E4E1":"none",fontSize:22,cursor:"pointer",padding:0,lineHeight:1}}>{e}</button>
                                     ))}
                                   </div>
                                 </>}
