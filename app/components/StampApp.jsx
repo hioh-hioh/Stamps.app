@@ -336,8 +336,8 @@ const T = {
   delete:                { ja:"削除", en:"Delete", zh:"删除" },
   latestInfoPlaceholder:{ ja:"最新情報", en:"Latest update", zh:"最新动态" },
   firstCheckinMessage:  { ja:"このスポットの情報を教えてください（任意）", en:"Tell us about this spot (optional)", zh:"请告诉我们这个地点的信息（可选）" },
-  hoursLabel:            { ja:"営業時間", en:"Hours", zh:"营业时间" },
-  hoursPlaceholder:      { ja:"例：10:00-20:00 / 終日", en:"e.g. 10:00-20:00 / All day", zh:"例如：10:00-20:00 / 全天" },
+  hoursLabel:            { ja:"備考", en:"Note", zh:"备注" }, // SPOTNOTE_V1
+  hoursPlaceholder:      { ja:"例：受付時間、窓口の場所など", en:"e.g. Hours, where to ask", zh:"例如：受理时间、窗口位置" },
   stampLocationLabel:    { ja:"スタンプ設置場所", en:"Stamp location", zh:"印章放置位置" },
   stampLocationPlaceholder:{ ja:"例：入口入って左側", en:"e.g. Left side after entrance", zh:"例如：入口进去左侧" },
   limitedTimeLabel:      { ja:"期間限定", en:"Limited time", zh:"限定期间" },
@@ -4317,11 +4317,11 @@ const searchGeo = async (q) => {
                       <div style={{padding:"0 14px 14px",fontSize:13,color:"var(--text)"}}>
                         {registered ? (
                           <>
-                            {hoursV && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Clock/></span><span>{hoursV}</span></div>}
+                            {hoursV && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6}}><span style={{color:"var(--text3)",flexShrink:0}}>備考</span><span>{hoursV}</span></div>}
                             {locV && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Pin/></span><span>{locV}</span></div>}
                           </>
                         ) : (
-                          <div style={{color:"var(--text3)"}}>営業時間・スタンプの場所は未登録です</div>
+                          <div style={{color:"var(--text3)"}}>備考・スタンプの場所は未登録です</div>
                         )}
                         <button onClick={()=>{setInfoEdit(true);setCiHours(hoursV);setCiLocation(locV);}} style={{marginTop:4,padding:0,background:"none",border:"none",color:"var(--text3)",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>{registered?"情報を修正する":"情報を追加する"}</button>
                       </div>
@@ -4330,16 +4330,8 @@ const searchGeo = async (q) => {
                       <>
                         <div style={{padding:"4px 0 14px"}}>
                           <div style={labStyle}>{t('hoursLabel')}</div>
-                          <div style={rowStyle}>
-                            {hoursOpts.map(o=>(
-                              <button key={o} onClick={()=>setCiHours(ciHours===o?"":o)} style={chip(ciHours===o)}>{o}</button>
-                            ))}
-                            {!hoursVis && <button onClick={()=>setHoursInput(true)} style={addChip}>＋ 入力</button>}
-                          </div>
-                          {hoursVis && (
-                            <input className="modal-input" placeholder={t('hoursPlaceholder')} autoFocus={hoursInput}
-                              value={ciHours} onChange={e=>setCiHours(e.target.value)} style={inpStyle}/>
-                          )}
+                          <input className="modal-input" placeholder={t('hoursPlaceholder')}
+                            value={ciHours} onChange={e=>setCiHours(e.target.value)} style={{...inpStyle,margin:"0 14px"}}/>
                         </div>
                         <div style={{padding:"4px 0 14px"}}>
                           <div style={labStyle}>スタンプの場所</div>
@@ -4558,7 +4550,7 @@ const searchGeo = async (q) => {
   <span>{selSpot.area}</span>
 </div>
                 <div style={{display:"flex",padding:"12px",flexDirection:"column",alignItems:"flex-start",gap:8,alignSelf:"stretch",borderRadius:4,background:"#F6F6F6",marginTop:20}}>
-                  <div className="mrow"><span style={{display:"inline-flex",marginTop:2}}><Ic.Clock/></span> {selSpot.hours}</div>
+                  <div className="mrow"><span style={{color:"var(--text3)",marginRight:8}}>備考</span>{selSpot.hours}</div>
                   <div className="mrow"><Ic.Pin/> {selSpot.location}</div>
                 </div>
                 {/* 投稿一覧 */}
@@ -4999,7 +4991,7 @@ const searchGeo = async (q) => {
   const _key=String(qcSpot?.id||qcSpot?.name||"");
   if((_hv||_lv)&&qcInfoEditFor!==_key){
     return (<>
-      {_hv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",marginTop:2,color:"#9B9B97"}}><Ic.Clock/></span><span>{_hv}</span></div>}
+      {_hv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{color:"#9B9B97",flexShrink:0}}>備考</span><span>{_hv}</span></div>}
       {_lv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",marginTop:2,color:"#9B9B97"}}><Ic.Pin/></span><span>{_lv}</span></div>}
       <button onClick={()=>{setCiHours(_hv);setCiLocation(_lv);setQcInfoEditFor(_key);}} style={{marginTop:4,padding:0,background:"none",border:"none",color:"#9B9B97",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>情報を修正する</button>
     </>);
@@ -5011,11 +5003,7 @@ const searchGeo = async (q) => {
                         </div>
                         {_locVis && <input className="modal-input" placeholder={t('stampLocationPlaceholder')} value={ciLocation} onChange={e=>setCiLocation(e.target.value)} style={_inp}/>}
                         <div style={{fontSize:12,color:"#616168",margin:"16px 0 8px"}}>{t('hoursLabel')}</div>
-                        <div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-                          {_ho.map(o=>(<button key={o} onClick={()=>setCiHours(ciHours===o?"":o)} style={_chip(ciHours===o)}>{o}</button>))}
-                          {!_hoVis && <button onClick={()=>setHoursInput(true)} style={_add}>＋ 入力</button>}
-                        </div>
-                        {_hoVis && <input className="modal-input" placeholder={t('hoursPlaceholder')} value={ciHours} onChange={e=>setCiHours(e.target.value)} style={_inp}/>}
+                        <input className="modal-input" placeholder={t('hoursPlaceholder')} value={ciHours} onChange={e=>setCiHours(e.target.value)} style={_inp}/>
                       </>);
                     })()}
                   </>) : (<div style={{fontSize:12,color:"#9B9B97"}}>場所を選ぶと、設置場所なども登録できます</div>)}
@@ -5681,7 +5669,7 @@ const searchGeo = async (q) => {
         {siSpot && (()=>{
           const _l0 = siSpot.location||"";
           const _locV0 = (_l0 && _l0!==siSpot.address && _l0!==siSpot.formatted_address) ? _l0 : "";
-          const reg = !!_locV0;
+          const reg = !!(siSpot.hours || _locV0);
           const editing = siEdit || !reg;
           const hoursOpts = ["終日","9:00-17:00","10:00-18:00"];
           const locOpts = ["改札内","改札外","施設内","入り口横","駅員に依頼"];
@@ -5692,15 +5680,15 @@ const searchGeo = async (q) => {
           const btnRed = {flex:1.2,padding:"12px 0",borderRadius:999,border:"none",background:"#E8452A",color:"#fff",fontSize:14,fontWeight:700,cursor:"pointer",fontFamily:"inherit"};
           const doSave = async () => {
             if(siSaving) return;
-            if(!siLoc){ showToast("スタンプの場所を入れてください"); return; }
+            if(!siLoc && !siHours){ showToast("スタンプの場所か備考を入れてください"); return; }
             setSiSaving(true);
             try{
               const nowIso = new Date().toISOString();
-              const row = { id:String(siSpot.id||siSpot.name), name:siSpot.name, category:siSpot.category||"", area:siSpot.area||"", lat:siSpot.lat||null, lng:siSpot.lng||null, location:siLoc||"", creator_name:profile.name||user?.email||"", created_by:user?.id||"", updated_at:nowIso };
+              const row = { id:String(siSpot.id||siSpot.name), name:siSpot.name, category:siSpot.category||"", area:siSpot.area||"", lat:siSpot.lat||null, lng:siSpot.lng||null, hours:siHours||"", location:siLoc||"", creator_name:profile.name||user?.email||"", created_by:user?.id||"", updated_at:nowIso };
               const { error } = await supabase.from("spots").upsert(row, { onConflict:"id" });
               if(error){ showToast(t('saveFailed')); setSiSaving(false); return; }
               await loadSpots();
-              const sp = { ...siSpot, location:siLoc||"", creator_name:row.creator_name, spot_updated_at:nowIso };
+              const sp = { ...siSpot, hours:siHours||"", location:siLoc||"", creator_name:row.creator_name, spot_updated_at:nowIso };
               setSiSpot(null);
               if(window.__mapboxFlyTo && sp.lng) window.__mapboxFlyTo(sp.lng, sp.lat);
               setSelSpot(sp); setTab("map");
@@ -5719,7 +5707,7 @@ const searchGeo = async (q) => {
                   <>
                     <div style={{marginTop:12,fontSize:12,color:"#616168"}}>すでに登録されています</div>
                     <div style={{background:"var(--gray-50)",borderRadius:12,padding:"12px 14px",marginTop:8,fontSize:13,color:"var(--text)"}}>
-                      {siSpot.hours && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:_locV0?6:0}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Clock/></span><span>{siSpot.hours}</span></div>}
+                      {siSpot.hours && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:_locV0?6:0}}><span style={{color:"var(--text3)",flexShrink:0}}>備考</span><span>{siSpot.hours}</span></div>}
                       {_locV0 && <div style={{display:"flex",alignItems:"flex-start",gap:8}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Pin/></span><span>{_locV0}</span></div>}
                       <button onClick={()=>setSiEdit(true)} style={{marginTop:8,padding:0,background:"none",border:"none",color:"var(--text3)",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>情報を修正する</button>
                     </div>
@@ -5733,6 +5721,8 @@ const searchGeo = async (q) => {
                     <div style={labSt}>スタンプの場所</div>
                     <div style={rowSt}>{locOpts.map(o=>(<button key={o} onClick={()=>setSiLoc(siLoc===o?"":o)} style={chip(siLoc===o)}>{o}</button>))}</div>
                     <input className="modal-input" placeholder={t('stampLocationPlaceholder')} value={siLoc} onChange={e=>setSiLoc(e.target.value)} style={{marginTop:10,width:"100%",background:"#fff",boxSizing:"border-box"}}/>
+                    <div style={labSt}>{t('hoursLabel')}</div>
+                    <input className="modal-input" placeholder={t('hoursPlaceholder')} value={siHours} onChange={e=>setSiHours(e.target.value)} style={{width:"100%",background:"#fff",boxSizing:"border-box"}}/>
                     <div style={{display:"flex",gap:8,marginTop:20}}>
                       <button onClick={()=>{ if(reg){ setSiEdit(false); setSiHours(siSpot.hours||""); setSiLoc(_locV0); } else setSiSpot(null); }} style={btnGrey}>{reg?"キャンセル":"閉じる"}</button>
                       <button onClick={doSave} disabled={siSaving} style={{...btnRed,opacity:siSaving?.6:1}}>保存</button>
