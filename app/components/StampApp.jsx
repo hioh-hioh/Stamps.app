@@ -1458,7 +1458,8 @@ img[src*="/object/public/photos/"][src$=".png"]{background:#fff}
 .new-ci-overlay.open{display:block;animation:ciSlideUp .3s cubic-bezier(.2,.8,.2,1)}
 .new-ci-overlay.pick-top{z-index:340} /* PLACEPICK_V1 */
 .new-ci-overlay.pick-sheet{top:auto;height:72%;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.2);z-index:1200} /* SPOTADD_V4 */
-.new-ci-overlay.pick-sheet .new-ci-hd,.new-ci-overlay.pick-sheet .new-ci-hd.native{padding-top:18px;border-radius:20px 20px 0 0}
+.new-ci-overlay.pick-sheet .new-ci-hd,.new-ci-overlay.pick-sheet .new-ci-hd.native{padding-top:22px;border-radius:20px 20px 0 0}
+.new-ci-overlay.pick-sheet .new-ci-hd::before{content:"";position:absolute;top:9px;left:50%;width:34px;height:4px;border-radius:2px;background:#D8D8D5;transform:translateX(-50%)}
 .new-ci-overlay.pick-sheet .arc-back{display:none} /* SPOTADD_V5 */
 .new-ci-overlay.open.closing{animation:ciSlideDown .22s ease-in forwards}
 @keyframes ciSlideUp{from{transform:translateY(40px);opacity:0}to{transform:translateY(0);opacity:1}}
@@ -4503,10 +4504,8 @@ const searchGeo = async (q) => {
             const allPosts = [...spotPosts, ...mockPosts];
             return <>
               {/* ── ヘッダー: 戻るボタン左上 ── */}
-              <div style={{display:"flex",alignItems:"center",padding:"16px 16px 12px",position:"sticky",top:0,background:"var(--white)",zIndex:10}}>
-                <button className="ov-back" style={{position:"static",background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}} onClick={closeDetail}>
-                  <Ic.Back/>
-                </button>
+              <div onClick={closeDetail} onTouchStart={e=>{ e.currentTarget.dataset.y=String(e.touches[0].clientY); }} onTouchEnd={e=>{ const y0=Number(e.currentTarget.dataset.y||0); if(e.changedTouches[0].clientY-y0>50) closeDetail(); }} style={{display:"flex",justifyContent:"center",padding:"10px 16px 14px",position:"sticky",top:0,background:"var(--white)",zIndex:10,cursor:"pointer",borderRadius:"20px 20px 0 0"}}> {/* DETAILSHEET_V2 */}
+                <div style={{width:34,height:4,borderRadius:2,background:"#D8D8D5"}}/>
               </div>
               <div className="ov-body" style={{paddingTop:16}}>
                 {/* 投稿済み写真（メイン1枚＋ドット） */}
