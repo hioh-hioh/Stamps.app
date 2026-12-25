@@ -450,6 +450,7 @@ const T = {
   createAction:          { ja:"作成する", en:"Create", zh:"创建" },
   viewMore:              { ja:"もっと見る（{count}件）", en:"View more ({count})", zh:"查看更多（{count}）" },
   close:                { ja:"閉じる", en:"Close", zh:"收起" },
+  commentsLabel:         { ja:"コメント", en:"Comments", zh:"评论" }, // DETAILSHEET_V1
   postsLabel:            { ja:"投稿", en:"Posts", zh:"帖子" },
   noPostsYet:            { ja:"まだ投稿がありません", en:"No posts yet", zh:"暂无帖子" },
   startCheckinPrompt:    { ja:"最初にチェックインしてみましょう！", en:"Be the first to check in!", zh:"快来抢先打卡吧！" },
@@ -868,6 +869,10 @@ body{font-family:'Public Sans','Noto Sans JP',sans-serif;background:#E8E8E4}
 }
 .overlay.open{display:flex;flex-direction:column;animation:ovSlideIn .28s ease-out;}
 .overlay.open.closing{animation:ovSlideOut .22s ease-in forwards;}
+.overlay.sd-sheet{top:12%;border-radius:20px 20px 0 0;box-shadow:0 -4px 20px rgba(0,0,0,.2)} /* DETAILSHEET_V1 */
+.overlay.open.sd-sheet{animation:ciSlideUp .3s cubic-bezier(.2,.8,.2,1)}
+.overlay.open.closing.sd-sheet{animation:ciSlideDown .22s ease-in forwards}
+.overlay.sd-sheet::after{content:"";display:block;height:110px;flex-shrink:0}
 @keyframes ovSlideOut{
   from{transform:translateX(0);opacity:1}
   to{transform:translateX(40px);opacity:0}
@@ -4484,7 +4489,8 @@ const searchGeo = async (q) => {
             </>
           )}
         </div>
-        <div className={`overlay ${overlay==="detail"?"open":""}`} style={{overflowY:"auto"}}>
+        {overlay==="detail" && <div onClick={closeDetail} style={{position:"absolute",inset:0,zIndex:199,background:"rgba(0,0,0,.35)"}}/>}
+        <div className={`overlay ${overlay==="detail"?"open sd-sheet":""}`} style={{overflowY:"auto"}}>
           {selSpot && overlay==="detail" && (()=>{
             // このスポットへのチェックイン一覧
             const spotPosts = spotCheckins.filter(p=>String(p.spot_id)===String(selSpot.id));
@@ -4497,7 +4503,7 @@ const searchGeo = async (q) => {
             const allPosts = [...spotPosts, ...mockPosts];
             return <>
               {/* ── ヘッダー: 戻るボタン左上 ── */}
-              <div style={{display:"flex",alignItems:"center",padding:`${isNative?64:14}px 16px 12px`,position:"sticky",top:0,background:"var(--white)",zIndex:10}}>
+              <div style={{display:"flex",alignItems:"center",padding:"16px 16px 12px",position:"sticky",top:0,background:"var(--white)",zIndex:10}}>
                 <button className="ov-back" style={{position:"static",background:"none",border:"none",cursor:"pointer",color:"var(--text2)",display:"flex",padding:0}} onClick={closeDetail}>
                   <Ic.Back/>
                 </button>
@@ -4558,7 +4564,7 @@ const searchGeo = async (q) => {
                 {/* 投稿一覧 */}
                 <div className="spot-posts" style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:12,alignSelf:"stretch"}}>
                   <div style={{fontSize:13,fontWeight:700,color:"var(--text)",marginBottom:4,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
-                    <span>{t('postsLabel')} ({allPosts.length})</span>
+                    <span>{t('commentsLabel')} ({allPosts.length})</span>
                   </div>
                   {allPosts.length===0
                     ? <div className="spot-empty">{t('noPostsYet')}<br/>{t('startCheckinPrompt')}</div>
