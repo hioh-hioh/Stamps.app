@@ -4325,8 +4325,8 @@ const searchGeo = async (q) => {
                       <div style={{padding:"0 14px 14px",fontSize:13,color:"var(--text)"}}>
                         {registered ? (
                           <>
-                            {hoursV && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6}}><span style={{color:"var(--text3)",flexShrink:0}}>備考</span><span>{hoursV}</span></div>}
-                            {locV && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Pin/></span><span>{locV}</span></div>}
+                            {locV && <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:6}}><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><Ic.Pin/></span><span>{locV}</span></div>} {/* INFOROWS_V1 */}
+                            {hoursV && <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:6}}><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5"/><path d="M8 9h8M8 13h4"/></svg></span><span>{hoursV}</span></div>}
                           </>
                         ) : (
                           <div style={{color:"var(--text3)"}}>備考・スタンプの場所は未登録です</div>
@@ -4562,8 +4562,8 @@ const searchGeo = async (q) => {
   <span>{selSpot.area}</span>
 </div>
                 <div style={{display:"flex",padding:"12px",flexDirection:"column",alignItems:"flex-start",gap:8,alignSelf:"stretch",borderRadius:4,background:"#F6F6F6",marginTop:20}}>
-                  <div className="mrow"><span style={{color:"var(--text3)",marginRight:8}}>備考</span>{selSpot.hours}</div>
-                  <div className="mrow"><Ic.Pin/> {selSpot.location}</div>
+                  <div className="mrow"><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><Ic.Pin/></span><span>{selSpot.location}</span></div>
+                  <div className="mrow"><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5"/><path d="M8 9h8M8 13h4"/></svg></span><span>{selSpot.hours}</span></div>
                 </div>
                 {/* 投稿一覧 */}
                 <div className="spot-posts" style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:12,alignSelf:"stretch"}}>
@@ -5003,8 +5003,8 @@ const searchGeo = async (q) => {
   const _key=String(qcSpot?.id||qcSpot?.name||"");
   if((_hv||_lv)&&qcInfoEditFor!==_key){
     return (<>
-      {_hv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{color:"#9B9B97",flexShrink:0}}>備考</span><span>{_hv}</span></div>}
-      {_lv && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",marginTop:2,color:"#9B9B97"}}><Ic.Pin/></span><span>{_lv}</span></div>}
+      {_lv && <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"#9B9B97"}}><Ic.Pin/></span><span>{_lv}</span></div>}
+      {_hv && <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:6,fontSize:14,color:"#1A1A18"}}><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"#9B9B97"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5"/><path d="M8 9h8M8 13h4"/></svg></span><span>{_hv}</span></div>}
       <button onClick={()=>{setCiHours(_hv);setCiLocation(_lv);setQcInfoEditFor(_key);}} style={{marginTop:4,padding:0,background:"none",border:"none",color:"#9B9B97",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>情報を修正する</button>
     </>);
   }
@@ -5720,8 +5720,8 @@ const searchGeo = async (q) => {
                   <>
                     <div style={{marginTop:12,fontSize:12,color:"#616168"}}>すでに登録されています</div>
                     <div style={{background:"var(--gray-50)",borderRadius:12,padding:"12px 14px",marginTop:8,fontSize:13,color:"var(--text)"}}>
-                      {siSpot.hours && <div style={{display:"flex",alignItems:"flex-start",gap:8,marginBottom:_locV0?6:0}}><span style={{color:"var(--text3)",flexShrink:0}}>備考</span><span>{siSpot.hours}</span></div>}
-                      {_locV0 && <div style={{display:"flex",alignItems:"flex-start",gap:8}}><span style={{display:"inline-flex",marginTop:2,color:"var(--text3)"}}><Ic.Pin/></span><span>{_locV0}</span></div>}
+                      {_locV0 && <div style={{display:"flex",alignItems:"flex-start",gap:10,marginBottom:siSpot.hours?6:0}}><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><Ic.Pin/></span><span>{_locV0}</span></div>}
+                      {siSpot.hours && <div style={{display:"flex",alignItems:"flex-start",gap:10}}><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5"/><path d="M8 9h8M8 13h4"/></svg></span><span>{siSpot.hours}</span></div>}
                       <button onClick={()=>setSiEdit(true)} style={{marginTop:8,padding:0,background:"none",border:"none",color:"var(--text3)",fontSize:12,textDecoration:"underline",cursor:"pointer",fontFamily:"inherit"}}>情報を修正する</button>
                     </div>
                     <div style={{display:"flex",gap:8,marginTop:18}}>
