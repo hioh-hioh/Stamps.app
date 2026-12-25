@@ -75,14 +75,22 @@ function RouteLine({ route }) {
 }
 
 export default function MapView({ children, userLocation, spots, route, onMapClick, onZoomLevel }) { /* MAPCARDS_V1 PINZOOM_V1 */
+  /* MAPSTART_V2: 前回の現在地で開く。無ければ日本全体 */
+  const [initView] = useState(() => {
+    let last = null;
+    try { if (typeof window !== "undefined") last = JSON.parse(window.localStorage.getItem("stamps_last_loc") || "null"); } catch (e) {}
+    const q = userLocation || last;
+    return (q && q.lat && q.lng) ? { longitude: q.lng, latitude: q.lat, zoom: 12 } : { longitude: 137.5, latitude: 37.5, zoom: 4.2 };
+  });
+  useEffect(() => {
+    if (userLocation && userLocation.lat && userLocation.lng) {
+      try { window.localStorage.setItem("stamps_last_loc", JSON.stringify({ lat: userLocation.lat, lng: userLocation.lng })); } catch (e) {}
+    }
+  }, [userLocation]);
   return (
     <Map
       mapboxAccessToken={process.env.NEXT_PUBLIC_MAPBOX_TOKEN}
-      initialViewState={{
-        longitude: userLocation?.lng || 139.7016,
-        latitude: userLocation?.lat || 35.6580,
-        zoom: 12,
-      }}
+      initialViewState={initView}
       style={{ width: '100%', height: '100%' }}
       onClick={onMapClick}
       onZoom={onZoomLevel ? (e) => onZoomLevel(e.viewState.zoom) : undefined}
