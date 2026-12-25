@@ -4589,9 +4589,9 @@ const searchGeo = async (q) => {
                 {(()=>{
                   const photoEntries = spotPosts.flatMap(a=>(a.photos||[]).filter(Boolean).map(url=>({url, limited:a.limited, eventName:a.eventName||"", dateFrom:a.dateFrom, dateTo:a.dateTo, note:a.note, user:a.user})));
                   if(photoEntries.length===0) return (
-                      <div style={{width:"100%",height:140,marginBottom:16,borderRadius:12,background:"#ECECEA",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:10}}> {/* NOPHOTO_V1 */}
-                        <span style={{fontSize:13,color:"#8A8A87"}}>最初の1枚を残しませんか？</span>
-                        <button onClick={()=>{ const sp=selSpot; closeDetail(); setTimeout(()=>{ openQuick(); setQcSpot(sp); setQcAuto(false); setQcFull(true); },250); }} style={{background:"#616168",color:"#fff",border:"none",fontSize:13,padding:"8px 16px",borderRadius:20,cursor:"pointer",fontFamily:"inherit"}}>チェックインする</button>
+                      <div style={{width:"100%",height:96,marginBottom:16,borderRadius:12,background:"#ECECEA",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",gap:4,color:"#B0B0AD"}}> {/* EMPTYCLEAN_V1 */}
+                        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M5 8h2l1.5-2h7L17 8h2a1 1 0 011 1v9a1 1 0 01-1 1H5a1 1 0 01-1-1V9a1 1 0 011-1z"/><circle cx="12" cy="13" r="3.2"/></svg>
+                        <span style={{fontSize:11}}>写真はまだありません</span>
                       </div>
                     );
                   const photos = photoEntries.map(e=>e.url);
@@ -4638,17 +4638,17 @@ const searchGeo = async (q) => {
   <span>{catLabel(selSpot.category)}</span>
   <span>{selSpot.area}</span>
 </div>
-                <div style={{display:"flex",padding:"12px",flexDirection:"column",alignItems:"flex-start",gap:8,alignSelf:"stretch",borderRadius:4,background:"#F6F6F6",marginTop:20}}>
-                  <div className="mrow"><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><Ic.Pin/></span><span>{selSpot.location}</span></div>
-                  <div className="mrow"><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5"/><path d="M8 9h8M8 13h4"/></svg></span><span>{selSpot.hours}</span></div>
-                </div>
+                {(selSpot.location||selSpot.hours) && <div style={{display:"flex",padding:"12px",flexDirection:"column",alignItems:"flex-start",gap:8,alignSelf:"stretch",borderRadius:4,background:"#F6F6F6",marginTop:20}}>
+                  {selSpot.location && <div className="mrow"><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><Ic.Pin/></span><span>{selSpot.location}</span></div>}
+                  {selSpot.hours && <div className="mrow"><span style={{display:"inline-flex",width:16,flexShrink:0,marginTop:2,justifyContent:"center",color:"var(--text3)"}}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 4h14v12l-5 5H5z"/><path d="M14 21v-5h5"/><path d="M8 9h8M8 13h4"/></svg></span><span>{selSpot.hours}</span></div>}
+                </div>}
                 {/* 投稿一覧 */}
                 <div className="spot-posts" style={{display:"flex",flexDirection:"column",alignItems:"stretch",gap:12,alignSelf:"stretch"}}>
                   <div style={{fontSize:13,fontWeight:700,color:"var(--text)",marginBottom:4,display:"flex",alignItems:"center",justifyContent:"space-between"}}>
                     <span>{t('commentsLabel')} ({allPosts.length})</span>
                   </div>
                   {allPosts.length===0
-                    ? <div className="spot-empty">{t('noPostsYet')}<br/>{t('startCheckinPrompt')}</div>
+                    ? <div className="spot-empty">コメントはまだありません</div>
                     : <>
                       <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:"4px 12px",width:"100%"}}>
                       {(showAllPosts ? allPosts : allPosts.slice(0,2)).map((post,pi)=>(
