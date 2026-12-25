@@ -3649,7 +3649,7 @@ const searchGeo = async (q) => {
                               <div style={{display:"flex",alignItems:"center",gap:6,flexWrap:"wrap",position:"relative"}}>
                                 {shown.map(e=>(
                                   <button key={e} onClick={()=>toggleReaction(item,e)}
-                                    style={{display:"inline-flex",alignItems:"center",gap:4,height:28,padding:"0 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,background:mine[e]?"#616168":"#F1F1EF",color:mine[e]?"#fff":"#616168"}}> {/* REACTIONS_V2 */}
+                                    style={{display:"inline-flex",alignItems:"center",gap:4,height:28,padding:"0 10px",borderRadius:14,border:"none",cursor:"pointer",fontFamily:"inherit",fontSize:13,background:mine[e]?"#DEDEDA":"#F1F1EF",color:mine[e]?"#2A2A28":"#616168",fontWeight:mine[e]?500:400}}> {/* REACTIONS_V2 REACTIONS_V3 */}
                                     <span style={{fontSize:14,lineHeight:1}}>{e}</span><span>{rc[e]||0}</span>
                                   </button>
                                 ))}
